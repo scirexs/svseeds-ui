@@ -9,7 +9,7 @@ import { PARTS, VARIANT } from "#svs/core";
 import type { AxeMatchers } from "vitest-axe/matchers";
 
 declare module "vitest" {
-  interface Assertion<T = any> extends AxeMatchers {}
+  interface Assertion<R, T> extends AxeMatchers {}
 }
 
 afterEach(() => {
@@ -24,18 +24,18 @@ const preset = "svs-modal";
 const childrenSnippet = createRawSnippet(() => ({ render: () => `<p>${childrenText}</p>` }));
 const byText = (container: HTMLElement, text: string) =>
   Array.from(container.querySelectorAll("*")).find((el) => el.textContent?.trim() === text) as HTMLElement;
-const render = (component: Parameters<typeof browserRender>[0], props?: Parameters<typeof browserRender>[1]) => {
-  const screen = browserRender(component, props);
+const render = async (component: Parameters<typeof browserRender>[0], props?: Parameters<typeof browserRender>[1]) => {
+  const screen = await browserRender(component, props);
   return { ...screen, getByText: (text: string) => byText(screen.container, text) };
 };
 const dialog = (container: HTMLElement) => container.querySelector("dialog") as HTMLDialogElement;
 
 describe("Modal basic functionality", () => {
   test("is closed by default and opens at mount", async () => {
-    const closed = render(Modal, { children: childrenSnippet });
+    const closed = await render(Modal, { children: childrenSnippet });
     expect(dialog(closed.container).hasAttribute("open")).toBe(false);
     expect(dialog(closed.container).open).toBe(false);
-    const opened = render(Modal, { children: childrenSnippet, open: true });
+    const opened = await render(Modal, { children: childrenSnippet, open: true });
     const el = dialog(opened.container);
     await tick();
     await expect.element(el).toHaveAttribute("open");
@@ -44,7 +44,7 @@ describe("Modal basic functionality", () => {
 
   test("renders children, aria label, and element binding", async () => {
     const props = $state({ children: childrenSnippet, element: undefined as HTMLDialogElement | undefined, ariaLabel, open: true });
-    const { container, getByText } = render(Modal, props);
+    const { container, getByText } = await render(Modal, props);
     const el = dialog(container);
     await tick();
     expect(el.contains(getByText(childrenText))).toBe(true);
@@ -57,7 +57,7 @@ describe("Modal open and close behavior", () => {
   test.each([false, true])("cancel is forwarded before the guard with closable=%s", async (closable) => {
     const oncancel = vi.fn((ev: Event) => expect(ev.defaultPrevented).toBe(false));
     const props = $state({ children: childrenSnippet, open: true, closable, oncancel });
-    const { container } = render(Modal, props);
+    const { container } = await render(Modal, props);
     const el = dialog(container);
     await tick();
     const ev = new Event("cancel", { cancelable: true });
@@ -74,7 +74,7 @@ describe("Modal open and close behavior", () => {
   test.each([false, true])("native requestClose respects closable=%s and syncs open", async (closable) => {
     const oncancel = vi.fn();
     const props = $state({ children: childrenSnippet, open: true, closable, oncancel });
-    const { container } = render(Modal, props);
+    const { container } = await render(Modal, props);
     const el = dialog(container);
     await tick();
 
@@ -96,7 +96,7 @@ describe("Modal open and close behavior", () => {
       closable: false,
       closedby: "closerequest" as const,
     });
-    const { container } = render(Modal, props);
+    const { container } = await render(Modal, props);
     const el = dialog(container);
     await tick();
 
@@ -120,7 +120,7 @@ describe("Modal open and close behavior", () => {
     { closable: false, closedby: undefined, expected: "none" },
     { closable: false, closedby: "any" as const, expected: "none" },
   ])("closedby is $expected with closable=$closable and consumer closedby=$closedby", async ({ closable, closedby, expected }) => {
-    const { container } = render(Modal, { children: childrenSnippet, open: true, closable, closedby });
+    const { container } = await render(Modal, { children: childrenSnippet, open: true, closable, closedby });
     const el = dialog(container);
     await tick();
 
@@ -129,7 +129,7 @@ describe("Modal open and close behavior", () => {
 
   test("opens and closes programmatically", async () => {
     const props = $state({ children: childrenSnippet, open: false });
-    const { container } = render(Modal, props);
+    const { container } = await render(Modal, props);
     const el = dialog(container);
     expect(el.open).toBe(false);
     props.open = true;
@@ -144,21 +144,21 @@ describe("Modal open and close behavior", () => {
 
   test("uses target-precise backdrop and content clicks", async () => {
     const closable = $state({ children: childrenSnippet, open: true, closable: true });
-    const closeRender = render(Modal, closable);
+    const closeRender = await render(Modal, closable);
     const backdrop = dialog(closeRender.container);
     await tick();
     backdrop.click();
     await tick();
     expect(closable.open).toBe(false);
     const fixed = $state({ children: childrenSnippet, open: true, closable: false });
-    const fixedRender = render(Modal, fixed);
+    const fixedRender = await render(Modal, fixed);
     const fixedDialog = dialog(fixedRender.container);
     await tick();
     fixedDialog.click();
     await tick();
     expect(fixed.open).toBe(true);
     const content = $state({ children: childrenSnippet, open: true, closable: true });
-    const contentRender = render(Modal, content);
+    const contentRender = await render(Modal, content);
     await tick();
     await userEvent.click(byText(contentRender.container, childrenText));
     await tick();
@@ -166,19 +166,19 @@ describe("Modal open and close behavior", () => {
   });
 
   test("handles Escape and native toggle synchronization", async () => {
-    const blocked = render(Modal, { children: childrenSnippet, open: true, closable: false });
+    const blocked = await render(Modal, { children: childrenSnippet, open: true, closable: false });
     const blockedDialog = dialog(blocked.container);
     await tick();
     const escape = new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true });
     blockedDialog.dispatchEvent(escape);
     expect(escape.defaultPrevented).toBe(true);
     expect(blockedDialog.open).toBe(true);
-    const allowed = render(Modal, { children: childrenSnippet, open: true, closable: true });
+    const allowed = await render(Modal, { children: childrenSnippet, open: true, closable: true });
     const allowedEscape = new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true });
     dialog(allowed.container).dispatchEvent(allowedEscape);
     expect(allowedEscape.defaultPrevented).toBe(false);
     const props = $state({ children: childrenSnippet, open: true });
-    const synced = render(Modal, props);
+    const synced = await render(Modal, props);
     const syncedDialog = dialog(synced.container);
     await tick();
     syncedDialog.open = false;
@@ -191,7 +191,7 @@ describe("Modal open and close behavior", () => {
 describe("Modal styling and duration", () => {
   test("applies variants, styling, structure, and reactive variant changes", async () => {
     const props = $state({ children: childrenSnippet, open: true, variant: VARIANT.NEUTRAL as string });
-    const { container } = render(Modal, props);
+    const { container } = await render(Modal, props);
     const el = dialog(container);
     await tick();
     await expect.element(el).toHaveClass(preset, PARTS.WHOLE, VARIANT.NEUTRAL);
@@ -206,33 +206,33 @@ describe("Modal styling and duration", () => {
     props.open = true;
     await tick();
     await expect.element(el).toHaveClass(preset, PARTS.WHOLE, VARIANT.ACTIVE);
-    const styled = render(Modal, { children: childrenSnippet, open: true, styling: "custom-modal" });
+    const styled = await render(Modal, { children: childrenSnippet, open: true, styling: "custom-modal" });
     await tick();
     await expect.element(dialog(styled.container)).toHaveClass("custom-modal", PARTS.WHOLE, VARIANT.NEUTRAL);
-    const objectStyled = render(Modal, {
+    const objectStyled = await render(Modal, {
       children: childrenSnippet,
       open: true,
       styling: { whole: { base: "modal-base", neutral: "modal-neutral" } },
     });
     await tick();
     await expect.element(dialog(objectStyled.container)).toHaveClass("modal-base", "modal-neutral");
-    const custom = render(Modal, { children: childrenSnippet, open: true, variant: "custom-variant" });
+    const custom = await render(Modal, { children: childrenSnippet, open: true, variant: "custom-variant" });
     await tick();
     await expect.element(dialog(custom.container)).toHaveClass(preset, PARTS.WHOLE, "custom-variant");
   });
 
   test("emits normal, reduced-motion, renamed, and invalid duration values", async () => {
-    const normal = render(Modal, { children: childrenSnippet, open: true });
+    const normal = await render(Modal, { children: childrenSnippet, open: true });
     await tick();
     expect(dialog(normal.container).style.getPropertyValue("--svs-duration")).toBe("200ms");
-    const custom = render(Modal, { children: childrenSnippet, open: true, duration: 500 });
+    const custom = await render(Modal, { children: childrenSnippet, open: true, duration: 500 });
     await tick();
     expect(dialog(custom.container).style.getPropertyValue("--svs-duration")).toBe("500ms");
-    const renamed = render(Modal, { children: childrenSnippet, open: true, cssvar: { duration: "--x" } });
+    const renamed = await render(Modal, { children: childrenSnippet, open: true, cssvar: { duration: "--x" } });
     await tick();
     expect(dialog(renamed.container).style.getPropertyValue("--svs-duration")).toBe("var(--x, 200ms)");
     const invalid = $state({ children: childrenSnippet, open: true, duration: -1 });
-    const invalidRender = render(Modal, invalid);
+    const invalidRender = await render(Modal, invalid);
     const invalidDialog = dialog(invalidRender.container);
     await tick();
     expect(invalidDialog.style.getPropertyValue("--svs-duration")).toBe("200ms");
@@ -252,7 +252,7 @@ describe("Modal styling and duration", () => {
       removeListener() {},
       dispatchEvent: () => false,
     }));
-    const reduced = render(Modal, { children: childrenSnippet, open: true });
+    const reduced = await render(Modal, { children: childrenSnippet, open: true });
     await tick();
     expect(dialog(reduced.container).style.getPropertyValue("--svs-duration")).toBe("0ms");
   });
@@ -262,7 +262,7 @@ describe("Modal event passthrough and edge cases", () => {
   test("runs passthrough handlers before its own close, key, and toggle behavior", async () => {
     const onclick = vi.fn();
     const clickProps = $state({ children: childrenSnippet, open: true, closable: true, onclick });
-    const clicked = render(Modal, clickProps);
+    const clicked = await render(Modal, clickProps);
     const clickedDialog = dialog(clicked.container);
     await tick();
     clickedDialog.click();
@@ -270,14 +270,14 @@ describe("Modal event passthrough and edge cases", () => {
     expect(onclick).toHaveBeenCalledTimes(1);
     expect(clickProps.open).toBe(false);
     const onkeydown = vi.fn();
-    const keyed = render(Modal, { children: childrenSnippet, open: true, closable: false, onkeydown });
+    const keyed = await render(Modal, { children: childrenSnippet, open: true, closable: false, onkeydown });
     const key = new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true });
     dialog(keyed.container).dispatchEvent(key);
     expect(onkeydown).toHaveBeenCalledTimes(1);
     expect(key.defaultPrevented).toBe(true);
     const ontoggle = vi.fn();
     const toggleProps = $state({ children: childrenSnippet, open: true, ontoggle });
-    const toggled = render(Modal, toggleProps);
+    const toggled = await render(Modal, toggleProps);
     const toggledDialog = dialog(toggled.container);
     await tick();
     toggledDialog.open = false;
@@ -287,7 +287,7 @@ describe("Modal event passthrough and edge cases", () => {
     expect(toggleProps.open).toBe(false);
     const blockedClick = vi.fn();
     const blockedProps = $state({ children: childrenSnippet, open: true, closable: false, onclick: blockedClick });
-    const blocked = render(Modal, blockedProps);
+    const blocked = await render(Modal, blockedProps);
     await tick();
     dialog(blocked.container).click();
     await tick();
@@ -297,7 +297,7 @@ describe("Modal event passthrough and edge cases", () => {
 
   test("reopens synchronously and supports complex children", async () => {
     const props = $state({ children: childrenSnippet, open: true });
-    const rendered = render(Modal, props);
+    const rendered = await render(Modal, props);
     const el = dialog(rendered.container);
     await tick();
     props.open = false;
@@ -307,7 +307,7 @@ describe("Modal event passthrough and edge cases", () => {
     expect(el.open).toBe(true);
     await expect.element(el).toHaveAttribute("open");
     const complex = createRawSnippet(() => ({ render: () => "<div><h2>Modal Title</h2><p>Some content</p><button>Action</button></div>" }));
-    const contents = render(Modal, { children: complex, open: true });
+    const contents = await render(Modal, { children: complex, open: true });
     await tick();
     expect(byText(contents.container, "Modal Title")?.isConnected).toBe(true);
     expect(byText(contents.container, "Some content")?.isConnected).toBe(true);
@@ -317,13 +317,13 @@ describe("Modal event passthrough and edge cases", () => {
 
 describe("accessibility (axe)", () => {
   test("closed render has no violations", async () => {
-    const { container } = render(Modal, { children: childrenSnippet });
+    const { container } = await render(Modal, { children: childrenSnippet });
 
     expect(await axe.run(container)).toHaveNoViolations();
   });
 
   test("open render has no violations", async () => {
-    const { container } = render(Modal, { children: childrenSnippet, open: true });
+    const { container } = await render(Modal, { children: childrenSnippet, open: true });
     await tick();
 
     expect(await axe.run(container)).toHaveNoViolations();

@@ -8,7 +8,7 @@ import { PARTS, VARIANT } from "#svs/core";
 import type { AxeMatchers } from "vitest-axe/matchers";
 
 declare module "vitest" {
-  interface Assertion<T = any> extends AxeMatchers {}
+  interface Assertion<R, T> extends AxeMatchers {}
 }
 
 const leftid = "test-left";
@@ -41,7 +41,7 @@ describe("Switching existence of elements", () => {
   const attachfn = () => {};
 
   test("no props", async () => {
-    const { container } = render(Slider, { min: 0, max: 100 });
+    const { container } = await render(Slider, { min: 0, max: 100 });
     const whole = container.firstElementChild as HTMLSpanElement;
     const main = whole.querySelector('input[type="range"]') as HTMLInputElement;
     expect(whole.children).toHaveLength(1);
@@ -55,7 +55,7 @@ describe("Switching existence of elements", () => {
 
   test("w/ left snippet", async () => {
     const left = vi.fn().mockImplementation(leftfn);
-    const { container } = render(Slider, { min: 0, max: 100, left });
+    const { container } = await render(Slider, { min: 0, max: 100, left });
     const whole = container.firstElementChild as HTMLSpanElement;
     const main = whole.querySelector('input[type="range"]') as HTMLInputElement;
     const leftsp = container.querySelector(`[data-testid="${leftid}"]`) as HTMLElement;
@@ -67,7 +67,7 @@ describe("Switching existence of elements", () => {
 
   test("w/ right snippet", async () => {
     const right = vi.fn().mockImplementation(rightfn);
-    const { container } = render(Slider, { min: 0, max: 100, right });
+    const { container } = await render(Slider, { min: 0, max: 100, right });
     const whole = container.firstElementChild as HTMLSpanElement;
     const main = whole.querySelector('input[type="range"]') as HTMLInputElement;
     const rightsp = container.querySelector(`[data-testid="${rightid}"]`) as HTMLElement;
@@ -80,7 +80,7 @@ describe("Switching existence of elements", () => {
   test("w/ both left and right snippets", async () => {
     const left = vi.fn().mockImplementation(leftfn);
     const right = vi.fn().mockImplementation(rightfn);
-    const { container } = render(Slider, { min: 0, max: 100, left, right });
+    const { container } = await render(Slider, { min: 0, max: 100, left, right });
     const whole = container.firstElementChild as HTMLSpanElement;
     const main = whole.querySelector('input[type="range"]') as HTMLInputElement;
     const leftsp = container.querySelector(`[data-testid="${leftid}"]`) as HTMLElement;
@@ -94,7 +94,7 @@ describe("Switching existence of elements", () => {
   });
 
   test("w/ options", async () => {
-    const { container } = render(Slider, { min: 0, max: 100, options });
+    const { container } = await render(Slider, { min: 0, max: 100, options });
     const whole = container.firstElementChild as HTMLSpanElement;
     const main = whole.querySelector('input[type="range"]') as HTMLInputElement;
     const datalist = whole.querySelector("datalist") as HTMLDataListElement;
@@ -113,7 +113,7 @@ describe("Switching existence of elements", () => {
       attachfn();
       (node as HTMLInputElement).dataset.attached = "1";
     });
-    const { container } = render(Slider, { min: 0, max: 100, attach });
+    const { container } = await render(Slider, { min: 0, max: 100, attach });
     const whole = container.firstElementChild as HTMLSpanElement;
     const main = whole.querySelector('input[type="range"]') as HTMLInputElement;
     expect(whole.children).toHaveLength(1);
@@ -124,7 +124,7 @@ describe("Switching existence of elements", () => {
 
   test("w/ empty options", async () => {
     const emptyOptions = new Set<number>();
-    const { container } = render(Slider, { min: 0, max: 100, options: emptyOptions });
+    const { container } = await render(Slider, { min: 0, max: 100, options: emptyOptions });
     const whole = container.firstElementChild as HTMLSpanElement;
     const main = whole.querySelector('input[type="range"]') as HTMLInputElement;
     const datalist = whole.querySelector("datalist");
@@ -140,49 +140,49 @@ describe("Specify attrs & value handling & styling", () => {
 
   test("w/ range validation", async () => {
     // Test min > max swap
-    const { container } = render(Slider, { min: 100, max: 0 });
+    const { container } = await render(Slider, { min: 100, max: 0 });
     const main = container.querySelector('input[type="range"]') as HTMLInputElement;
     await expect.element(main).toHaveAttribute("min", "0");
     await expect.element(main).toHaveAttribute("max", "100");
   });
 
   test("w/ default value calculation", async () => {
-    const { container } = render(Slider, { min: 0, max: 100 });
+    const { container } = await render(Slider, { min: 0, max: 100 });
     const main = container.querySelector('input[type="range"]') as HTMLInputElement;
     await expect.element(main).toHaveValue("50"); // (0 + 100) / 2
   });
 
   test("w/ out of range value correction", async () => {
     const value = 5; // below min
-    const { container } = render(Slider, { min: 10, max: 90, value });
+    const { container } = await render(Slider, { min: 10, max: 90, value });
     const main = container.querySelector('input[type="range"]') as HTMLInputElement;
     await expect.element(main).toHaveValue("10"); // clamp to nearest bound
   });
 
   test("w/ upper out of range value correction", async () => {
     const value = 999; // above max
-    const { container } = render(Slider, { min: 10, max: 90, value });
+    const { container } = await render(Slider, { min: 10, max: 90, value });
     const main = container.querySelector('input[type="range"]') as HTMLInputElement;
     await expect.element(main).toHaveValue("90"); // clamp to nearest bound
   });
 
   test("w/ valid initial value", async () => {
     const value = 75;
-    const { container } = render(Slider, { min: 0, max: 100, value });
+    const { container } = await render(Slider, { min: 0, max: 100, value });
     const main = container.querySelector('input[type="range"]') as HTMLInputElement;
     await expect.element(main).toHaveValue("75");
   });
 
   test("w/ custom step", async () => {
     const step = 5;
-    const { container } = render(Slider, { min: 0, max: 100, step });
+    const { container } = await render(Slider, { min: 0, max: 100, step });
     const main = container.querySelector('input[type="range"]') as HTMLInputElement;
     await expect.element(main).toHaveAttribute("step", "5");
   });
 
   test("w/ step any", async () => {
     const step = "any";
-    const { container } = render(Slider, { min: 0, max: 100, step });
+    const { container } = await render(Slider, { min: 0, max: 100, step });
     const main = container.querySelector('input[type="range"]') as HTMLInputElement;
     await expect.element(main).toHaveAttribute("step", "any");
   });
@@ -190,7 +190,7 @@ describe("Specify attrs & value handling & styling", () => {
   test("w/ custom fill range", async () => {
     const value = 25;
     const fillRange = { min: 10, max: 90 };
-    const { container } = render(Slider, { min: 0, max: 100, value, fillRange });
+    const { container } = await render(Slider, { min: 0, max: 100, value, fillRange });
     const main = container.querySelector('input[type="range"]') as HTMLInputElement;
     // value 25 in range 0-100 should be 25%
     // mapped to fillRange 10-90 should be 30% (10 + 25 * 0.8)
@@ -202,7 +202,7 @@ describe("Specify attrs & value handling & styling", () => {
   test("w/ swapped fill range", async () => {
     const value = 25;
     const fillRange = { min: 90, max: 10 };
-    const { container } = render(Slider, { min: 0, max: 100, value, fillRange });
+    const { container } = await render(Slider, { min: 0, max: 100, value, fillRange });
     const main = container.querySelector('input[type="range"]') as HTMLInputElement;
     const expectedRate = Math.trunc(10 + (25 * 80) / 100);
     const expectedStyle = `background: linear-gradient(to right, var(--color-active) ${expectedRate}%, var(--color-inactive) ${expectedRate}%)`;
@@ -210,20 +210,20 @@ describe("Specify attrs & value handling & styling", () => {
   });
 
   test("rate at endpoints maps to fill range bounds", async () => {
-    const minRender = render(Slider, { min: 0, max: 100, value: 0 });
+    const minRender = await render(Slider, { min: 0, max: 100, value: 0 });
     const minMain = minRender.container.querySelector('input[type="range"]') as HTMLInputElement;
     expect(minMain.style.cssText).toContain("var(--color-active) 5%");
     expect(minMain.style.cssText).toContain("var(--color-inactive) 5%");
     minRender.unmount();
 
-    const maxRender = render(Slider, { min: 0, max: 100, value: 100 });
+    const maxRender = await render(Slider, { min: 0, max: 100, value: 100 });
     const maxMain = maxRender.container.querySelector('input[type="range"]') as HTMLInputElement;
     expect(maxMain.style.cssText).toContain("var(--color-active) 95%");
     expect(maxMain.style.cssText).toContain("var(--color-inactive) 95%");
   });
 
   test("min equal max uses fill range midpoint for rate", async () => {
-    const { container } = render(Slider, { min: 50, max: 50 });
+    const { container } = await render(Slider, { min: 50, max: 50 });
     const main = container.querySelector('input[type="range"]') as HTMLInputElement;
     await expect.element(main).toHaveValue("50");
     expect(main.style.cssText).toContain("var(--color-active) 50%");
@@ -232,7 +232,7 @@ describe("Specify attrs & value handling & styling", () => {
   });
 
   test("min equal max uses custom fill range midpoint for rate", async () => {
-    const { container } = render(Slider, { min: 10, max: 10, value: 999, fillRange: { min: 20, max: 60 } });
+    const { container } = await render(Slider, { min: 10, max: 10, value: 999, fillRange: { min: 20, max: 60 } });
     const main = container.querySelector('input[type="range"]') as HTMLInputElement;
     await expect.element(main).toHaveValue("10");
     expect(main.style.cssText).toContain("var(--color-active) 40%");
@@ -241,7 +241,7 @@ describe("Specify attrs & value handling & styling", () => {
   });
 
   test("w/ specify attributes", async () => {
-    const { container } = render(Slider, { min: 0, max: 100, name: "slider", disabled: true, "data-test": "custom" });
+    const { container } = await render(Slider, { min: 0, max: 100, name: "slider", disabled: true, "data-test": "custom" });
     const main = container.querySelector('input[type="range"]') as HTMLInputElement;
     await expect.element(main).toHaveAttribute("name", "slider");
     await expect.element(main).toHaveAttribute("disabled");
@@ -249,7 +249,7 @@ describe("Specify attrs & value handling & styling", () => {
   });
 
   test("class merged onto control, input attrs controlled", async () => {
-    const { container } = render(Slider, { min: 0, max: 100, class: "merged", list: "ignored" } as any);
+    const { container } = await render(Slider, { min: 0, max: 100, class: "merged", list: "ignored" } as any);
     const main = container.querySelector('input[type="range"]') as HTMLInputElement;
     const root = main.parentElement as HTMLElement;
     await expect.element(main).toHaveClass("merged"); // class merged onto the control (same as ...rest)
@@ -261,7 +261,7 @@ describe("Specify attrs & value handling & styling", () => {
   });
 
   test("style is component-owned", async () => {
-    const { container } = render(Slider, { min: 0, max: 100, value: 50, style: "color: red;" } as any);
+    const { container } = await render(Slider, { min: 0, max: 100, value: 50, style: "color: red;" } as any);
     const main = container.querySelector('input[type="range"]') as HTMLInputElement;
     expect(main.style.cssText).toContain("linear-gradient");
     expect(main.style.color).not.toBe("red");
@@ -269,7 +269,7 @@ describe("Specify attrs & value handling & styling", () => {
 
   describe("cssvar custom track variable names", () => {
     test("cssvar.active overrides active name, inactive falls back", async () => {
-      const { container } = render(Slider, { min: 0, max: 100, value: 50, cssvar: { active: "--x" } });
+      const { container } = await render(Slider, { min: 0, max: 100, value: 50, cssvar: { active: "--x" } });
       const main = container.querySelector('input[type="range"]') as HTMLInputElement;
       expect(main.style.cssText).toContain("var(--x) 50%");
       expect(main.style.cssText).toContain("var(--color-inactive) 50%");
@@ -277,7 +277,7 @@ describe("Specify attrs & value handling & styling", () => {
     });
 
     test("cssvar.inactive overrides inactive name, active falls back", async () => {
-      const { container } = render(Slider, { min: 0, max: 100, value: 50, cssvar: { inactive: "--y" } });
+      const { container } = await render(Slider, { min: 0, max: 100, value: 50, cssvar: { inactive: "--y" } });
       const main = container.querySelector('input[type="range"]') as HTMLInputElement;
       expect(main.style.cssText).toContain("var(--color-active) 50%");
       expect(main.style.cssText).toContain("var(--y) 50%");
@@ -285,21 +285,21 @@ describe("Specify attrs & value handling & styling", () => {
     });
 
     test("cssvar with both keys overrides both names", async () => {
-      const { container } = render(Slider, { min: 0, max: 100, value: 50, cssvar: { active: "--x", inactive: "--y" } });
+      const { container } = await render(Slider, { min: 0, max: 100, value: 50, cssvar: { active: "--x", inactive: "--y" } });
       const main = container.querySelector('input[type="range"]') as HTMLInputElement;
       expect(main.style.cssText).toContain("var(--x) 50%");
       expect(main.style.cssText).toContain("var(--y) 50%");
     });
 
     test("empty cssvar falls back to default names", async () => {
-      const { container } = render(Slider, { min: 0, max: 100, value: 50, cssvar: {} });
+      const { container } = await render(Slider, { min: 0, max: 100, value: 50, cssvar: {} });
       const main = container.querySelector('input[type="range"]') as HTMLInputElement;
       expect(main.style.cssText).toContain("var(--color-active) 50%");
       expect(main.style.cssText).toContain("var(--color-inactive) 50%");
     });
 
     test("cssvar is not forwarded to input attributes", async () => {
-      const { container } = render(Slider, { min: 0, max: 100, value: 50, cssvar: { active: "--x" } });
+      const { container } = await render(Slider, { min: 0, max: 100, value: 50, cssvar: { active: "--x" } });
       const main = container.querySelector('input[type="range"]') as HTMLInputElement;
       await expect.element(main).not.toHaveAttribute("cssvar");
     });
@@ -307,7 +307,7 @@ describe("Specify attrs & value handling & styling", () => {
 
   test("value change interaction", async () => {
     const props = $state({ min: 0, max: 100, value: 50 });
-    const { container } = render(Slider, props);
+    const { container } = await render(Slider, props);
     const main = container.querySelector('input[type="range"]') as HTMLInputElement;
 
     await expect.element(main).toHaveValue("50");
@@ -322,7 +322,7 @@ describe("Specify attrs & value handling & styling", () => {
     const left = vi.fn().mockImplementation(leftfn);
     const right = vi.fn().mockImplementation(rightfn);
     const variant = VARIANT.NEUTRAL;
-    const { container } = render(Slider, { min: 0, max: 100, left, right, variant });
+    const { container } = await render(Slider, { min: 0, max: 100, left, right, variant });
     const whole = container.firstElementChild as HTMLSpanElement;
     const main = whole.querySelector('input[type="range"]') as HTMLInputElement;
     const leftdv = (container.querySelector(`[data-testid="${leftid}"]`) as HTMLElement).parentElement;
@@ -336,13 +336,13 @@ describe("Specify attrs & value handling & styling", () => {
 
   test("left snippet receives args in value, variant, element order", async () => {
     const left = vi.fn().mockImplementation(leftfn);
-    const { container } = render(Slider, { min: 0, max: 100, value: 75, variant: VARIANT.ACTIVE, left });
+    const { container } = await render(Slider, { min: 0, max: 100, value: 75, variant: VARIANT.ACTIVE, left });
     flushSync();
 
     const leftsp = container.querySelector(`[data-testid="${leftid}"]`) as HTMLElement;
-    await expect.element(leftsp).toHaveTextContent("v=75");
-    await expect.element(leftsp).toHaveTextContent("var=active");
-    await expect.element(leftsp).toHaveTextContent("el=1");
+    await expect.element(leftsp).toMatchTextContent("v=75");
+    await expect.element(leftsp).toMatchTextContent("var=active");
+    await expect.element(leftsp).toMatchTextContent("el=1");
   });
 
   test("w/ different variant", async () => {
@@ -350,7 +350,7 @@ describe("Specify attrs & value handling & styling", () => {
     const right = vi.fn().mockImplementation(rightfn);
     const props = $state({ min: 0, max: 100, left, right, variant: VARIANT.NEUTRAL as string });
     props.variant = VARIANT.ACTIVE;
-    const { container, rerender } = render(Slider, props);
+    const { container, rerender } = await render(Slider, props);
     const whole = container.firstElementChild as HTMLSpanElement;
     const main = whole.querySelector('input[type="range"]') as HTMLInputElement;
     const leftdv = (container.querySelector(`[data-testid="${leftid}"]`) as HTMLElement).parentElement;
@@ -375,7 +375,7 @@ describe("Specify attrs & value handling & styling", () => {
     const right = vi.fn().mockImplementation(rightfn);
     const clsid = "custom-styling";
     const variant = VARIANT.NEUTRAL;
-    const { container } = render(Slider, { min: 0, max: 100, left, right, variant, styling: clsid });
+    const { container } = await render(Slider, { min: 0, max: 100, left, right, variant, styling: clsid });
     const whole = container.firstElementChild as HTMLSpanElement;
     const main = whole.querySelector('input[type="range"]') as HTMLInputElement;
     const leftdv = (container.querySelector(`[data-testid="${leftid}"]`) as HTMLElement).parentElement;
@@ -403,7 +403,7 @@ describe("Specify attrs & value handling & styling", () => {
       right: dynObj,
     };
     const variant = VARIANT.NEUTRAL;
-    const { container } = render(Slider, { min: 0, max: 100, left, right, variant, styling });
+    const { container } = await render(Slider, { min: 0, max: 100, left, right, variant, styling });
     const whole = container.firstElementChild as HTMLSpanElement;
     const main = whole.querySelector('input[type="range"]') as HTMLInputElement;
     const leftdv = (container.querySelector(`[data-testid="${leftid}"]`) as HTMLElement).parentElement;
@@ -419,7 +419,7 @@ describe("Specify attrs & value handling & styling", () => {
 describe("Binding and element reference", () => {
   test("element binding", async () => {
     const props = $state({ min: 0, max: 100, element: undefined as HTMLInputElement | undefined });
-    const { container } = render(Slider, props);
+    const { container } = await render(Slider, props);
     const main = container.querySelector('input[type="range"]') as HTMLInputElement;
 
     expect(props.element).toBe(main);
@@ -427,7 +427,7 @@ describe("Binding and element reference", () => {
 
   test("min/max prop update", async () => {
     const props = $state({ min: 0, max: 100 });
-    const { container, rerender } = render(Slider, props);
+    const { container, rerender } = await render(Slider, props);
     const main = container.querySelector('input[type="range"]') as HTMLInputElement;
 
     await expect.element(main).toHaveAttribute("min", "0");
@@ -443,7 +443,7 @@ describe("Binding and element reference", () => {
 
   test("out of range correction re-applies on runtime max change", async () => {
     const props = $state({ min: 0, max: 100, value: 80 });
-    const { container } = render(Slider, props);
+    const { container } = await render(Slider, props);
     const main = container.querySelector('input[type="range"]') as HTMLInputElement;
 
     await expect.element(main).toHaveValue("80");
@@ -457,7 +457,7 @@ describe("Binding and element reference", () => {
 
   test("out of range correction re-applies on runtime min change", async () => {
     const props = $state({ min: 0, max: 100, value: 20 });
-    const { container } = render(Slider, props);
+    const { container } = await render(Slider, props);
     const main = container.querySelector('input[type="range"]') as HTMLInputElement;
 
     await expect.element(main).toHaveValue("20");
@@ -471,7 +471,7 @@ describe("Binding and element reference", () => {
 
   test("programmatic upper out of range value is clamped", async () => {
     const props = $state({ min: 0, max: 100, value: 50 });
-    const { container } = render(Slider, props);
+    const { container } = await render(Slider, props);
     const main = container.querySelector('input[type="range"]') as HTMLInputElement;
 
     props.value = 150;
@@ -483,7 +483,7 @@ describe("Binding and element reference", () => {
 
   test("programmatic lower out of range value is clamped", async () => {
     const props = $state({ min: 0, max: 100, value: 50 });
-    const { container } = render(Slider, props);
+    const { container } = await render(Slider, props);
     const main = container.querySelector('input[type="range"]') as HTMLInputElement;
 
     props.value = -20;
@@ -495,7 +495,7 @@ describe("Binding and element reference", () => {
 
   test("variant prop update", async () => {
     const props = $state({ min: 0, max: 100, variant: VARIANT.NEUTRAL as string });
-    const { container, rerender } = render(Slider, props);
+    const { container, rerender } = await render(Slider, props);
     const whole = container.firstElementChild as HTMLSpanElement;
 
     await expect.element(whole).toHaveClass("svs-slider", PARTS.WHOLE, VARIANT.NEUTRAL);
@@ -509,7 +509,7 @@ describe("Binding and element reference", () => {
 
 describe("accessibility (axe)", () => {
   test("default render has no violations", async () => {
-    const { container } = render(Slider, { min: 0, max: 100, "aria-label": "Volume" });
+    const { container } = await render(Slider, { min: 0, max: 100, "aria-label": "Volume" });
 
     expect(await axe.run(container)).toHaveNoViolations();
   });
@@ -517,7 +517,7 @@ describe("accessibility (axe)", () => {
   test("populated render has no violations", async () => {
     const left = vi.fn().mockImplementation(leftfn);
     const right = vi.fn().mockImplementation(rightfn);
-    const { container } = render(Slider, { min: 0, max: 100, "aria-label": "Volume", left, right });
+    const { container } = await render(Slider, { min: 0, max: 100, "aria-label": "Volume", left, right });
 
     expect(await axe.run(container)).toHaveNoViolations();
   });

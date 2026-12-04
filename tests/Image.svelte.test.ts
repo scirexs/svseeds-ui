@@ -7,7 +7,7 @@ import { PARTS, VARIANT } from "#svs/core";
 import type { AxeMatchers } from "vitest-axe/matchers";
 
 declare module "vitest" {
-  interface Assertion<T = any> extends AxeMatchers {}
+  interface Assertion<R, T> extends AxeMatchers {}
 }
 
 const has = (el: Element | null | undefined, ...names: string[]) =>
@@ -27,8 +27,8 @@ afterEach(() => {
 });
 
 describe("Image anatomy and attrs", () => {
-  test("renders picture with accessible img and part classes", () => {
-    const { container } = render(Image, { src: "/image.jpg", alt: "Image" });
+  test("renders picture with accessible img and part classes", async () => {
+    const { container } = await render(Image, { src: "/image.jpg", alt: "Image" });
     const root = pic(container);
     const main = img(container);
 
@@ -40,14 +40,14 @@ describe("Image anatomy and attrs", () => {
     has(main, "svs-image", PARTS.MAIN, VARIANT.NEUTRAL);
   });
 
-  test("preserves decorative empty alt", () => {
-    const { container } = render(Image, { src: "/decorative.svg", alt: "" });
+  test("preserves decorative empty alt", async () => {
+    const { container } = await render(Image, { src: "/decorative.svg", alt: "" });
 
     attr(img(container), "alt", "");
   });
 
-  test("defaults to lazy async image loading", () => {
-    const { container } = render(Image, { src: "/default.jpg", alt: "Default" });
+  test("defaults to lazy async image loading", async () => {
+    const { container } = await render(Image, { src: "/default.jpg", alt: "Default" });
     const main = img(container);
 
     attr(main, "loading", "lazy");
@@ -56,8 +56,8 @@ describe("Image anatomy and attrs", () => {
     expect(link("/default.jpg")).toBeNull();
   });
 
-  test("firstView sets eager high loading and preload, while explicit attrs override image attrs", () => {
-    const { container } = render(Image, {
+  test("firstView sets eager high loading and preload, while explicit attrs override image attrs", async () => {
+    const { container } = await render(Image, {
       src: "/hero.jpg",
       alt: "Hero",
       firstView: true,
@@ -75,8 +75,8 @@ describe("Image anatomy and attrs", () => {
     attr(preload!, "fetchpriority", "low");
   });
 
-  test("sources render before img and derive or honor source type", () => {
-    const { container } = render(Image, {
+  test("sources render before img and derive or honor source type", async () => {
+    const { container } = await render(Image, {
       src: "/fallback.jpg",
       alt: "Picture",
       sources: [
@@ -104,8 +104,8 @@ describe("Image anatomy and attrs", () => {
 });
 
 describe("Image preload", () => {
-  test("preload without sources mirrors img srcset and sizes", () => {
-    render(Image, {
+  test("preload without sources mirrors img srcset and sizes", async () => {
+    await render(Image, {
       src: "/preload-img.jpg",
       alt: "Preload",
       preload: true,
@@ -120,8 +120,8 @@ describe("Image preload", () => {
     noattr(preload!, "type");
   });
 
-  test("preload with sources mirrors the first source as highest-priority candidate", () => {
-    render(Image, {
+  test("preload with sources mirrors the first source as highest-priority candidate", async () => {
+    await render(Image, {
       src: "/preload-fallback.jpg",
       alt: "Preload",
       preload: true,
@@ -140,8 +140,8 @@ describe("Image preload", () => {
     attr(preload!, "media", "(min-width: 900px)");
   });
 
-  test("does not emit preload when neither preload nor firstView is set", () => {
-    render(Image, { src: "/no-preload.jpg", alt: "No preload" });
+  test("does not emit preload when neither preload nor firstView is set", async () => {
+    await render(Image, { src: "/no-preload.jpg", alt: "No preload" });
 
     expect(link("/no-preload.jpg")).toBeNull();
   });
@@ -149,7 +149,7 @@ describe("Image preload", () => {
 
 describe("Image state", () => {
   test("placeholder merges with caller style and clears after load", async () => {
-    const { container } = render(Image, {
+    const { container } = await render(Image, {
       src: "/placeholder.jpg",
       alt: "Placeholder",
       placeholder: "url(data:image/gif;base64,AAAA)",
@@ -170,7 +170,7 @@ describe("Image state", () => {
   test("load sets data-loaded, drives ACTIVE variant, and re-dispatches onload", async () => {
     const onload = vi.fn();
     const props = $state<ImageProps>({ src: "/load.jpg", alt: "Load", variant: VARIANT.NEUTRAL, onload });
-    const { container } = render(Image, props);
+    const { container } = await render(Image, props);
     const root = pic(container);
     const main = img(container);
 
@@ -188,7 +188,7 @@ describe("Image state", () => {
   test("error sets data-error, drives INACTIVE variant, and re-dispatches onerror", async () => {
     const onerror = vi.fn();
     const props = $state<ImageProps>({ src: "/error.jpg", alt: "Error", variant: VARIANT.NEUTRAL, onerror });
-    const { container } = render(Image, props);
+    const { container } = await render(Image, props);
     const main = img(container);
 
     main.dispatchEvent(new Event("error"));
@@ -203,7 +203,7 @@ describe("Image state", () => {
 
   test("changing src resets state and restores caller variant", async () => {
     const props = $state<ImageProps>({ src: "/reset-a.jpg", alt: "Reset", variant: VARIANT.NEUTRAL });
-    const { container, rerender } = render(Image, props);
+    const { container, rerender } = await render(Image, props);
     const main = img(container);
 
     main.dispatchEvent(new Event("load"));
@@ -225,7 +225,7 @@ describe("Image state", () => {
   test("element bind and attach run", async () => {
     const attach = vi.fn();
     const props = $state<ImageProps>({ src: "/bind.jpg", alt: "Bind", element: undefined, attach });
-    const { container } = render(Image, props);
+    const { container } = await render(Image, props);
     const main = img(container);
     await tick();
 
@@ -236,13 +236,13 @@ describe("Image state", () => {
 
 describe("accessibility (axe)", () => {
   test("audits the default image", async () => {
-    const { container } = render(Image, { src: "/image.jpg", alt: "Image" });
+    const { container } = await render(Image, { src: "/image.jpg", alt: "Image" });
 
     expect(await axe.run(container)).toHaveNoViolations();
   });
 
   test("audits a loaded image state", async () => {
-    const { container } = render(Image, { src: "/load.jpg", alt: "Load" });
+    const { container } = await render(Image, { src: "/load.jpg", alt: "Load" });
     const main = img(container);
 
     main.dispatchEvent(new Event("load"));

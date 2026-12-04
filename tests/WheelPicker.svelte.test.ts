@@ -9,7 +9,7 @@ import { PARTS, VARIANT } from "#svs/core";
 import type { AxeMatchers } from "vitest-axe/matchers";
 
 declare module "vitest" {
-  interface Assertion<T = any> extends AxeMatchers {}
+  interface Assertion<R, T> extends AxeMatchers {}
 }
 
 const seed = "svs-wheelpicker";
@@ -85,8 +85,8 @@ afterEach(() => {
 });
 
 describe("Rendering and options", () => {
-  test("renders select options in array order", () => {
-    const { container } = render(WheelPicker, { options: opts });
+  test("renders select options in array order", async () => {
+    const { container } = await render(WheelPicker, { options: opts });
     const main = sel(container);
     const options = Array.from(main.options);
 
@@ -96,8 +96,8 @@ describe("Rendering and options", () => {
     expect(options[2].disabled).toBe(true);
   });
 
-  test("renders default parts and aria ownership", () => {
-    const { container } = render(WheelPicker, { options: opts });
+  test("renders default parts and aria ownership", async () => {
+    const { container } = await render(WheelPicker, { options: opts });
     const root = whole(container);
     const main = sel(container);
     const mid = middle(container);
@@ -122,8 +122,8 @@ describe("Rendering and options", () => {
     expect(extra.getAttribute("style")).toContain("pointer-events: none");
   });
 
-  test("drum text is not selectable", () => {
-    const { container } = render(WheelPicker, { options: opts });
+  test("drum text is not selectable", async () => {
+    const { container } = await render(WheelPicker, { options: opts });
     const style = middle(container).getAttribute("style") ?? "";
 
     expect(style).toContain("touch-action: none");
@@ -132,16 +132,16 @@ describe("Rendering and options", () => {
 
   test("renders labels and supports a custom label snippet", async () => {
     const label = vi.fn().mockImplementation(labelfn);
-    const { container, getByTestId } = render(WheelPicker, { options: opts, value: "feb", label });
+    const { container, getByTestId } = await render(WheelPicker, { options: opts, value: "feb", label });
 
     expect(labels(container).map((x) => x.textContent)).toEqual(["jan:neutral:0", "feb:active:1", "mar:inactive:2", "apr:neutral:3"]);
-    await expect.element(getByTestId(`${labelid}-1`)).toHaveTextContent("feb:active:1");
+    await expect.element(getByTestId(`${labelid}-1`)).toMatchTextContent("feb:active:1");
     expect(label).toHaveBeenCalled();
   });
 
   test("shrinking options trims rendered label refs", async () => {
     const props = $state({ options: opts, value: "jan" });
-    const { container, rerender } = render(WheelPicker, props);
+    const { container, rerender } = await render(WheelPicker, props);
 
     expect(labels(container)).toHaveLength(4);
 
@@ -155,19 +155,19 @@ describe("Rendering and options", () => {
 });
 
 describe("Default value and binding", () => {
-  test("defaults to the first enabled option", () => {
-    const { container } = render(WheelPicker, { options: opts });
+  test("defaults to the first enabled option", async () => {
+    const { container } = await render(WheelPicker, { options: opts });
     expect(sel(container).value).toBe("jan");
   });
 
-  test("skips a disabled first option for the default value", () => {
+  test("skips a disabled first option for the default value", async () => {
     const options = [{ ...opts[0], disabled: true }, ...opts.slice(1)];
-    const { container } = render(WheelPicker, { options });
+    const { container } = await render(WheelPicker, { options });
     expect(sel(container).value).toBe("feb");
   });
 
-  test("marks selected and disabled labels with precedence", () => {
-    const { container } = render(WheelPicker, { options: opts, value: "apr" });
+  test("marks selected and disabled labels with precedence", async () => {
+    const { container } = await render(WheelPicker, { options: opts, value: "apr" });
     const rows = labels(container);
 
     expect(sel(container).value).toBe("apr");
@@ -178,7 +178,7 @@ describe("Default value and binding", () => {
 
   test("two-way binding follows select changes", async () => {
     const props = $state({ options: opts, value: "jan" });
-    const { container } = render(WheelPicker, props);
+    const { container } = await render(WheelPicker, props);
     const main = sel(container);
 
     await setWheel(main, "feb");
@@ -189,7 +189,7 @@ describe("Default value and binding", () => {
 
   test("value prop updates select and active label", async () => {
     const props = $state({ options: opts, value: "jan" });
-    const { container, rerender } = render(WheelPicker, props);
+    const { container, rerender } = await render(WheelPicker, props);
 
     props.value = "apr";
     await rerender(props);
@@ -198,9 +198,9 @@ describe("Default value and binding", () => {
     has(labels(container)[3], VARIANT.ACTIVE);
   });
 
-  test("empty options render an empty select", () => {
+  test("empty options render an empty select", async () => {
     const props = $state({ options: [] as WheelOption[], value: undefined as string | undefined });
-    const { container } = render(WheelPicker, props);
+    const { container } = await render(WheelPicker, props);
 
     expect(sel(container).options).toHaveLength(0);
     expect(props.value).toBe("");
@@ -208,8 +208,8 @@ describe("Default value and binding", () => {
 });
 
 describe("Variant and styling", () => {
-  test("component variant applies to parts while item states override labels", () => {
-    const { container } = render(WheelPicker, { options: opts, value: "feb", variant: VARIANT.ACTIVE });
+  test("component variant applies to parts while item states override labels", async () => {
+    const { container } = await render(WheelPicker, { options: opts, value: "feb", variant: VARIANT.ACTIVE });
     const root = whole(container);
     const main = sel(container);
     const mid = middle(container);
@@ -227,8 +227,8 @@ describe("Variant and styling", () => {
     has(rows[0], VARIANT.ACTIVE);
   });
 
-  test("styling string replaces the preset on parts", () => {
-    const { container } = render(WheelPicker, { options: opts, styling: "x" });
+  test("styling string replaces the preset on parts", async () => {
+    const { container } = await render(WheelPicker, { options: opts, styling: "x" });
     const root = whole(container);
 
     has(root, "x", PARTS.WHOLE, VARIANT.NEUTRAL);
@@ -238,8 +238,8 @@ describe("Variant and styling", () => {
 });
 
 describe("cssvar mirror", () => {
-  test("whole carries only position relative when cssvar is absent", () => {
-    const { container } = render(WheelPicker, { options: opts });
+  test("whole carries only position relative when cssvar is absent", async () => {
+    const { container } = await render(WheelPicker, { options: opts });
     const style = whole(container).style;
 
     expect(style.position).toBe("relative");
@@ -249,8 +249,12 @@ describe("cssvar mirror", () => {
     expect(style.getPropertyValue("--ang")).toBe("");
   });
 
-  test("mirrors only named perspective and maxAngle properties", () => {
-    const { container } = render(WheelPicker, { options: opts, perspective: 800, cssvar: { perspective: "--depth", maxAngle: "--ang" } });
+  test("mirrors only named perspective and maxAngle properties", async () => {
+    const { container } = await render(WheelPicker, {
+      options: opts,
+      perspective: 800,
+      cssvar: { perspective: "--depth", maxAngle: "--ang" },
+    });
     const style = whole(container).style;
 
     expect(style.getPropertyValue("--depth")).toBe("800px");
@@ -259,42 +263,42 @@ describe("cssvar mirror", () => {
     expect(style.getPropertyValue("--n")).toBe("");
   });
 
-  test("mirrors visible when named", () => {
-    const { container } = render(WheelPicker, { options: opts, cssvar: { visible: "--n" } });
+  test("mirrors visible when named", async () => {
+    const { container } = await render(WheelPicker, { options: opts, cssvar: { visible: "--n" } });
     expect(whole(container).style.getPropertyValue("--n")).not.toBe("");
   });
 
-  test("mirrors itemHeight when named", () => {
-    const { container } = render(WheelPicker, { options: opts, cssvar: { itemHeight: "--row-h" } });
+  test("mirrors itemHeight when named", async () => {
+    const { container } = await render(WheelPicker, { options: opts, cssvar: { itemHeight: "--row-h" } });
     expect(whole(container).style.getPropertyValue("--row-h")).not.toBe("");
   });
 });
 
 describe("Form and rest passthrough", () => {
   test("name participates in form data and unnamed controls do not", async () => {
-    const named = render(WheelPicker, { options: opts, value: "feb", name: "month" });
+    const named = await render(WheelPicker, { options: opts, value: "feb", name: "month" });
     const form = document.createElement("form");
     form.append(whole(named.container));
     expect(new FormData(form).get("month")).toBe("feb");
     await named.unmount();
 
-    const unnamed = render(WheelPicker, { options: opts, value: "feb" });
+    const unnamed = await render(WheelPicker, { options: opts, value: "feb" });
     const form2 = document.createElement("form");
     form2.append(whole(unnamed.container));
     expect(new FormData(form2).get("month")).toBeNull();
     await unnamed.unmount();
   });
 
-  test("passes arbitrary rest attrs to the select", () => {
-    const { container } = render(WheelPicker, { options: opts, "data-x": "1", "aria-label": "Month" });
+  test("passes arbitrary rest attrs to the select", async () => {
+    const { container } = await render(WheelPicker, { options: opts, "data-x": "1", "aria-label": "Month" });
     const main = sel(container);
 
     expect(main.getAttribute("data-x")).toBe("1");
     expect(main.getAttribute("aria-label")).toBe("Month");
   });
 
-  test("component-owned attrs are not overridden by rest", () => {
-    const { container } = render(WheelPicker, { options: opts, "aria-orientation": "horizontal", multiple: true, size: 4 } as any);
+  test("component-owned attrs are not overridden by rest", async () => {
+    const { container } = await render(WheelPicker, { options: opts, "aria-orientation": "horizontal", multiple: true, size: 4 } as any);
     const main = sel(container);
     const mid = middle(container);
 
@@ -304,21 +308,21 @@ describe("Form and rest passthrough", () => {
     expect(mid.getAttribute("aria-hidden")).toBe("true");
   });
 
-  test("rest aria-hidden cannot hide the native select source of truth", () => {
-    const { container } = render(WheelPicker, { options: opts, "aria-hidden": "true" } as any);
+  test("rest aria-hidden cannot hide the native select source of truth", async () => {
+    const { container } = await render(WheelPicker, { options: opts, "aria-hidden": "true" } as any);
 
     expect(sel(container).hasAttribute("aria-hidden")).toBe(false);
   });
 
-  test("rest hidden cannot remove the native select from the tree", () => {
-    const { container } = render(WheelPicker, { options: opts, hidden: true } as any);
+  test("rest hidden cannot remove the native select from the tree", async () => {
+    const { container } = await render(WheelPicker, { options: opts, hidden: true } as any);
 
     expect(sel(container).hasAttribute("hidden")).toBe(false);
   });
 
   test("calls the native change handler", async () => {
     const onchange = vi.fn();
-    const { container } = render(WheelPicker, { options: opts, onchange });
+    const { container } = await render(WheelPicker, { options: opts, onchange });
     const main = sel(container);
 
     await setWheel(main, "feb");
@@ -329,11 +333,11 @@ describe("Form and rest passthrough", () => {
 });
 
 describe("attach and element", () => {
-  test("attach receives the select element", () => {
+  test("attach receives the select element", async () => {
     const attach = vi.fn((node: Element) => {
       (node as HTMLSelectElement).dataset.attached = "1";
     });
-    const { container } = render(WheelPicker, { options: opts, attach });
+    const { container } = await render(WheelPicker, { options: opts, attach });
     const main = sel(container);
 
     expect(attach).toHaveBeenCalled();
@@ -342,7 +346,7 @@ describe("attach and element", () => {
 
   test("element binding is populated", async () => {
     const props = $state({ options: opts, element: undefined as HTMLSelectElement | undefined });
-    const { container } = render(WheelPicker, props);
+    const { container } = await render(WheelPicker, props);
     await tick();
 
     expect(props.element).toBe(sel(container));
@@ -354,7 +358,7 @@ describe("Geometry observers", () => {
     seenResizeObservers = [];
     vi.stubGlobal("ResizeObserver", MockResizeObserver);
 
-    const rendered = render(WheelPicker, { options: opts });
+    const rendered = await render(WheelPicker, { options: opts });
     await tick();
 
     expect(seenResizeObservers).toHaveLength(1);
@@ -367,7 +371,7 @@ describe("Geometry observers", () => {
 
   test("cancels a pending animation frame on unmount", async () => {
     const cancel = vi.spyOn(globalThis, "cancelAnimationFrame");
-    const rendered = render(WheelPicker, { options: opts, value: "apr" });
+    const rendered = await render(WheelPicker, { options: opts, value: "apr" });
 
     await rendered.unmount();
 
@@ -377,7 +381,7 @@ describe("Geometry observers", () => {
   test("clears a pending wheel snap timer on unmount", async () => {
     const set = vi.spyOn(globalThis, "setTimeout");
     const clear = vi.spyOn(globalThis, "clearTimeout");
-    const rendered = render(WheelPicker, { options: opts });
+    const rendered = await render(WheelPicker, { options: opts });
     const mid = middle(rendered.container);
     set.mockClear();
     clear.mockClear();
@@ -399,7 +403,7 @@ describe("Drum layout, pointer and animation (browser)", () => {
     document.head.append(style);
     try {
       const props = $state({ options: opts, value: "jan" });
-      const { container } = render(WheelPicker, props);
+      const { container } = await render(WheelPicker, props);
       whole(container).classList.add("wheel-tap");
       await waitForMeasure(container);
       const rect = labels(container)[1].getBoundingClientRect();
@@ -419,7 +423,7 @@ describe("Drum layout, pointer and animation (browser)", () => {
     document.head.append(style);
     try {
       const props = $state({ options: opts, value: "jan" });
-      const { container } = render(WheelPicker, props);
+      const { container } = await render(WheelPicker, props);
       whole(container).classList.add("wheel-tap");
       await waitForMeasure(container);
       const rect = labels(container)[2].getBoundingClientRect();
@@ -441,7 +445,7 @@ describe("Drum layout, pointer and animation (browser)", () => {
     try {
       const onchange = vi.fn();
       const props = $state({ options: opts, value: "feb", onchange });
-      const { container } = render(WheelPicker, props);
+      const { container } = await render(WheelPicker, props);
       whole(container).classList.add("wheel-tap");
       await waitForMeasure(container);
       const rect = labels(container)[1].getBoundingClientRect();
@@ -461,7 +465,7 @@ describe("Drum layout, pointer and animation (browser)", () => {
     document.head.append(style);
     try {
       const props = $state({ options: opts, value: "feb" });
-      const { container } = render(WheelPicker, props);
+      const { container } = await render(WheelPicker, props);
       whole(container).classList.add("wheel-tap");
       await waitForMeasure(container);
       await vi.waitFor(() => expect(translateYPx(labels(container)[1])).toBe(0));
@@ -484,7 +488,7 @@ describe("Drum layout, pointer and animation (browser)", () => {
 
   test("pointer-drag to snap", async () => {
     const props = $state({ options: opts, value: "jan" });
-    const { container } = render(WheelPicker, props);
+    const { container } = await render(WheelPicker, props);
     await waitForMeasure(container);
     const mid = middle(container);
     const unit = itemHeightPx(container);
@@ -499,7 +503,7 @@ describe("Drum layout, pointer and animation (browser)", () => {
 
   test("wheel spin snaps after the timeout", async () => {
     const props = $state({ options: opts, value: "jan" });
-    const { container } = render(WheelPicker, props);
+    const { container } = await render(WheelPicker, props);
     await waitForMeasure(container);
     await sleep(150);
 
@@ -511,7 +515,7 @@ describe("Drum layout, pointer and animation (browser)", () => {
   test("rapid wheel notches snap once", async () => {
     const onchange = vi.fn();
     const props = $state({ options: opts, value: "jan", onchange });
-    const { container } = render(WheelPicker, props);
+    const { container } = await render(WheelPicker, props);
     await waitForMeasure(container);
     await sleep(150);
     const mid = middle(container);
@@ -527,7 +531,7 @@ describe("Drum layout, pointer and animation (browser)", () => {
 
   test("late pointer-move after pointerup does not move past the snap", async () => {
     const props = $state({ options: opts, value: "jan" });
-    const { container } = render(WheelPicker, props);
+    const { container } = await render(WheelPicker, props);
     await waitForMeasure(container);
     const mid = middle(container);
     const unit = itemHeightPx(container);
@@ -545,7 +549,7 @@ describe("Drum layout, pointer and animation (browser)", () => {
   });
 
   test("3D rotateX transforms", async () => {
-    const { container } = render(WheelPicker, { options: opts, value: "feb", perspective: 600 });
+    const { container } = await render(WheelPicker, { options: opts, value: "feb", perspective: 600 });
     await waitForMeasure(container);
 
     await vi.waitFor(() => expect(rotateX(labels(container)[1])).toBe(0));
@@ -559,7 +563,7 @@ describe("Drum layout, pointer and animation (browser)", () => {
   });
 
   test("measured item-height cssvar is a real px value", async () => {
-    const { container } = render(WheelPicker, { options: opts, cssvar: { itemHeight: "--row-h" } });
+    const { container } = await render(WheelPicker, { options: opts, cssvar: { itemHeight: "--row-h" } });
     await waitForMeasure(container);
 
     const v = whole(container).style.getPropertyValue("--row-h");
@@ -567,7 +571,7 @@ describe("Drum layout, pointer and animation (browser)", () => {
   });
 
   test("object styling measures item height without part literal classes", async () => {
-    const { container } = render(WheelPicker, {
+    const { container } = await render(WheelPicker, {
       options: opts,
       perspective: 600,
       styling: { whole: { base: "w" }, middle: { base: "m" }, label: { base: "l" } },
@@ -591,7 +595,7 @@ describe("Drum layout, pointer and animation (browser)", () => {
     style.textContent = ".wheel-tall { height: 300px; }";
     document.head.append(style);
     try {
-      const { container } = render(WheelPicker, { options: opts, class: "wheel-tall", cssvar: { visible: "--n" } });
+      const { container } = await render(WheelPicker, { options: opts, class: "wheel-tall", cssvar: { visible: "--n" } });
       await waitForMeasure(container);
 
       await vi.waitFor(() => expect(Number(whole(container).style.getPropertyValue("--n"))).toBeGreaterThanOrEqual(2));
@@ -601,7 +605,7 @@ describe("Drum layout, pointer and animation (browser)", () => {
   });
 
   test("loop seam clones provide continuity", async () => {
-    const { container } = render(WheelPicker, { options: opts, loop: true });
+    const { container } = await render(WheelPicker, { options: opts, loop: true });
     await waitForMeasure(container);
     const rows = labels(container);
     const cloneCount = (rows.length - opts.length) / 2;
@@ -621,7 +625,7 @@ describe("Drum layout, pointer and animation (browser)", () => {
     await cdp().send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
     try {
       const props = $state({ options: opts, value: "jan" });
-      const { container } = render(WheelPicker, props);
+      const { container } = await render(WheelPicker, props);
       await waitForMeasure(container);
 
       await setWheel(sel(container), "apr");
@@ -638,14 +642,14 @@ describe("Drum layout, pointer and animation (browser)", () => {
 
 describe("accessibility (axe)", () => {
   test("default render has no violations", async () => {
-    const { container } = render(WheelPicker, { options: opts, "aria-label": "Month" });
+    const { container } = await render(WheelPicker, { options: opts, "aria-label": "Month" });
 
     expect(await axe.run(container)).toHaveNoViolations();
   });
 
   test("disabled-option render has no violations", async () => {
     const options = [{ ...opts[0], disabled: true }, ...opts.slice(1)];
-    const { container } = render(WheelPicker, { options, "aria-label": "Month" });
+    const { container } = await render(WheelPicker, { options, "aria-label": "Month" });
 
     expect(await axe.run(container)).toHaveNoViolations();
   });

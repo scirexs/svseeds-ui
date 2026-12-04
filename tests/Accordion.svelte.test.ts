@@ -11,7 +11,7 @@ import TabDummy from "./fixtures/TabDummy.svelte";
 import type { AxeMatchers } from "vitest-axe/matchers";
 
 declare module "vitest" {
-  interface Assertion<T = any> extends AxeMatchers {}
+  interface Assertion<R, T> extends AxeMatchers {}
 }
 
 const seed = "svs-accordion";
@@ -48,16 +48,16 @@ const attr = (el: Element, name: string, value?: string) => {
 const txt = (el: Element, value: string) => expect(el.textContent).toContain(value);
 
 describe("Rendering and API", () => {
-  test("empty items render nothing", () => {
-    const { container } = render(Accordion, { items: [] });
+  test("empty items render nothing", async () => {
+    const { container } = await render(Accordion, { items: [] });
 
     expect(container.childElementCount).toBe(0);
     expect(container.querySelector('[role="group"]')).toBeNull();
     expect(container.querySelector("details")).toBeNull();
   });
 
-  test("string labels and snippet panels render closed", () => {
-    const { container } = render(Accordion, { items: baseItems(), disclosure });
+  test("string labels and snippet panels render closed", async () => {
+    const { container } = await render(Accordion, { items: baseItems(), disclosure });
 
     expect(container.contains(groupIn(container))).toBe(true);
     expect(detailsIn(container)).toHaveLength(3);
@@ -67,43 +67,43 @@ describe("Rendering and API", () => {
     expect(detailsIn(container).every((details) => !details.open)).toBe(true);
   });
 
-  test("snippet label renders into summary", () => {
+  test("snippet label renders into summary", async () => {
     const items = [{ value: "snippet", label: labelFn("label-snippet", "Snippet Label"), panel: panelFn("panel", "Panel") }];
-    const { container } = render(Accordion, { items, disclosure });
+    const { container } = await render(Accordion, { items, disclosure });
 
     txt(bySummaryText(container, "Snippet Label").querySelector('[data-testid="label-snippet"]') as HTMLElement, "Snippet Label");
     attr(tid(container, "label-snippet"), "data-open", "false");
   });
 
-  test("component label forwards props into summary", () => {
+  test("component label forwards props into summary", async () => {
     const items: AccordionItem[] = [
       { value: "component", label: { component: TabDummy, props: { text: "Component Label" } }, panel: panelFn("panel", "Panel") },
     ];
-    const { container } = render(Accordion, { items, disclosure });
+    const { container } = await render(Accordion, { items, disclosure });
 
     txt(summariesIn(container)[0].querySelector('[data-testid="dummy"]') as HTMLElement, "Component Label");
     txt(tid(container, "dummy"), "Component Label");
   });
 
-  test("component panel forwards props into panel", () => {
+  test("component panel forwards props into panel", async () => {
     const items: AccordionItem[] = [
       { value: "component", label: "Component", panel: { component: TabDummy, props: { text: "Component Panel" } } },
     ];
-    const { container } = render(Accordion, { items, disclosure });
+    const { container } = await render(Accordion, { items, disclosure });
 
     txt(tid(container, "dummy"), "Component Panel");
   });
 
-  test("panel content remains present while closed", () => {
-    const { container } = render(Accordion, { items: baseItems(), disclosure });
+  test("panel content remains present while closed", async () => {
+    const { container } = await render(Accordion, { items: baseItems(), disclosure });
 
     expect(container.contains(tid(container, "panel-b"))).toBe(true);
   });
 });
 
 describe("Key-string addressing and correction", () => {
-  test("initial current opens the matching item", () => {
-    const { container } = render(Accordion, { items: baseItems(), current: "b", disclosure });
+  test("initial current opens the matching item", async () => {
+    const { container } = await render(Accordion, { items: baseItems(), current: "b", disclosure });
 
     expect(detailsBySummaryText(container, "Section A").open).toBe(false);
     expect(detailsBySummaryText(container, "Section B").open).toBe(true);
@@ -112,7 +112,7 @@ describe("Key-string addressing and correction", () => {
 
   test("unknown current normalizes to all closed", async () => {
     const props = $state({ items: baseItems(), current: "nope" as string | undefined, disclosure });
-    const { container } = render(Accordion, props);
+    const { container } = await render(Accordion, props);
 
     await vi.waitFor(() => expect(props.current).toBeUndefined());
     expect(detailsIn(container).every((details) => !details.open)).toBe(true);
@@ -121,7 +121,7 @@ describe("Key-string addressing and correction", () => {
   test("inactive current normalizes to all closed", async () => {
     const items = baseItems().map((item) => (item.value === "b" ? { ...item, inactive: true } : item));
     const props = $state({ items, current: "b" as string | undefined, disclosure });
-    const { container } = render(Accordion, props);
+    const { container } = await render(Accordion, props);
 
     await vi.waitFor(() => expect(props.current).toBeUndefined());
     expect(detailsIn(container).every((details) => !details.open)).toBe(true);
@@ -129,7 +129,7 @@ describe("Key-string addressing and correction", () => {
 
   test("programmatic current change opens by value", async () => {
     const props = $state({ items: baseItems(), current: "a" as string | undefined, disclosure });
-    const { container, rerender } = render(Accordion, props);
+    const { container, rerender } = await render(Accordion, props);
 
     props.current = "c";
     await rerender(props);
@@ -142,7 +142,7 @@ describe("Key-string addressing and correction", () => {
 
   test("programmatic clear closes the open item", async () => {
     const props = $state({ items: baseItems(), current: "a" as string | undefined, disclosure });
-    const { container, rerender } = render(Accordion, props);
+    const { container, rerender } = await render(Accordion, props);
 
     props.current = undefined;
     await rerender(props);
@@ -157,7 +157,7 @@ describe("Key-string addressing and correction", () => {
       panel: panelFn(`panel-${i + 1}`, `PANEL-${i + 1}`),
     }));
     const props = $state({ items, current: undefined as string | undefined, disclosure });
-    const { container, rerender } = render(Accordion, props);
+    const { container, rerender } = await render(Accordion, props);
 
     expect(summariesIn(container).map((summary) => summary.textContent)).toEqual(items.map((item) => item.label));
     props.current = "v10";
@@ -169,7 +169,7 @@ describe("Key-string addressing and correction", () => {
   test("reordering items keeps the same value open", async () => {
     const initial = baseItems();
     const props = $state({ items: initial, current: "b" as string | undefined, disclosure });
-    const { container, rerender } = render(Accordion, props);
+    const { container, rerender } = await render(Accordion, props);
 
     props.items = [initial[2], initial[1], initial[0]];
     await rerender(props);
@@ -181,7 +181,7 @@ describe("Key-string addressing and correction", () => {
   test("items can be reactively added and removed", async () => {
     const all = baseItems();
     const props = $state({ items: all.slice(0, 1), disclosure });
-    const { container, rerender } = render(Accordion, props);
+    const { container, rerender } = await render(Accordion, props);
 
     expect(detailsIn(container)).toHaveLength(1);
     props.items = all.slice(0, 2);
@@ -196,7 +196,7 @@ describe("Key-string addressing and correction", () => {
   test("removing the current item clears current and closes all", async () => {
     const all = baseItems();
     const props = $state({ items: all, current: "b" as string | undefined, disclosure });
-    const { container, rerender } = render(Accordion, props);
+    const { container, rerender } = await render(Accordion, props);
 
     await vi.waitFor(() => expect(detailsBySummaryText(container, "Section B").open).toBe(true));
 
@@ -213,7 +213,7 @@ describe("Key-string addressing and correction", () => {
 describe("Exclusive behavior", () => {
   test("click opens one item exclusively", async () => {
     const props = $state({ items: baseItems(), current: undefined as string | undefined, disclosure });
-    const { container } = render(Accordion, props);
+    const { container } = await render(Accordion, props);
 
     await userEvent.click(bySummaryText(container, "Section A"));
     await vi.waitFor(() => expect(detailsBySummaryText(container, "Section A").open).toBe(true));
@@ -229,7 +229,7 @@ describe("Exclusive behavior", () => {
 
   test("clicking the open item closes it", async () => {
     const props = $state({ items: baseItems(), current: "a" as string | undefined, disclosure });
-    const { container } = render(Accordion, props);
+    const { container } = await render(Accordion, props);
 
     await userEvent.click(bySummaryText(container, "Section A"));
 
@@ -239,7 +239,7 @@ describe("Exclusive behavior", () => {
 
   test("opening another item does not overwrite current with undefined", async () => {
     const props = $state({ items: baseItems(), current: "a" as string | undefined, disclosure });
-    const { container } = render(Accordion, props);
+    const { container } = await render(Accordion, props);
 
     bySummaryText(container, "Section B").click();
     await tick();
@@ -253,7 +253,7 @@ describe("Inactive", () => {
   test("inactive item cannot open via click", async () => {
     const items = baseItems().map((item) => (item.value === "b" ? { ...item, inactive: true } : item));
     const props = $state({ items, current: "a" as string | undefined, disclosure });
-    const { container } = render(Accordion, props);
+    const { container } = await render(Accordion, props);
 
     await userEvent.click(bySummaryText(container, "Section B"));
 
@@ -261,18 +261,18 @@ describe("Inactive", () => {
     expect(props.current).toBe("a");
   });
 
-  test("inactive item exposes aria-disabled and inactive styling", () => {
+  test("inactive item exposes aria-disabled and inactive styling", async () => {
     const items = baseItems().map((item) => (item.value === "b" ? { ...item, inactive: true } : item));
-    const { container } = render(Accordion, { items, disclosure });
+    const { container } = await render(Accordion, { items, disclosure });
     const details = detailsBySummaryText(container, "Section B");
 
     attr(bySummaryText(container, "Section B"), "aria-disabled", "true");
     has(details, VARIANT.INACTIVE);
   });
 
-  test("inactive reason is announced through aria-description", () => {
+  test("inactive reason is announced through aria-description", async () => {
     const items = baseItems().map((item) => (item.value === "b" ? { ...item, inactive: "Unavailable until setup finishes" } : item));
-    const { container } = render(Accordion, { items, disclosure });
+    const { container } = await render(Accordion, { items, disclosure });
 
     attr(bySummaryText(container, "Section B"), "aria-description", "Unavailable until setup finishes");
   });
@@ -280,7 +280,7 @@ describe("Inactive", () => {
   test("enabled items still open and close in a mixed list", async () => {
     const items = baseItems().map((item) => (item.value === "b" ? { ...item, inactive: true } : item));
     const props = $state({ items, current: undefined as string | undefined, disclosure });
-    const { container } = render(Accordion, props);
+    const { container } = await render(Accordion, props);
 
     await userEvent.click(bySummaryText(container, "Section C"));
 
@@ -290,7 +290,7 @@ describe("Inactive", () => {
 
   test("making the current item inactive reactively clears current and collapses it", async () => {
     const props = $state({ items: baseItems(), current: "b" as string | undefined, disclosure });
-    const { container, rerender } = render(Accordion, props);
+    const { container, rerender } = await render(Accordion, props);
 
     await vi.waitFor(() => expect(detailsBySummaryText(container, "Section B").open).toBe(true));
 
@@ -309,7 +309,7 @@ describe("Inactive", () => {
 describe("Variant propagation", () => {
   test("closed items reflect Accordion variant and update", async () => {
     const props = $state({ items: baseItems(), variant: VARIANT.NEUTRAL as string, disclosure });
-    const { container, rerender } = render(Accordion, props);
+    const { container, rerender } = await render(Accordion, props);
 
     detailsIn(container).forEach((details) => has(details, seed, "svs-disclosure", PARTS.WHOLE, VARIANT.NEUTRAL));
 
@@ -321,7 +321,7 @@ describe("Variant propagation", () => {
 
   test("open item shows active while the rest keep Accordion variant", async () => {
     const props = $state({ items: baseItems(), current: undefined as string | undefined, variant: "custom-variant", disclosure });
-    const { container } = render(Accordion, props);
+    const { container } = await render(Accordion, props);
 
     await userEvent.click(bySummaryText(container, "Section A"));
 
@@ -331,15 +331,15 @@ describe("Variant propagation", () => {
 });
 
 describe("Styling", () => {
-  test("default styling", () => {
-    const { container } = render(Accordion, { items: baseItems(), disclosure });
+  test("default styling", async () => {
+    const { container } = await render(Accordion, { items: baseItems(), disclosure });
 
     has(groupIn(container), seed, PARTS.WHOLE, VARIANT.NEUTRAL);
     has(detailsIn(container)[0], seed, "svs-disclosure", PARTS.WHOLE, VARIANT.NEUTRAL);
   });
 
-  test("string styling", () => {
-    const { container } = render(Accordion, { items: baseItems(), styling: "custom-accordion", disclosure });
+  test("string styling", async () => {
+    const { container } = await render(Accordion, { items: baseItems(), styling: "custom-accordion", disclosure });
 
     has(groupIn(container), "custom-accordion", PARTS.WHOLE, VARIANT.NEUTRAL);
   });
@@ -347,7 +347,7 @@ describe("Styling", () => {
   test("object styling", async () => {
     const styling = { whole: { base: "custom-base", neutral: "custom-neutral", active: "custom-active" } };
     const props = $state({ items: baseItems(), styling, variant: VARIANT.NEUTRAL as string, disclosure });
-    const { container, rerender } = render(Accordion, props);
+    const { container, rerender } = await render(Accordion, props);
 
     has(groupIn(container), "custom-base", "custom-neutral");
     props.variant = VARIANT.ACTIVE;
@@ -355,9 +355,9 @@ describe("Styling", () => {
     has(groupIn(container), "custom-base", "custom-active");
   });
 
-  test("disclosure.styling overrides the default Disclosure styling", () => {
+  test("disclosure.styling overrides the default Disclosure styling", async () => {
     const localDisclosure = { duration: 0, styling: "custom-disclosure" };
-    const { container } = render(Accordion, { items: baseItems(), disclosure: localDisclosure });
+    const { container } = await render(Accordion, { items: baseItems(), disclosure: localDisclosure });
 
     has(detailsIn(container)[0], "custom-disclosure");
     lacks(detailsIn(container)[0], seed);
@@ -365,17 +365,17 @@ describe("Styling", () => {
 });
 
 describe("Accessibility", () => {
-  test("roles and structure use native details and summary", () => {
-    const { container } = render(Accordion, { items: baseItems(), disclosure });
+  test("roles and structure use native details and summary", async () => {
+    const { container } = await render(Accordion, { items: baseItems(), disclosure });
 
     expect((Array.from(container.querySelectorAll('[role="group"]')) as HTMLElement[])[0]).toBe(groupIn(container));
     detailsIn(container).forEach((details) => expect(details.tagName).toBe("DETAILS"));
     summariesIn(container).forEach((summary) => expect(summary.tagName).toBe("SUMMARY"));
   });
 
-  test("inactive item remains discoverable in the DOM", () => {
+  test("inactive item remains discoverable in the DOM", async () => {
     const items = baseItems().map((item) => (item.value === "b" ? { ...item, inactive: true } : item));
-    const { container } = render(Accordion, { items, disclosure });
+    const { container } = await render(Accordion, { items, disclosure });
 
     expect(container.contains(bySummaryText(container, "Section B"))).toBe(true);
     attr(bySummaryText(container, "Section B"), "aria-disabled", "true");
@@ -383,7 +383,7 @@ describe("Accessibility", () => {
 
   test("keyboard activation uses native summary behavior", async () => {
     const props = $state({ items: baseItems(), current: undefined as string | undefined, disclosure });
-    const { container } = render(Accordion, props);
+    const { container } = await render(Accordion, props);
 
     bySummaryText(container, "Section A").focus();
     await userEvent.keyboard("{Enter}");
@@ -394,9 +394,9 @@ describe("Accessibility", () => {
 });
 
 describe("Declarative mode", () => {
-  test("children win over items", () => {
+  test("children win over items", async () => {
     const items = [{ value: "item", label: "Item Label", panel: panelFn("panel-item", "Item Panel") }];
-    const { container } = render(AccordionDeclarative, { items });
+    const { container } = await render(AccordionDeclarative, { items });
 
     expect(container.contains(bySummaryText(container, "Section A"))).toBe(true);
     expect(container.contains(bySummaryText(container, "Section B"))).toBe(true);
@@ -406,7 +406,7 @@ describe("Declarative mode", () => {
 
   test("declarative children coordinate via context", async () => {
     const props = $state({ current: undefined as string | undefined, variant: VARIANT.NEUTRAL as string });
-    const { container } = render(AccordionDeclarative, props);
+    const { container } = await render(AccordionDeclarative, props);
 
     await userEvent.click(bySummaryText(container, "Section A"));
     await vi.waitFor(() => {
@@ -424,7 +424,7 @@ describe("Declarative mode", () => {
 
   test("current binding works both ways in declarative mode", async () => {
     const props = $state({ current: undefined as string | undefined, variant: VARIANT.NEUTRAL as string });
-    const { container, rerender } = render(AccordionDeclarative, props);
+    const { container, rerender } = await render(AccordionDeclarative, props);
 
     props.current = "a";
     await rerender(props);
@@ -451,7 +451,7 @@ describe("Declarative mode", () => {
       variant: "accordion-base",
       inactiveB: true as string | boolean | undefined,
     });
-    const { container } = render(AccordionDeclarative, props);
+    const { container } = await render(AccordionDeclarative, props);
 
     await vi.waitFor(() => {
       has(detailsBySummaryText(container, "Section A"), "accordion-base");
@@ -465,7 +465,7 @@ describe("Declarative mode", () => {
       variant: "accordion-base",
       inactiveB: undefined as string | boolean | undefined,
     });
-    const { container, rerender } = render(AccordionDeclarative, props);
+    const { container, rerender } = await render(AccordionDeclarative, props);
 
     await vi.waitFor(() => has(detailsBySummaryText(container, "Section A"), "accordion-base"));
 
@@ -496,7 +496,7 @@ describe("Edge cases", () => {
       current: "a" as string | undefined,
       disclosure,
     });
-    const { container } = render(Accordion, props);
+    const { container } = await render(Accordion, props);
 
     await vi.waitFor(() => expect(props.current).toBeUndefined());
     bySummaryText(container, "Section B").click();
@@ -507,13 +507,13 @@ describe("Edge cases", () => {
 
 describe("accessibility (axe)", () => {
   test("all-closed render has no violations", async () => {
-    const { container } = render(Accordion, { items: baseItems(), disclosure });
+    const { container } = await render(Accordion, { items: baseItems(), disclosure });
 
     expect(await axe.run(container)).toHaveNoViolations();
   });
 
   test("expanded render has no violations", async () => {
-    const { container } = render(Accordion, { items: baseItems(), current: "b", disclosure });
+    const { container } = await render(Accordion, { items: baseItems(), current: "b", disclosure });
     await tick();
 
     expect(await axe.run(container)).toHaveNoViolations();

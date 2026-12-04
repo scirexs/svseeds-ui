@@ -7,7 +7,7 @@ import { PARTS, VARIANT } from "#svs/core";
 import type { AxeMatchers } from "vitest-axe/matchers";
 
 declare module "vitest" {
-  interface Assertion<T = any> extends AxeMatchers {}
+  interface Assertion<R, T> extends AxeMatchers {}
 }
 
 const byText = (node: ParentNode, text: string) =>
@@ -32,7 +32,7 @@ const childrenfn = createRawSnippet((index: () => number, label: () => string, _
 
 describe("Basic structure and rendering", () => {
   test("basic rendering with labels", async () => {
-    const { container } = render(ProgressTracker, { current: 1, labels });
+    const { container } = await render(ProgressTracker, { current: 1, labels });
     const list = container.querySelector("ol") as HTMLOListElement;
     const items = [...container.querySelectorAll("li")];
 
@@ -43,13 +43,13 @@ describe("Basic structure and rendering", () => {
     await Promise.all(
       labels.map(async (label, index) => {
         const item = items[index];
-        await expect.element(item).toHaveTextContent(label);
+        await expect.element(item).toMatchTextContent(label);
       }),
     );
   });
 
   test("current step has aria-current attribute", async () => {
-    const { container } = render(ProgressTracker, { current: 2, labels });
+    const { container } = await render(ProgressTracker, { current: 2, labels });
     const items = [...container.querySelectorAll("li")];
 
     await Promise.all(
@@ -65,7 +65,7 @@ describe("Basic structure and rendering", () => {
 
   test("with aux snippet", async () => {
     const aux = vi.fn().mockImplementation(auxfn);
-    const { container } = render(ProgressTracker, {
+    const { container } = await render(ProgressTracker, {
       current: 1,
       labels,
       aux,
@@ -88,7 +88,7 @@ describe("Basic structure and rendering", () => {
 
   test("with extra snippet (separators)", async () => {
     const extra = vi.fn().mockImplementation(extrafn);
-    const { container } = render(ProgressTracker, {
+    const { container } = await render(ProgressTracker, {
       current: 2,
       labels,
       extra,
@@ -112,7 +112,7 @@ describe("Basic structure and rendering", () => {
 
   test("children snippet replaces label", async () => {
     const children = vi.fn().mockImplementation(childrenfn);
-    const { container } = render(ProgressTracker, {
+    const { container } = await render(ProgressTracker, {
       current: 1,
       labels,
       children,
@@ -135,7 +135,7 @@ describe("Basic structure and rendering", () => {
   });
 
   test("extra={false} renders no separators", async () => {
-    const { container } = render(ProgressTracker, {
+    const { container } = await render(ProgressTracker, {
       current: 1,
       labels,
       extra: false,
@@ -148,7 +148,7 @@ describe("Basic structure and rendering", () => {
 
 describe("Status management and step states", () => {
   test("default variant initialization", async () => {
-    const { container } = render(ProgressTracker, { current: 1, labels });
+    const { container } = await render(ProgressTracker, { current: 1, labels });
     const items = [...container.querySelectorAll("li")];
 
     // Check default variant classes are applied
@@ -159,7 +159,7 @@ describe("Status management and step states", () => {
 
   test("step variant based on current position", async () => {
     const props = $state({ current: 2, labels, variant: VARIANT.ACTIVE });
-    const { container } = render(ProgressTracker, props);
+    const { container } = await render(ProgressTracker, props);
     const items = [...container.querySelectorAll("li")];
 
     items.forEach((item, index) => {
@@ -182,7 +182,7 @@ describe("Status management and step states", () => {
       [2, "custom-variant-2"],
     ]);
 
-    const { container } = render(ProgressTracker, {
+    const { container } = await render(ProgressTracker, {
       current: 1,
       labels,
       variant: VARIANT.NEUTRAL,
@@ -205,7 +205,7 @@ describe("Status management and step states", () => {
       labels,
       variant: VARIANT.NEUTRAL as string,
     });
-    const { container, rerender } = render(ProgressTracker, props);
+    const { container, rerender } = await render(ProgressTracker, props);
 
     let items = [...container.querySelectorAll("li")];
     expect(items[1].className).toContain(VARIANT.NEUTRAL);
@@ -224,7 +224,7 @@ describe("Status management and step states", () => {
       labels,
       variant: VARIANT.ACTIVE,
     });
-    const { container, rerender } = render(ProgressTracker, props);
+    const { container, rerender } = await render(ProgressTracker, props);
 
     let items = [...container.querySelectorAll("li")];
     await expect.element(items[0]).toHaveAttribute("aria-current", "step");
@@ -243,7 +243,7 @@ describe("Styling and CSS classes", () => {
   const seed = "svs-progress-tracker";
 
   test("default CSS classes", async () => {
-    const { container } = render(ProgressTracker, {
+    const { container } = await render(ProgressTracker, {
       current: 1,
       labels,
       variant: VARIANT.NEUTRAL,
@@ -272,7 +272,7 @@ describe("Styling and CSS classes", () => {
 
   test("string styling override", async () => {
     const customStyle = "custom-tracker";
-    const { container } = render(ProgressTracker, {
+    const { container } = await render(ProgressTracker, {
       current: 1,
       labels,
       variant: VARIANT.ACTIVE,
@@ -301,7 +301,7 @@ describe("Styling and CSS classes", () => {
       extra: { base: "extra-base", inactive: "extra-inactive" },
     };
 
-    const { container } = render(ProgressTracker, {
+    const { container } = await render(ProgressTracker, {
       current: 1,
       labels,
       variant: VARIANT.ACTIVE,
@@ -330,7 +330,7 @@ describe("Styling and CSS classes", () => {
   });
 
   test("CSS classes with aux and extra snippets", async () => {
-    const { container } = render(ProgressTracker, {
+    const { container } = await render(ProgressTracker, {
       current: 1,
       labels,
       variant: VARIANT.ACTIVE,
@@ -362,7 +362,7 @@ describe("Styling and CSS classes", () => {
 
 describe("Accessibility and semantic structure", () => {
   test("proper ARIA attributes", async () => {
-    const { container } = render(ProgressTracker, {
+    const { container } = await render(ProgressTracker, {
       current: 2,
       labels,
     });
@@ -386,7 +386,7 @@ describe("Accessibility and semantic structure", () => {
   });
 
   test("label content is properly rendered", async () => {
-    const { container } = render(ProgressTracker, {
+    const { container } = await render(ProgressTracker, {
       current: 1,
       labels,
     });
@@ -396,14 +396,14 @@ describe("Accessibility and semantic structure", () => {
     await Promise.all(
       items.map(async (item, index) => {
         if (item.getAttribute("role") !== "separator") {
-          await expect.element(item).toHaveTextContent(labels[index]);
+          await expect.element(item).toMatchTextContent(labels[index]);
         }
       }),
     );
   });
 
   test("statusLabels default folds completed into past-step aria-label", async () => {
-    const { container } = render(ProgressTracker, {
+    const { container } = await render(ProgressTracker, {
       current: 2,
       labels,
     });
@@ -419,7 +419,7 @@ describe("Accessibility and semantic structure", () => {
   });
 
   test("statusLabels override and disable", async () => {
-    const override = render(ProgressTracker, {
+    const override = await render(ProgressTracker, {
       current: 1,
       labels,
       statusLabels: { active: "done", inactive: "todo" },
@@ -434,7 +434,7 @@ describe("Accessibility and semantic structure", () => {
 
     override.unmount();
 
-    const disabled = render(ProgressTracker, {
+    const disabled = await render(ProgressTracker, {
       current: 1,
       labels,
       statusLabels: {},
@@ -449,7 +449,7 @@ describe("Accessibility and semantic structure", () => {
   });
 
   test("ol receives pass-through attributes", async () => {
-    const { container } = render(ProgressTracker, {
+    const { container } = await render(ProgressTracker, {
       current: 1,
       labels,
       "aria-label": "Checkout progress",
@@ -459,7 +459,7 @@ describe("Accessibility and semantic structure", () => {
   });
 
   test("class prop merges with computed classes", async () => {
-    const { container } = render(ProgressTracker, {
+    const { container } = await render(ProgressTracker, {
       current: 1,
       labels,
       class: "extra-class",
@@ -471,13 +471,13 @@ describe("Accessibility and semantic structure", () => {
 
 describe("Edge cases and error handling", () => {
   test("empty labels array", async () => {
-    const { container } = render(ProgressTracker, { current: 0, labels: [] });
+    const { container } = await render(ProgressTracker, { current: 0, labels: [] });
     expect(container.querySelector("ol")).toBeNull();
     expect([...container.querySelectorAll("li")]).toHaveLength(0);
   });
 
   test("current position out of bounds", async () => {
-    const { container } = render(ProgressTracker, {
+    const { container } = await render(ProgressTracker, {
       current: 10, // Out of bounds
       labels,
     });
@@ -496,7 +496,7 @@ describe("Edge cases and error handling", () => {
   });
 
   test("negative current position", async () => {
-    const { container } = render(ProgressTracker, {
+    const { container } = await render(ProgressTracker, {
       current: -1,
       labels,
       variant: VARIANT.NEUTRAL,
@@ -519,7 +519,7 @@ describe("Edge cases and error handling", () => {
   });
 
   test("non-integer current position", async () => {
-    const { container } = render(ProgressTracker, {
+    const { container } = await render(ProgressTracker, {
       current: 1.5,
       labels,
       variant: VARIANT.NEUTRAL,
@@ -540,7 +540,7 @@ describe("Edge cases and error handling", () => {
 
   test("single label", async () => {
     const singleLabel = ["Only Step"];
-    const { container } = render(ProgressTracker, {
+    const { container } = await render(ProgressTracker, {
       current: 0,
       labels: singleLabel,
     });
@@ -549,7 +549,7 @@ describe("Edge cases and error handling", () => {
     const items = [...container.querySelectorAll("li")];
 
     expect(items).toHaveLength(1);
-    await expect.element(items[0]).toHaveTextContent("Only Step");
+    await expect.element(items[0]).toMatchTextContent("Only Step");
     await expect.element(items[0]).toHaveAttribute("aria-current", "step");
   });
 
@@ -557,7 +557,7 @@ describe("Edge cases and error handling", () => {
     // Test with SvelteMap (though we're using regular Map in tests)
     const eachVariant = new Map([[1, "special-variant"]]);
 
-    const { container } = render(ProgressTracker, {
+    const { container } = await render(ProgressTracker, {
       current: 0,
       labels,
       eachVariant,
@@ -570,13 +570,13 @@ describe("Edge cases and error handling", () => {
 
 describe("accessibility (axe)", () => {
   test("audits the default tracker", async () => {
-    const { container } = render(ProgressTracker, { current: 1, labels });
+    const { container } = await render(ProgressTracker, { current: 1, labels });
 
     expect(await axe.run(container)).toHaveNoViolations();
   });
 
   test("audits a mid-progress tracker with variant states", async () => {
-    const { container } = render(ProgressTracker, { current: 2, labels, variant: VARIANT.ACTIVE });
+    const { container } = await render(ProgressTracker, { current: 2, labels, variant: VARIANT.ACTIVE });
 
     expect(await axe.run(container)).toHaveNoViolations();
   });

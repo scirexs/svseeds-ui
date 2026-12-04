@@ -9,7 +9,7 @@ import ToggleGroupCtxProvider from "./fixtures/ToggleGroupCtxProvider.svelte";
 import type { AxeMatchers } from "vitest-axe/matchers";
 
 declare module "vitest" {
-  interface Assertion<T = any> extends AxeMatchers {}
+  interface Assertion<R, T> extends AxeMatchers {}
 }
 
 const options = new Map([
@@ -26,8 +26,8 @@ const customSnippet = createRawSnippet((value: () => string) => {
 
 const byRole = (container: HTMLElement, role: string) => Array.from(container.querySelectorAll(`[role="${role}"]`)) as HTMLElement[];
 const byTestId = (container: HTMLElement, id: string) => Array.from(container.querySelectorAll(`[data-testid="${id}"]`)) as HTMLElement[];
-const render = (component: any, props?: any) => {
-  const result = svRender(component, props);
+const render = async (component: any, props?: any) => {
+  const result = await svRender(component, props);
   const { container } = result;
   return {
     ...result,
@@ -39,21 +39,21 @@ const render = (component: any, props?: any) => {
 };
 
 describe("Switching existence of elements", () => {
-  test("no props", () => {
-    const { container } = render(ToggleGroup, { options: new Map() });
+  test("no props", async () => {
+    const { container } = await render(ToggleGroup, { options: new Map() });
     expect(container.querySelector('[role="checkbox"]')).toBeNull();
   });
 
-  test("with options", () => {
-    const { getByRole, getAllByRole } = render(ToggleGroup, { options });
+  test("with options", async () => {
+    const { getByRole, getAllByRole } = await render(ToggleGroup, { options });
     const group = getByRole("group") as HTMLSpanElement;
     const buttons = getAllByRole("checkbox") as HTMLButtonElement[];
 
     expect(group).toBeInTheDocument();
     expect(buttons).toHaveLength(3);
-    expect(buttons[0]).toHaveTextContent("Option 1");
-    expect(buttons[1]).toHaveTextContent("Option 2");
-    expect(buttons[2]).toHaveTextContent("Option 3");
+    expect(buttons[0]).toMatchTextContent("Option 1");
+    expect(buttons[1]).toMatchTextContent("Option 2");
+    expect(buttons[2]).toMatchTextContent("Option 3");
   });
 
   test("shrinking options trims bound elements", async () => {
@@ -61,7 +61,7 @@ describe("Switching existence of elements", () => {
       options,
       elements: [] as HTMLButtonElement[],
     });
-    const { getAllByRole, rerender } = render(ToggleGroup, props);
+    const { getAllByRole, rerender } = await render(ToggleGroup, props);
 
     await tick();
     expect(props.elements).toHaveLength(3);
@@ -78,8 +78,8 @@ describe("Switching existence of elements", () => {
     expect(props.elements.every(Boolean)).toBe(true);
   });
 
-  test("single selection mode", () => {
-    const { getByRole, getAllByRole } = render(ToggleGroup, { options, multiple: false });
+  test("single selection mode", async () => {
+    const { getByRole, getAllByRole } = await render(ToggleGroup, { options, multiple: false });
     const group = getByRole("radiogroup") as HTMLSpanElement;
     const buttons = getAllByRole("radio") as HTMLButtonElement[];
 
@@ -93,18 +93,18 @@ describe("Switching existence of elements", () => {
     });
   });
 
-  test("with attach", () => {
+  test("with attach", async () => {
     const attach = vi.fn().mockImplementation(attachfn);
-    const { getAllByRole } = render(ToggleGroup, { options, attach });
+    const { getAllByRole } = await render(ToggleGroup, { options, attach });
     const buttons = getAllByRole("checkbox") as HTMLButtonElement[];
 
     expect(buttons).toHaveLength(3);
     expect(attach).toHaveBeenCalledTimes(3);
   });
 
-  test("with initial values", () => {
+  test("with initial values", async () => {
     const values = ["option1", "option3"];
-    const { getAllByRole } = render(ToggleGroup, { options, values });
+    const { getAllByRole } = await render(ToggleGroup, { options, values });
     const buttons = getAllByRole("checkbox") as HTMLButtonElement[];
 
     expect(buttons[0]).toHaveAttribute("aria-checked", "true");
@@ -112,16 +112,16 @@ describe("Switching existence of elements", () => {
     expect(buttons[2]).toHaveAttribute("aria-checked", "true");
   });
 
-  test("with ariaDescId", () => {
+  test("with ariaDescId", async () => {
     const ariaDescId = "test-desc";
-    const { getByRole } = render(ToggleGroup, { options, ariaDescId });
+    const { getByRole } = await render(ToggleGroup, { options, ariaDescId });
     const group = getByRole("group") as HTMLSpanElement;
 
     expect(group).toHaveAttribute("aria-describedby", ariaDescId);
   });
 
-  test("passes group span attributes through", () => {
-    const { getByRole } = render(ToggleGroup, {
+  test("passes group span attributes through", async () => {
+    const { getByRole } = await render(ToggleGroup, {
       options,
       "aria-label": "Choices",
       "aria-labelledby": "group-label",
@@ -136,14 +136,14 @@ describe("Switching existence of elements", () => {
     expect(group).toHaveAttribute("id", "choices");
   });
 
-  test("passes aria-label through in single selection mode", () => {
-    const { getByRole } = render(ToggleGroup, { options, multiple: false, "aria-label": "One choice" });
+  test("passes aria-label through in single selection mode", async () => {
+    const { getByRole } = await render(ToggleGroup, { options, multiple: false, "aria-label": "One choice" });
 
     expect(getByRole("radiogroup")).toHaveAttribute("aria-label", "One choice");
   });
 
-  test("group rest props cannot override owned semantics", () => {
-    const { getByRole } = render(ToggleGroup, {
+  test("group rest props cannot override owned semantics", async () => {
+    const { getByRole } = await render(ToggleGroup, {
       options,
       role: "presentation",
       ariaDescId: "owned-desc",
@@ -160,9 +160,9 @@ describe("Switching existence of elements", () => {
     expect(group).toHaveAttribute("aria-errormessage", "owned-error");
   });
 
-  test("with ariaErrMsgId (multiple mode)", () => {
+  test("with ariaErrMsgId (multiple mode)", async () => {
     const ariaErrMsgId = "test-error";
-    const { getByRole, getAllByRole } = render(ToggleGroup, { options, ariaErrMsgId, multiple: true });
+    const { getByRole, getAllByRole } = await render(ToggleGroup, { options, ariaErrMsgId, multiple: true });
     const group = getByRole("group") as HTMLSpanElement;
     const buttons = getAllByRole("checkbox") as HTMLButtonElement[];
 
@@ -174,9 +174,9 @@ describe("Switching existence of elements", () => {
     });
   });
 
-  test("with ariaErrMsgId (single mode)", () => {
+  test("with ariaErrMsgId (single mode)", async () => {
     const ariaErrMsgId = "test-error";
-    const { getByRole, getAllByRole } = render(ToggleGroup, { options, ariaErrMsgId, multiple: false });
+    const { getByRole, getAllByRole } = await render(ToggleGroup, { options, ariaErrMsgId, multiple: false });
     const group = getByRole("radiogroup") as HTMLSpanElement;
     const buttons = getAllByRole("radio") as HTMLButtonElement[];
 
@@ -188,20 +188,20 @@ describe("Switching existence of elements", () => {
     });
   });
 
-  test("with custom snippet", () => {
+  test("with custom snippet", async () => {
     const optionsWithSnippet = new Map([
       ["option1", "Option 1"],
       ["option2", "custom"],
     ]);
-    const { getAllByRole, getByTestId } = render(ToggleGroup, {
+    const { getAllByRole, getByTestId } = await render(ToggleGroup, {
       options: optionsWithSnippet,
       children: customSnippet,
     });
     const buttons = getAllByRole("checkbox") as HTMLButtonElement[];
 
-    expect(buttons[0]).toHaveTextContent("OPTION1");
+    expect(buttons[0]).toMatchTextContent("OPTION1");
     expect(buttons[1]).toContainElement(getByTestId("custom-option2"));
-    expect(getByTestId("custom-option2")).toHaveTextContent("OPTION2");
+    expect(getByTestId("custom-option2")).toMatchTextContent("OPTION2");
   });
 
   test("per-option disabled", async () => {
@@ -213,7 +213,7 @@ describe("Switching existence of elements", () => {
       ]),
       values: ["b"],
     });
-    const { getAllByRole } = render(ToggleGroup, props);
+    const { getAllByRole } = await render(ToggleGroup, props);
     const buttons = getAllByRole("checkbox") as HTMLButtonElement[];
 
     expect(buttons[0]).not.toBeDisabled();
@@ -227,7 +227,7 @@ describe("Switching existence of elements", () => {
     expect(buttons[1]).toHaveAttribute("aria-checked", "true");
   });
 
-  test("per-option arbitrary attributes and component-owned precedence", () => {
+  test("per-option arbitrary attributes and component-owned precedence", async () => {
     const optionsWithAttrs = new Map<string, any>([
       [
         "a",
@@ -243,7 +243,7 @@ describe("Switching existence of elements", () => {
         },
       ],
     ]);
-    const { getByTestId } = render(ToggleGroup, { options: optionsWithAttrs, values: ["a"] });
+    const { getByTestId } = await render(ToggleGroup, { options: optionsWithAttrs, values: ["a"] });
     const button = getByTestId("opt-a") as HTMLButtonElement;
 
     expect(button).toHaveAttribute("title", "tip");
@@ -254,16 +254,16 @@ describe("Switching existence of elements", () => {
     expect(button).not.toHaveAttribute("aria-errormessage");
   });
 
-  test("string, object, and mixed option forms render", () => {
-    const pureString = render(ToggleGroup, { options: new Map([["a", "A"]]) });
-    expect(pureString.getByRole("checkbox")).toHaveTextContent("A");
+  test("string, object, and mixed option forms render", async () => {
+    const pureString = await render(ToggleGroup, { options: new Map([["a", "A"]]) });
+    expect(pureString.getByRole("checkbox")).toMatchTextContent("A");
     pureString.unmount();
 
-    const pureObject = render(ToggleGroup, { options: new Map([["b", { text: "B" }]]) });
-    expect(pureObject.getByRole("checkbox")).toHaveTextContent("B");
+    const pureObject = await render(ToggleGroup, { options: new Map([["b", { text: "B" }]]) });
+    expect(pureObject.getByRole("checkbox")).toMatchTextContent("B");
     pureObject.unmount();
 
-    const mixed = render(ToggleGroup, {
+    const mixed = await render(ToggleGroup, {
       options: new Map<string, string | ToggleOption>([
         ["a", "A"],
         ["b", { text: "B" }],
@@ -278,8 +278,8 @@ describe("Switching existence of elements", () => {
 describe("Status and styling", () => {
   const preset = "svs-toggle-group";
 
-  test("default variant and classes", () => {
-    const { getByRole, getAllByRole } = render(ToggleGroup, { options });
+  test("default variant and classes", async () => {
+    const { getByRole, getAllByRole } = await render(ToggleGroup, { options });
     const group = getByRole("group") as HTMLSpanElement;
     const buttons = getAllByRole("checkbox") as HTMLButtonElement[];
 
@@ -289,16 +289,16 @@ describe("Status and styling", () => {
     });
   });
 
-  test("caller class is merged onto the group", () => {
-    const { getByRole } = render(ToggleGroup, { options, class: "caller-class" });
+  test("caller class is merged onto the group", async () => {
+    const { getByRole } = await render(ToggleGroup, { options, class: "caller-class" });
     const group = getByRole("group") as HTMLSpanElement;
 
     expect(group).toHaveClass(preset, PARTS.WHOLE, VARIANT.NEUTRAL, "caller-class");
   });
 
-  test("with custom variant", () => {
+  test("with custom variant", async () => {
     const variant = VARIANT.INACTIVE;
-    const { getByRole, getAllByRole } = render(ToggleGroup, { options, variant });
+    const { getByRole, getAllByRole } = await render(ToggleGroup, { options, variant });
     const group = getByRole("group") as HTMLSpanElement;
     const buttons = getAllByRole("checkbox") as HTMLButtonElement[];
 
@@ -308,9 +308,9 @@ describe("Status and styling", () => {
     });
   });
 
-  test("active state for selected options", () => {
+  test("active state for selected options", async () => {
     const values = ["option1"];
-    const { getAllByRole } = render(ToggleGroup, { options, values });
+    const { getAllByRole } = await render(ToggleGroup, { options, values });
     const buttons = getAllByRole("checkbox") as HTMLButtonElement[];
 
     expect(buttons[0]).toHaveClass(preset, PARTS.MAIN, VARIANT.ACTIVE);
@@ -318,9 +318,9 @@ describe("Status and styling", () => {
     expect(buttons[2]).toHaveClass(preset, PARTS.MAIN, VARIANT.NEUTRAL);
   });
 
-  test("with string styling", () => {
+  test("with string styling", async () => {
     const styling = "custom-styling";
-    const { getByRole, getAllByRole } = render(ToggleGroup, { options, styling });
+    const { getByRole, getAllByRole } = await render(ToggleGroup, { options, styling });
     const group = getByRole("group") as HTMLSpanElement;
     const buttons = getAllByRole("checkbox") as HTMLButtonElement[];
 
@@ -330,7 +330,7 @@ describe("Status and styling", () => {
     });
   });
 
-  test("with object styling", () => {
+  test("with object styling", async () => {
     const dynObj = {
       base: "base-class",
       neutral: "neutral-class",
@@ -341,7 +341,7 @@ describe("Status and styling", () => {
       main: dynObj,
     };
     const values = ["option1"];
-    const { getByRole, getAllByRole } = render(ToggleGroup, { options, styling, values });
+    const { getByRole, getAllByRole } = await render(ToggleGroup, { options, styling, values });
     const group = getByRole("group") as HTMLSpanElement;
     const buttons = getAllByRole("checkbox") as HTMLButtonElement[];
 
@@ -356,7 +356,7 @@ describe("User interactions", () => {
   test("multiple selection toggle", async () => {
     const props = $state({ options, values: [] });
     const user = userEvent;
-    const { getAllByRole } = render(ToggleGroup, props);
+    const { getAllByRole } = await render(ToggleGroup, props);
     const buttons = getAllByRole("checkbox") as HTMLButtonElement[];
 
     // Select option1
@@ -381,7 +381,7 @@ describe("User interactions", () => {
     const onadd = vi.fn(({ added }: { added: string[] }) => (added[0] === "option2" ? [] : undefined));
     const props = $state({ options, values: [] as string[], events: { onadd } });
     const user = userEvent;
-    const { getAllByRole } = render(ToggleGroup, { props });
+    const { getAllByRole } = await render(ToggleGroup, { props });
     const buttons = getAllByRole("checkbox") as HTMLButtonElement[];
 
     await user.click(buttons[1]);
@@ -404,7 +404,7 @@ describe("User interactions", () => {
     const onremove = vi.fn(() => []);
     const props = $state({ options, values: ["option1"], events: { onremove } });
     const user = userEvent;
-    const { getAllByRole } = render(ToggleGroup, { props });
+    const { getAllByRole } = await render(ToggleGroup, { props });
     const buttons = getAllByRole("checkbox") as HTMLButtonElement[];
 
     await user.click(buttons[0]);
@@ -428,7 +428,7 @@ describe("User interactions", () => {
       events: { onadd, onremove },
     });
     const user = userEvent;
-    const { getAllByRole } = render(ToggleGroup, { props });
+    const { getAllByRole } = await render(ToggleGroup, { props });
     const buttons = getAllByRole("checkbox") as HTMLButtonElement[];
 
     await user.click(buttons[0]);
@@ -450,7 +450,7 @@ describe("User interactions", () => {
   test("single selection radio behavior", async () => {
     const props = $state({ options, values: [], multiple: false });
     const user = userEvent;
-    const { getAllByRole } = render(ToggleGroup, props);
+    const { getAllByRole } = await render(ToggleGroup, props);
     const buttons = getAllByRole("radio") as HTMLButtonElement[];
 
     // Select option1
@@ -478,7 +478,7 @@ describe("User interactions", () => {
   test("maintains order in multiple selection", async () => {
     const props = $state({ options, values: [] });
     const user = userEvent;
-    const { getAllByRole } = render(ToggleGroup, props);
+    const { getAllByRole } = await render(ToggleGroup, props);
     const buttons = getAllByRole("checkbox") as HTMLButtonElement[];
 
     // Select in different order
@@ -497,7 +497,7 @@ describe("User interactions", () => {
   test("multiple selection drops out-of-options values after toggle", async () => {
     const props = $state({ options, values: ["option1", "ghost", "option2"] });
     const user = userEvent;
-    const { getAllByRole } = render(ToggleGroup, props);
+    const { getAllByRole } = await render(ToggleGroup, props);
     const buttons = getAllByRole("checkbox") as HTMLButtonElement[];
 
     await user.click(buttons[2]);
@@ -508,14 +508,14 @@ describe("User interactions", () => {
   });
 
   test("single mode roving tabindex", async () => {
-    const selected = render(ToggleGroup, { options, values: ["option2"], multiple: false });
+    const selected = await render(ToggleGroup, { options, values: ["option2"], multiple: false });
     let buttons = selected.getAllByRole("radio") as HTMLButtonElement[];
     expect(buttons[0]).toHaveAttribute("tabindex", "-1");
     expect(buttons[1]).toHaveAttribute("tabindex", "0");
     expect(buttons[2]).toHaveAttribute("tabindex", "-1");
     selected.unmount();
 
-    const firstDisabled = render(ToggleGroup, {
+    const firstDisabled = await render(ToggleGroup, {
       options: new Map<string, string | ToggleOption>([
         ["option1", { text: "Option 1", disabled: true }],
         ["option2", "Option 2"],
@@ -531,7 +531,7 @@ describe("User interactions", () => {
 
     const props = $state({ options, values: [], multiple: true });
     const user = userEvent;
-    const multipleMode = render(ToggleGroup, props);
+    const multipleMode = await render(ToggleGroup, props);
     buttons = multipleMode.getAllByRole("checkbox") as HTMLButtonElement[];
     buttons.forEach((button) => expect(button).not.toHaveAttribute("tabindex"));
 
@@ -544,7 +544,7 @@ describe("User interactions", () => {
   test("single mode arrow, Home, and End navigation", async () => {
     const props = $state({ options, values: [], multiple: false });
     const user = userEvent;
-    const { getAllByRole } = render(ToggleGroup, props);
+    const { getAllByRole } = await render(ToggleGroup, props);
     const buttons = getAllByRole("radio") as HTMLButtonElement[];
 
     buttons[0].focus();
@@ -589,7 +589,7 @@ describe("User interactions", () => {
       multiple: false,
     });
     const user = userEvent;
-    const { getAllByRole } = render(ToggleGroup, props);
+    const { getAllByRole } = await render(ToggleGroup, props);
     const buttons = getAllByRole("radio") as HTMLButtonElement[];
 
     buttons[0].focus();
@@ -608,7 +608,7 @@ describe("User interactions", () => {
 
   test("keyboard navigation", async () => {
     const user = userEvent;
-    const { getAllByRole } = render(ToggleGroup, { options });
+    const { getAllByRole } = await render(ToggleGroup, { options });
     const buttons = getAllByRole("checkbox") as HTMLButtonElement[];
 
     // Focus first button
@@ -624,7 +624,7 @@ describe("User interactions", () => {
     const attach = vi.fn().mockImplementation(attachfn);
     const props = $state({ options, values: [], attach });
     const user = userEvent;
-    const { getAllByRole } = render(ToggleGroup, props);
+    const { getAllByRole } = await render(ToggleGroup, props);
     const buttons = getAllByRole("checkbox") as HTMLButtonElement[];
 
     await user.click(buttons[0]);
@@ -637,29 +637,29 @@ describe("Embedded in field context", () => {
   const preset = "svs-toggle-group";
   const cls = _fnClass(preset);
 
-  test("variant comes from context", () => {
+  test("variant comes from context", async () => {
     const state = $state({ values: [] as string[], variant: VARIANT.ACTIVE, elements: [] as HTMLButtonElement[] });
-    const { getByRole } = render(ToggleGroupCtxProvider, { state, input: { options } });
+    const { getByRole } = await render(ToggleGroupCtxProvider, { state, input: { options } });
     const group = getByRole("group") as HTMLSpanElement;
 
     expect(group).toHaveClass(...`${cls(PARTS.WHOLE, VARIANT.ACTIVE)}`.split(" "));
   });
 
-  test("styling comes from context unless own styling is present", () => {
+  test("styling comes from context unless own styling is present", async () => {
     const state = $state({ values: [] as string[], variant: VARIANT.NEUTRAL, styling: "ctx-style", elements: [] as HTMLButtonElement[] });
-    const ctxOnly = render(ToggleGroupCtxProvider, { state, input: { options } });
+    const ctxOnly = await render(ToggleGroupCtxProvider, { state, input: { options } });
     expect(ctxOnly.getByRole("group")).toHaveClass(...`${_fnClass(preset, "ctx-style")(PARTS.WHOLE, VARIANT.NEUTRAL)}`.split(" "));
     ctxOnly.unmount();
 
-    const ownWins = render(ToggleGroupCtxProvider, { state, input: { options, styling: "own-style" } });
+    const ownWins = await render(ToggleGroupCtxProvider, { state, input: { options, styling: "own-style" } });
     const group = ownWins.getByRole("group") as HTMLSpanElement;
     expect(group).toHaveClass(...`${_fnClass(preset, "own-style")(PARTS.WHOLE, VARIANT.NEUTRAL)}`.split(" "));
     expect(group).not.toHaveClass("ctx-style");
   });
 
-  test("values come from context checked state", () => {
+  test("values come from context checked state", async () => {
     const state = $state({ values: ["option2"], variant: VARIANT.NEUTRAL, elements: [] as HTMLButtonElement[] });
-    const { getAllByRole } = render(ToggleGroupCtxProvider, { state, input: { options } });
+    const { getAllByRole } = await render(ToggleGroupCtxProvider, { state, input: { options } });
     const buttons = getAllByRole("checkbox") as HTMLButtonElement[];
 
     expect(buttons[0]).toHaveAttribute("aria-checked", "false");
@@ -670,7 +670,7 @@ describe("Embedded in field context", () => {
   test("click writes to context values", async () => {
     const state = $state({ values: [] as string[], variant: VARIANT.NEUTRAL, elements: [] as HTMLButtonElement[] });
     const user = userEvent;
-    const { getAllByRole } = render(ToggleGroupCtxProvider, { state, input: { options, multiple: true } });
+    const { getAllByRole } = await render(ToggleGroupCtxProvider, { state, input: { options, multiple: true } });
 
     await user.click(getAllByRole("checkbox")[0]);
     expect(state.values).toEqual(["option1"]);
@@ -679,7 +679,7 @@ describe("Embedded in field context", () => {
   test("click toggles off through context", async () => {
     const state = $state({ values: ["option1"], variant: VARIANT.NEUTRAL, elements: [] as HTMLButtonElement[] });
     const user = userEvent;
-    const { getAllByRole } = render(ToggleGroupCtxProvider, { state, input: { options } });
+    const { getAllByRole } = await render(ToggleGroupCtxProvider, { state, input: { options } });
 
     await user.click(getAllByRole("checkbox")[0]);
     expect(state.values).toEqual([]);
@@ -687,7 +687,7 @@ describe("Embedded in field context", () => {
 
   test("elements are mirrored into context", async () => {
     const state = $state({ values: [] as string[], variant: VARIANT.NEUTRAL, elements: [] as HTMLButtonElement[] });
-    const { getAllByRole } = render(ToggleGroupCtxProvider, { state, input: { options } });
+    const { getAllByRole } = await render(ToggleGroupCtxProvider, { state, input: { options } });
     const buttons = getAllByRole("checkbox") as HTMLButtonElement[];
 
     await tick();
@@ -695,40 +695,40 @@ describe("Embedded in field context", () => {
     expect(state.elements[0]).toBe(buttons[0]);
   });
 
-  test("ariaErrMsgId and aria-invalid come from context", () => {
+  test("ariaErrMsgId and aria-invalid come from context", async () => {
     const state = $state({
       values: [] as string[],
       variant: VARIANT.NEUTRAL,
       ariaErrMsgId: "err-1",
       elements: [] as HTMLButtonElement[],
     });
-    const { getByRole } = render(ToggleGroupCtxProvider, { state, input: { options, ariaErrMsgId: "own-err" } });
+    const { getByRole } = await render(ToggleGroupCtxProvider, { state, input: { options, ariaErrMsgId: "own-err" } });
     const group = getByRole("group") as HTMLSpanElement;
 
     expect(group).toHaveAttribute("aria-errormessage", "err-1");
     expect(group).toHaveAttribute("aria-invalid", "true");
   });
 
-  test("ariaDescId comes from context", () => {
+  test("ariaDescId comes from context", async () => {
     const state = $state({
       values: [] as string[],
       variant: VARIANT.NEUTRAL,
       ariaDescId: "desc-1",
       elements: [] as HTMLButtonElement[],
     });
-    const { getByRole } = render(ToggleGroupCtxProvider, { state, input: { options, ariaDescId: "own-desc" } });
+    const { getByRole } = await render(ToggleGroupCtxProvider, { state, input: { options, ariaDescId: "own-desc" } });
 
     expect(getByRole("group")).toHaveAttribute("aria-describedby", "desc-1");
   });
 
-  test("ariaLabelId comes from context", () => {
+  test("ariaLabelId comes from context", async () => {
     const state = $state({
       values: [] as string[],
       variant: VARIANT.NEUTRAL,
       ariaLabelId: "label-1",
       elements: [] as HTMLButtonElement[],
     });
-    const { getByRole } = render(ToggleGroupCtxProvider, { state, input: { options, "aria-labelledby": "own-label" } });
+    const { getByRole } = await render(ToggleGroupCtxProvider, { state, input: { options, "aria-labelledby": "own-label" } });
 
     expect(getByRole("group")).toHaveAttribute("aria-labelledby", "label-1");
   });
@@ -737,7 +737,7 @@ describe("Embedded in field context", () => {
     const state = $state({ values: [] as string[], variant: VARIANT.NEUTRAL, elements: [] as HTMLButtonElement[] });
     const onadd = vi.fn(() => []);
     const user = userEvent;
-    const { getAllByRole } = render(ToggleGroupCtxProvider, { state, hooks: { events: { onadd } }, input: { options } });
+    const { getAllByRole } = await render(ToggleGroupCtxProvider, { state, hooks: { events: { onadd } }, input: { options } });
 
     await user.click(getAllByRole("checkbox")[0]);
     expect(onadd).toHaveBeenCalledWith({ values: [], added: ["option1"] });
@@ -749,7 +749,7 @@ describe("Embedded in field context", () => {
     const ownOnadd = vi.fn();
     const ctxOnadd = vi.fn();
     const user = userEvent;
-    const { getAllByRole } = render(ToggleGroupCtxProvider, {
+    const { getAllByRole } = await render(ToggleGroupCtxProvider, {
       state,
       hooks: { events: { onadd: ctxOnadd } },
       input: { options, events: { onadd: ownOnadd } },
@@ -766,7 +766,7 @@ describe("Embedded in field context", () => {
     const ownOnadd = vi.fn(() => ["option1"]);
     const ctxOnadd = vi.fn(() => []);
     const user = userEvent;
-    const { getAllByRole } = render(ToggleGroupCtxProvider, {
+    const { getAllByRole } = await render(ToggleGroupCtxProvider, {
       state,
       hooks: { events: { onadd: ctxOnadd } },
       input: { options, events: { onadd: ownOnadd } },
@@ -782,7 +782,7 @@ describe("Embedded in field context", () => {
     const state = $state({ values: ["option1"], variant: VARIANT.NEUTRAL, elements: [] as HTMLButtonElement[] });
     const onremove = vi.fn(() => []);
     const user = userEvent;
-    const { getAllByRole } = render(ToggleGroupCtxProvider, { state, hooks: { events: { onremove } }, input: { options } });
+    const { getAllByRole } = await render(ToggleGroupCtxProvider, { state, hooks: { events: { onremove } }, input: { options } });
 
     await user.click(getAllByRole("checkbox")[0]);
     expect(onremove).toHaveBeenCalledWith({ values: ["option1"], removed: ["option1"] });
@@ -794,7 +794,7 @@ describe("Embedded in field context", () => {
     const ownOnremove = vi.fn();
     const ctxOnremove = vi.fn();
     const user = userEvent;
-    const { getAllByRole } = render(ToggleGroupCtxProvider, {
+    const { getAllByRole } = await render(ToggleGroupCtxProvider, {
       state,
       hooks: { events: { onremove: ctxOnremove } },
       input: { options, events: { onremove: ownOnremove } },
@@ -812,7 +812,7 @@ describe("Embedded in field context", () => {
     const ownOnremove = vi.fn(() => []);
     const ctxOnremove = vi.fn(() => ["option1"]);
     const user = userEvent;
-    const { getAllByRole } = render(ToggleGroupCtxProvider, {
+    const { getAllByRole } = await render(ToggleGroupCtxProvider, {
       state,
       hooks: { events: { onremove: ctxOnremove } },
       input: { options, events: { onremove: ownOnremove } },
@@ -827,7 +827,7 @@ describe("Embedded in field context", () => {
   test("single-select via context", async () => {
     const state = $state({ values: ["option1"], variant: VARIANT.NEUTRAL, elements: [] as HTMLButtonElement[] });
     const user = userEvent;
-    const { getAllByRole } = render(ToggleGroupCtxProvider, { state, input: { options, multiple: false } });
+    const { getAllByRole } = await render(ToggleGroupCtxProvider, { state, input: { options, multiple: false } });
 
     await user.click(getAllByRole("radio")[1]);
     expect(state.values).toEqual(["option2"]);
@@ -836,7 +836,7 @@ describe("Embedded in field context", () => {
   test("single-select keyboard navigation writes to context values", async () => {
     const state = $state({ values: ["option1"], variant: VARIANT.NEUTRAL, elements: [] as HTMLButtonElement[] });
     const user = userEvent;
-    const { getAllByRole } = render(ToggleGroupCtxProvider, { state, input: { options, multiple: false } });
+    const { getAllByRole } = await render(ToggleGroupCtxProvider, { state, input: { options, multiple: false } });
     const buttons = getAllByRole("radio") as HTMLButtonElement[];
 
     buttons[0].focus();
@@ -848,30 +848,30 @@ describe("Embedded in field context", () => {
 });
 
 describe("Edge cases", () => {
-  test("empty options", () => {
-    const { container } = render(ToggleGroup, { options: new Map() });
+  test("empty options", async () => {
+    const { container } = await render(ToggleGroup, { options: new Map() });
     expect(container.querySelector('[role="checkbox"]')).toBeNull();
   });
 
-  test("options with empty values", () => {
+  test("options with empty values", async () => {
     const emptyOptions = new Map([
       ["", "Empty Key"],
       ["valid", "Valid Option"],
     ]);
-    const { getAllByRole } = render(ToggleGroup, { options: emptyOptions });
+    const { getAllByRole } = await render(ToggleGroup, { options: emptyOptions });
     const buttons = getAllByRole("checkbox") as HTMLButtonElement[];
 
     expect(buttons).toHaveLength(2);
-    expect(buttons[0]).toHaveTextContent("Empty Key");
-    expect(buttons[1]).toHaveTextContent("Valid Option");
+    expect(buttons[0]).toMatchTextContent("Empty Key");
+    expect(buttons[1]).toMatchTextContent("Valid Option");
   });
 
-  test("values not in options", () => {
+  test("values not in options", async () => {
     const props = $state({
       options,
       values: ["option1", "nonexistent", "option2"],
     });
-    const { getAllByRole } = render(ToggleGroup, props);
+    const { getAllByRole } = await render(ToggleGroup, props);
     const buttons = getAllByRole("checkbox") as HTMLButtonElement[];
 
     // Only valid options should be checked
@@ -886,7 +886,7 @@ describe("Edge cases", () => {
       multiple: true,
       values: ["option1", "option2", "option3"],
     });
-    const { rerender, getAllByRole } = render(ToggleGroup, props);
+    const { rerender, getAllByRole } = await render(ToggleGroup, props);
 
     props.multiple = false;
     await rerender(props);
@@ -898,9 +898,9 @@ describe("Edge cases", () => {
     expect(buttons[0]).toHaveAttribute("aria-checked", "true");
   });
 
-  test("elements bindable array receives buttons", () => {
+  test("elements bindable array receives buttons", async () => {
     const props = $state({ options, elements: [] as HTMLButtonElement[] });
-    const { getAllByRole } = render(ToggleGroup, props);
+    const { getAllByRole } = await render(ToggleGroup, props);
     const buttons = getAllByRole("checkbox") as HTMLButtonElement[];
 
     expect(props.elements).toHaveLength(3);
@@ -909,18 +909,18 @@ describe("Edge cases", () => {
     expect(props.elements[2]).toBe(buttons[2]);
   });
 
-  test("children snippet receives computed variant", () => {
+  test("children snippet receives computed variant", async () => {
     const variantSnippet = createRawSnippet((value: () => string, _text: () => string, variant: () => string) => {
       return { render: () => `<span data-testid="variant-${value()}">${variant()}</span>` };
     });
-    const { getByTestId } = render(ToggleGroup, {
+    const { getByTestId } = await render(ToggleGroup, {
       options,
       values: ["option1"],
       children: variantSnippet,
     });
 
-    expect(getByTestId("variant-option1")).toHaveTextContent(VARIANT.ACTIVE);
-    expect(getByTestId("variant-option2")).toHaveTextContent(VARIANT.NEUTRAL);
+    expect(getByTestId("variant-option1")).toMatchTextContent(VARIANT.ACTIVE);
+    expect(getByTestId("variant-option2")).toMatchTextContent(VARIANT.NEUTRAL);
   });
 
   test("reactive options update", async () => {
@@ -931,7 +931,7 @@ describe("Edge cases", () => {
       ]),
       values: ["a"],
     });
-    const { rerender, getAllByRole } = render(ToggleGroup, props);
+    const { rerender, getAllByRole } = await render(ToggleGroup, props);
 
     let buttons = getAllByRole("checkbox") as HTMLButtonElement[];
     expect(buttons).toHaveLength(2);
@@ -955,14 +955,14 @@ describe("Edge cases", () => {
 
 describe("accessibility (axe)", () => {
   test("default render has no violations", async () => {
-    const { container } = render(ToggleGroup, { options, "aria-label": "Options" });
+    const { container } = await render(ToggleGroup, { options, "aria-label": "Options" });
 
     expect(await axe.run(container)).toHaveNoViolations();
   });
 
   test("selected-option state has no violations", async () => {
     const props = $state({ options, values: [] as string[], "aria-label": "Options" });
-    const { container, getAllByRole } = render(ToggleGroup, props);
+    const { container, getAllByRole } = await render(ToggleGroup, props);
     const buttons = getAllByRole("checkbox") as HTMLButtonElement[];
 
     await userEvent.click(buttons[0]);

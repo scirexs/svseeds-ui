@@ -11,7 +11,7 @@ import { PARTS, VARIANT } from "#svs/core";
 import type { AxeMatchers } from "vitest-axe/matchers";
 
 declare module "vitest" {
-  interface Assertion<T = any> extends AxeMatchers {}
+  interface Assertion<R, T> extends AxeMatchers {}
 }
 
 const d = (text: string) => Temporal.PlainDate.from(text);
@@ -27,7 +27,7 @@ const type = async (el: HTMLInputElement, text: string) => {
 
 describe("_DateInput rendering", () => {
   test("renders a readonly combobox with classes and passthrough attributes", async () => {
-    const { container } = render(DateInput, { class: "x", placeholder: "Date" });
+    const { container } = await render(DateInput, { class: "x", placeholder: "Date" });
     const el = input(container);
 
     await expect.element(el).toHaveAttribute("role", "combobox");
@@ -40,7 +40,7 @@ describe("_DateInput rendering", () => {
   });
 
   test("is editable when parse is supplied", async () => {
-    const { container } = render(DateInput, { parse: (text) => d(text) });
+    const { container } = await render(DateInput, { parse: (text) => d(text) });
     expect(input(container).hasAttribute("readonly")).toBe(false);
   });
 
@@ -56,7 +56,7 @@ describe("_DateInput rendering", () => {
         return { render: () => "<span>control</span>" };
       },
     );
-    const { container } = render(DateInput, { left });
+    const { container } = await render(DateInput, { left });
 
     expect(opened?.()).toBe(false);
     expect(variant?.()).toBe(VARIANT.NEUTRAL);
@@ -77,17 +77,17 @@ describe("_DateInput rendering", () => {
 describe("_DateInput display and typing", () => {
   test("uses default and custom formatting, and renders an empty value", async () => {
     const value = d("2026-06-21");
-    const local = render(DateInput, { value });
+    const local = await render(DateInput, { value });
     await expect.element(input(local.container)).toHaveValue(value.toLocaleString(undefined, { dateStyle: "medium" }));
-    const custom = render(DateInput, { value, format: (date) => date.toString() });
+    const custom = await render(DateInput, { value, format: (date) => date.toString() });
     await expect.element(input(custom.container)).toHaveValue("2026-06-21");
-    const empty = render(DateInput);
+    const empty = await render(DateInput);
     await expect.element(input(empty.container)).toHaveValue("");
   });
 
   test("syncs external values while unfocused", async () => {
     const props = $state({ value: d("2026-06-20"), format: (date: Temporal.PlainDate) => date.toString() });
-    const { container } = render(DateInputBindable, props);
+    const { container } = await render(DateInputBindable, props);
     props.value = d("2026-06-21");
     await tick();
     await expect.element(input(container)).toHaveValue("2026-06-21");
@@ -103,7 +103,7 @@ describe("_DateInput display and typing", () => {
       openOnFocus: false,
       onchange,
     });
-    const { container } = render(DateInput, props);
+    const { container } = await render(DateInput, props);
     const el = input(container);
 
     await type(el, "2026-06-21");
@@ -135,7 +135,7 @@ describe("_DateInput display and typing", () => {
       isDisabled: (date: Temporal.PlainDate) => date.equals(d("2026-06-21")),
       openOnFocus: false,
     });
-    const { container } = render(DateInput, props);
+    const { container } = await render(DateInput, props);
     const el = input(container);
 
     await type(el, "garbage");
@@ -161,7 +161,7 @@ describe("_DateInput display and typing", () => {
 describe("_DateInput calendar and dismissal", () => {
   test("renders its private calendar only while open, picks a date, and returns focus", async () => {
     const props = $state({ value: d("2026-06-20") as Temporal.PlainDate | undefined, open: false });
-    const { container } = render(DateInputBindable, props);
+    const { container } = await render(DateInputBindable, props);
     const el = input(container);
     expect(container.querySelector("[data-svs-calendar]")).toBeNull();
     props.open = true;
@@ -189,7 +189,7 @@ describe("_DateInput calendar and dismissal", () => {
       isDisabled: (date: Temporal.PlainDate) => date.equals(d("2026-06-23")),
       calendar: { outsideDays: true, value: d("2026-01-01") } as any,
     });
-    const { container } = render(DateInputBindable, props);
+    const { container } = await render(DateInputBindable, props);
     await tick();
     expect(input(container).value).toBe(d("2026-06-20").toLocaleString(undefined, { dateStyle: "medium" }));
     expect(container.querySelector("button[data-outside]")).toBeTruthy();
@@ -216,7 +216,7 @@ describe("_DateInput calendar and dismissal", () => {
       right,
       onchange,
     });
-    const { container } = render(DateInputBindable, props);
+    const { container } = await render(DateInputBindable, props);
 
     await userEvent.click(day(container));
     await tick();
@@ -238,7 +238,7 @@ describe("_DateInput calendar and dismissal", () => {
       return { render: () => "<span>clear</span>" };
     });
     const props = $state({ value: d("2026-06-20") as Temporal.PlainDate | undefined, open: false, openOnFocus: true, right });
-    const { container } = render(DateInputBindable, props);
+    const { container } = await render(DateInputBindable, props);
     const el = input(container);
     el.focus();
     await tick();
@@ -265,7 +265,7 @@ describe("_DateInput calendar and dismissal", () => {
 
   test("keeps focus in the editable input when opening on focus", async () => {
     const props = $state({ open: false, parse: (text: string) => d(text) });
-    const { container } = render(DateInputBindable, props);
+    const { container } = await render(DateInputBindable, props);
     const el = input(container);
 
     el.focus();
@@ -278,7 +278,7 @@ describe("_DateInput calendar and dismissal", () => {
 
   test("ArrowDown opens and moves focus into the calendar", async () => {
     const props = $state({ open: false, parse: (text: string) => d(text) });
-    const { container } = render(DateInputBindable, props);
+    const { container } = await render(DateInputBindable, props);
     const el = input(container);
 
     el.focus();
@@ -296,7 +296,7 @@ describe("_DateInput calendar and dismissal", () => {
   test("keeps pointerdown gated by openOnFocus and composes the caller handler", async () => {
     const onpointerdown = vi.fn();
     const closed = $state({ open: false, openOnFocus: false, onpointerdown });
-    const closedRender = render(DateInputBindable, closed);
+    const closedRender = await render(DateInputBindable, closed);
     const closedInput = input(closedRender.container);
 
     closedInput.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
@@ -305,7 +305,7 @@ describe("_DateInput calendar and dismissal", () => {
     expect(onpointerdown).toHaveBeenCalledTimes(1);
 
     const openProps = $state({ open: true, onpointerdown });
-    const openRender = render(DateInputBindable, openProps);
+    const openRender = await render(DateInputBindable, openProps);
     const openInput = input(openRender.container);
 
     openInput.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
@@ -323,7 +323,7 @@ describe("_DateInput declarative Calendar child", () => {
       calendar: { outsideDays: true, styling: { whole: "bag-cal" } },
       childCalendar: { styling: { whole: "child-cal" } },
     });
-    const { container } = render(DateInputCalendarChild, props);
+    const { container } = await render(DateInputCalendarChild, props);
     await tick();
 
     expect(container.querySelector(".child-cal")).toBeTruthy();
@@ -339,13 +339,13 @@ describe("_DateInput declarative Calendar child", () => {
       closeOnSelect: true,
       onchange,
     });
-    const { container } = render(DateInputCalendarChild, props);
+    const { container } = await render(DateInputCalendarChild, props);
 
     await userEvent.click(day(container));
     await tick();
 
-    await expect.element(container.querySelector('[data-testid="value"]') as HTMLElement).toHaveTextContent("2026-06-21");
-    await expect.element(container.querySelector('[data-testid="open"]') as HTMLElement).toHaveTextContent("false");
+    await expect.element(container.querySelector('[data-testid="value"]') as HTMLElement).toMatchTextContent("2026-06-21");
+    await expect.element(container.querySelector('[data-testid="open"]') as HTMLElement).toMatchTextContent("false");
     await expect.element(input(container)).toHaveValue(d("2026-06-21").toLocaleString(undefined, { dateStyle: "medium" }));
     expect(onchange).toHaveBeenCalledTimes(1);
     expect(onchange.mock.calls[0][0]).toMatchObject({ type: "change" });
@@ -368,7 +368,7 @@ describe("_DateInput overlay overflow flip", () => {
 
   test("keeps the default anchor when the overlay does not overflow", async () => {
     const props = $state({ open: true });
-    const { container } = render(DateInputBindable, props);
+    const { container } = await render(DateInputBindable, props);
 
     await tick();
     await tick();
@@ -377,7 +377,7 @@ describe("_DateInput overlay overflow flip", () => {
 
   test("sets a default z-index custom property fallback on the overlay", async () => {
     const props = $state({ open: true });
-    const { container } = render(DateInputBindable, props);
+    const { container } = await render(DateInputBindable, props);
 
     await tick();
     await tick();
@@ -386,7 +386,7 @@ describe("_DateInput overlay overflow flip", () => {
 
   test("positions the overlay flush with the input bottom edge", async () => {
     const props = $state({ open: true });
-    const { container } = render(DateInputBindable, props);
+    const { container } = await render(DateInputBindable, props);
 
     await tick();
     await tick();
@@ -395,7 +395,7 @@ describe("_DateInput overlay overflow flip", () => {
 
   test("renames the overlay z-index custom property with cssvar", async () => {
     const props = $state({ open: true, cssvar: { z: "--my-z" } });
-    const { container } = render(DateInputBindable, props);
+    const { container } = await render(DateInputBindable, props);
 
     await tick();
     await tick();
@@ -405,7 +405,7 @@ describe("_DateInput overlay overflow flip", () => {
 
   test("flips both axes when the overlay overflows at the bottom-right", async () => {
     const props = $state({ open: false });
-    const { container } = render(DateInputBindable, props);
+    const { container } = await render(DateInputBindable, props);
     container.style.position = "fixed";
     container.style.left = `${window.innerWidth - 16}px`;
     container.style.top = `${window.innerHeight - 16}px`;
@@ -421,7 +421,7 @@ describe("_DateInput overlay overflow flip", () => {
 
   test("flips only the y axis when the overlay overflows at the bottom", async () => {
     const props = $state({ open: false });
-    const { container } = render(DateInputBindable, props);
+    const { container } = await render(DateInputBindable, props);
     container.style.position = "fixed";
     container.style.left = "8px";
     container.style.top = `${window.innerHeight - 16}px`;
@@ -439,7 +439,7 @@ describe("_DateInput overlay overflow flip", () => {
 
   test("re-measures from the default anchor when re-opened", async () => {
     const props = $state({ open: false });
-    const { container } = render(DateInputBindable, props);
+    const { container } = await render(DateInputBindable, props);
     container.style.position = "fixed";
     container.style.left = `${window.innerWidth - 16}px`;
     container.style.top = `${window.innerHeight - 16}px`;
@@ -463,7 +463,7 @@ describe("_DateInput overlay overflow flip", () => {
 
   test("does not close or re-measure on scroll or resize", async () => {
     const props = $state({ open: false });
-    const { container } = render(DateInputBindable, props);
+    const { container } = await render(DateInputBindable, props);
     container.style.position = "fixed";
     container.style.left = "8px";
     container.style.top = "8px";
@@ -484,7 +484,7 @@ describe("_DateInput overlay overflow flip", () => {
 
   test("opens, closes, and re-opens without errors", async () => {
     const props = $state({ open: false });
-    const { container } = render(DateInputBindable, props);
+    const { container } = await render(DateInputBindable, props);
 
     props.open = true;
     await tick();
@@ -498,11 +498,11 @@ describe("_DateInput overlay overflow flip", () => {
 });
 
 describe("_DateInput form, context, and motion", () => {
-  test("routes name and canonical ISO value exclusively to its hidden input", () => {
-    const named = render(DateInput, { name: "date", value: d("2026-06-21") });
+  test("routes name and canonical ISO value exclusively to its hidden input", async () => {
+    const named = await render(DateInput, { name: "date", value: d("2026-06-21") });
     expect(hidden(named.container)?.value).toBe("2026-06-21");
     expect(input(named.container).hasAttribute("name")).toBe(false);
-    expect(hidden(render(DateInput).container)).toBeNull();
+    expect(hidden((await render(DateInput)).container)).toBeNull();
   });
 
   test("uses context values, mirrors its element, routes writes, and composes field handlers", async () => {
@@ -525,7 +525,11 @@ describe("_DateInput form, context, and motion", () => {
       onchange: callerChange,
       oninvalid: callerInvalid,
     };
-    const { container } = render(DateInputCtxProvider, { state, hooks: { onchange: ctxChange, oninvalid: ctxInvalid }, input: inputProps });
+    const { container } = await render(DateInputCtxProvider, {
+      state,
+      hooks: { onchange: ctxChange, oninvalid: ctxInvalid },
+      input: inputProps,
+    });
     const el = input(container);
     await expect.element(el).toHaveValue("2026-06-20");
     await expect.element(el).toHaveAttribute("id", "ctx-id");
@@ -560,7 +564,7 @@ describe("_DateInput form, context, and motion", () => {
     }));
     const fn = vi.fn(() => ({}));
     const props = $state({ value: d("2026-06-20"), open: false, transition: { fn } });
-    render(DateInput, props);
+    await render(DateInput, props);
     props.open = true;
     await tick();
     expect(fn).not.toHaveBeenCalled();
@@ -570,13 +574,13 @@ describe("_DateInput form, context, and motion", () => {
 
 describe("accessibility (axe)", () => {
   test("default render has no violations", async () => {
-    const { container } = render(DateInput, { "aria-label": "Date" });
+    const { container } = await render(DateInput, { "aria-label": "Date" });
 
     expect(await axe.run(container)).toHaveNoViolations();
   });
 
   test("value state has no violations", async () => {
-    const { container } = render(DateInput, { "aria-label": "Date", value: d("2026-06-21") });
+    const { container } = await render(DateInput, { "aria-label": "Date", value: d("2026-06-21") });
     const el = input(container);
 
     await expect.element(el).not.toHaveValue("");

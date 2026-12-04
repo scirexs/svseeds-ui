@@ -8,7 +8,7 @@ import { PARTS, VARIANT } from "#svs/core";
 import type { AxeMatchers } from "vitest-axe/matchers";
 
 declare module "vitest" {
-  interface Assertion<T = any> extends AxeMatchers {}
+  interface Assertion<R, T> extends AxeMatchers {}
 }
 
 type ToggleElement = HTMLButtonElement | undefined;
@@ -40,7 +40,7 @@ describe("Switching existence of elements", () => {
   test("no props", async () => {
     const children = vi.fn().mockImplementation(mainfn);
     const props = { children };
-    const { container } = render(Toggle, props);
+    const { container } = await render(Toggle, props);
     const main = container.querySelector("button")! as HTMLButtonElement;
     expect(main.tagName).toBe("BUTTON");
     await expect.element(main).toHaveAttribute("type", "button");
@@ -52,12 +52,12 @@ describe("Switching existence of elements", () => {
   test("no group wrapper without side snippets", async () => {
     const children = vi.fn().mockImplementation(mainfn);
     const props = { children };
-    const { container } = render(Toggle, props);
+    const { container } = await render(Toggle, props);
     expect(container.querySelector('[role="group"]')).toBeNull();
   });
 
   test("children is optional", async () => {
-    const { container } = render(Toggle, { ariaLabel });
+    const { container } = await render(Toggle, { ariaLabel });
     expect(container.contains(container.querySelector("button")!)).toBe(true);
     expect(container.querySelector(`[data-testid="${mainid}"]`)).toBeNull();
   });
@@ -65,7 +65,7 @@ describe("Switching existence of elements", () => {
   test("switch to switch type", async () => {
     const children = vi.fn().mockImplementation(mainfn);
     const props = { children, role: "switch" as const };
-    const { container } = render(Toggle, props);
+    const { container } = await render(Toggle, props);
     const main = container.querySelector('[role="switch"]')! as HTMLButtonElement;
     expect(main.tagName).toBe("BUTTON");
     await expect.element(main).toHaveAttribute("type", "button");
@@ -77,7 +77,7 @@ describe("Switching existence of elements", () => {
   test("w/ ariaLabel", async () => {
     const children = vi.fn().mockImplementation(mainfn);
     const props = { children, ariaLabel };
-    const { container } = render(Toggle, props);
+    const { container } = await render(Toggle, props);
     const main = container.querySelector("button")! as HTMLButtonElement;
     await expect.element(main).toHaveAttribute("aria-label", ariaLabel);
   });
@@ -85,7 +85,7 @@ describe("Switching existence of elements", () => {
   test("w/ main snippet", async () => {
     const children = vi.fn().mockImplementation(mainfn);
     const props = { children };
-    const { container } = render(Toggle, props);
+    const { container } = await render(Toggle, props);
     const button = container.querySelector("button")! as HTMLButtonElement;
     const mainsp = container.querySelector(`[data-testid="${mainid}"]`)!;
     expect(button.contains(mainsp)).toBe(true);
@@ -95,7 +95,7 @@ describe("Switching existence of elements", () => {
   test("element is passed to the main snippet", async () => {
     const children = vi.fn().mockImplementation(mainfn);
     const props = { children };
-    const { container } = render(Toggle, props);
+    const { container } = await render(Toggle, props);
     await tick();
     expect(container.querySelector(`[data-testid="${mainid}"]`)!.textContent).toContain("BUTTON");
   });
@@ -104,7 +104,7 @@ describe("Switching existence of elements", () => {
     const children = vi.fn().mockImplementation(mainfn);
     const attach = vi.fn().mockImplementation(attachfn);
     const props = { children, attach };
-    const { container } = render(Toggle, props);
+    const { container } = await render(Toggle, props);
     const button = container.querySelector("button")! as HTMLButtonElement;
     const mainsp = container.querySelector(`[data-testid="${mainid}"]`)!;
     expect(button.contains(mainsp)).toBe(true);
@@ -116,7 +116,7 @@ describe("Switching existence of elements", () => {
   test("w/ main snippet of switch", async () => {
     const children = vi.fn().mockImplementation(mainfn);
     const props = { children, role: "switch" as const };
-    const { container } = render(Toggle, props);
+    const { container } = await render(Toggle, props);
     const button = container.querySelector('[role="switch"]')! as HTMLButtonElement;
     const mainsp = container.querySelector(`[data-testid="${mainid}"]`)!;
     expect(button.contains(mainsp)).toBe(true);
@@ -127,7 +127,7 @@ describe("Switching existence of elements", () => {
     const children = vi.fn().mockImplementation(mainfn);
     const attach = vi.fn().mockImplementation(attachfn);
     const props = { children, role: "switch" as const, attach };
-    const { container } = render(Toggle, props);
+    const { container } = await render(Toggle, props);
     const button = container.querySelector('[role="switch"]')! as HTMLButtonElement;
     const mainsp = container.querySelector(`[data-testid="${mainid}"]`)!;
     expect(button.contains(mainsp)).toBe(true);
@@ -139,7 +139,7 @@ describe("Switching existence of elements", () => {
     const children = vi.fn().mockImplementation(mainfn);
     const left = vi.fn().mockImplementation(leftfn);
     const props = { children, left };
-    const { container } = render(Toggle, props);
+    const { container } = await render(Toggle, props);
     const whole = container.querySelector('[role="group"]')! as HTMLSpanElement;
     const button = container.querySelector("button")! as HTMLButtonElement;
     const leftsp = container.querySelector(`[data-testid="${leftid}"]`)!;
@@ -154,7 +154,7 @@ describe("Switching existence of elements", () => {
     const children = vi.fn().mockImplementation(mainfn);
     const right = vi.fn().mockImplementation(rightfn);
     const props = { children, right };
-    const { container } = render(Toggle, props);
+    const { container } = await render(Toggle, props);
     const whole = container.querySelector('[role="group"]')! as HTMLSpanElement;
     const button = container.querySelector("button")! as HTMLButtonElement;
     const rightsp = container.querySelector(`[data-testid="${rightid}"]`)!;
@@ -170,7 +170,7 @@ describe("Switching existence of elements", () => {
     const left = vi.fn().mockImplementation(leftfn);
     const right = vi.fn().mockImplementation(rightfn);
     const props = { children, left, right };
-    const { container } = render(Toggle, props);
+    const { container } = await render(Toggle, props);
     const whole = container.querySelector('[role="group"]')! as HTMLSpanElement;
     const button = container.querySelector("button")! as HTMLButtonElement;
     const mainsp = container.querySelector(`[data-testid="${mainid}"]`)!;
@@ -191,7 +191,7 @@ describe("Switching existence of elements", () => {
     const left = vi.fn().mockImplementation(leftfn);
     const right = vi.fn().mockImplementation(rightfn);
     const props = { children, left, right, role: "switch" as const };
-    const { container } = render(Toggle, props);
+    const { container } = await render(Toggle, props);
     const whole = container.querySelector('[role="group"]')! as HTMLSpanElement;
     const button = container.querySelector('[role="switch"]')! as HTMLButtonElement;
     const mainsp = container.querySelector(`[data-testid="${mainid}"]`)!;
@@ -214,7 +214,7 @@ describe("Specify attrs & state transition & event handlers", () => {
   test("w/ default value true", async () => {
     const children = vi.fn().mockImplementation(mainfn);
     const props = { children, value: true };
-    const { container } = render(Toggle, props);
+    const { container } = await render(Toggle, props);
     const main = container.querySelector("button")! as HTMLButtonElement;
     await expect.element(main).toHaveAttribute("aria-pressed", "true");
   });
@@ -222,7 +222,7 @@ describe("Specify attrs & state transition & event handlers", () => {
   test("w/ default value true of switch", async () => {
     const children = vi.fn().mockImplementation(mainfn);
     const props = { children, value: true, role: "switch" as const };
-    const { container } = render(Toggle, props);
+    const { container } = await render(Toggle, props);
     const main = container.querySelector('[role="switch"]')! as HTMLButtonElement;
     await expect.element(main).toHaveAttribute("aria-checked", "true");
   });
@@ -231,7 +231,7 @@ describe("Specify attrs & state transition & event handlers", () => {
     const children = vi.fn().mockImplementation(mainfn);
     const id = "id_foo";
     const props = { children, id };
-    const { container } = render(Toggle, props);
+    const { container } = await render(Toggle, props);
     const main = container.querySelector("button")! as HTMLButtonElement;
     await expect.element(main).toHaveAttribute("id", id);
   });
@@ -239,7 +239,7 @@ describe("Specify attrs & state transition & event handlers", () => {
   test("w/ class merged & type protected", async () => {
     const children = vi.fn().mockImplementation(mainfn);
     const props = { children, class: "c", type: "submit" } as any;
-    const { container } = render(Toggle, props);
+    const { container } = await render(Toggle, props);
     const main = container.querySelector("button")! as HTMLButtonElement;
     await expect.element(main).toHaveClass("c"); // class is merged onto root
     await expect.element(main).toHaveAttribute("type", "button"); // forced to "button", not from rest
@@ -249,7 +249,7 @@ describe("Specify attrs & state transition & event handlers", () => {
   test("w/ specify major attrs", async () => {
     const children = vi.fn().mockImplementation(mainfn);
     const props = { children, name: "n", disabled: true, tabindex: -1 };
-    const { container, rerender } = render(Toggle, props);
+    const { container, rerender } = await render(Toggle, props);
     let main = container.querySelector("button")! as HTMLButtonElement;
     await expect.element(main).toHaveAttribute("name", "n");
     await expect.element(main).toHaveAttribute("disabled");
@@ -269,7 +269,7 @@ describe("Specify attrs & state transition & event handlers", () => {
       value: false,
       variant: VARIANT.NEUTRAL,
     });
-    const { container } = render(Toggle, props);
+    const { container } = await render(Toggle, props);
     const main = container.querySelector("button")! as HTMLButtonElement;
     expect(props.value).toBe(false);
     expect(props.variant).toBe(VARIANT.NEUTRAL);
@@ -294,7 +294,7 @@ describe("Specify attrs & state transition & event handlers", () => {
       variant: VARIANT.NEUTRAL,
       role: "switch" as const,
     });
-    const { container } = render(Toggle, props);
+    const { container } = await render(Toggle, props);
     const main = container.querySelector('[role="switch"]')! as HTMLButtonElement;
     expect(props.value).toBe(false);
     expect(props.variant).toBe(VARIANT.NEUTRAL);
@@ -319,7 +319,7 @@ describe("Specify attrs & state transition & event handlers", () => {
       value: false,
       variant: customNeutral,
     });
-    const { container } = render(Toggle, props);
+    const { container } = await render(Toggle, props);
     const main = container.querySelector("button")! as HTMLButtonElement;
     expect(props.value).toBe(false);
     expect(props.variant).toBe(customNeutral);
@@ -340,7 +340,7 @@ describe("Specify attrs & state transition & event handlers", () => {
       value: false,
       variant: "neutral_a",
     });
-    const { container } = render(Toggle, props);
+    const { container } = await render(Toggle, props);
     const main = container.querySelector("button")! as HTMLButtonElement;
     expect(props.variant).toBe("neutral_a");
 
@@ -361,7 +361,7 @@ describe("Specify attrs & state transition & event handlers", () => {
       value: false,
       onclick,
     });
-    const { container } = render(Toggle, props);
+    const { container } = await render(Toggle, props);
     const main = container.querySelector("button")! as HTMLButtonElement;
 
     await userEvent.click(main);
@@ -380,7 +380,7 @@ describe("Specify attrs & state transition & event handlers", () => {
       value: false,
       variant: VARIANT.NEUTRAL,
     });
-    const { container } = render(Toggle, props);
+    const { container } = await render(Toggle, props);
     const main = container.querySelector("button")! as HTMLButtonElement;
 
     main.focus();
@@ -404,7 +404,7 @@ describe("Specify attrs & state transition & event handlers", () => {
       disabled: true,
       onclick,
     });
-    const { container } = render(Toggle, props);
+    const { container } = await render(Toggle, props);
     const main = container.querySelector("button")! as HTMLButtonElement;
 
     main.click();
@@ -424,7 +424,7 @@ describe("Specify attrs & state transition & event handlers", () => {
       value: false,
       onclick,
     });
-    const { container } = render(Toggle, props);
+    const { container } = await render(Toggle, props);
     const main = container.querySelector("button")! as HTMLButtonElement;
 
     await userEvent.click(main);
@@ -439,7 +439,7 @@ describe("Specify attrs & state transition & event handlers", () => {
       value: false,
       variant: VARIANT.NEUTRAL,
     });
-    render(Toggle, props);
+    await render(Toggle, props);
     expect(props.variant).toBe(VARIANT.NEUTRAL);
 
     props.value = true;
@@ -462,7 +462,7 @@ describe("Specify attrs & state transition & event handlers", () => {
       value: false,
       variant: VARIANT.NEUTRAL,
     });
-    const { container } = render(Toggle, props);
+    const { container } = await render(Toggle, props);
     const whole = container.querySelector('[role="group"]')! as HTMLSpanElement;
     const button = container.querySelector("button")! as HTMLButtonElement;
     container.querySelector(`[data-testid="${mainid}"]`)!;
@@ -491,7 +491,7 @@ describe("Specify attrs & state transition & event handlers", () => {
       value: false,
       variant: VARIANT.NEUTRAL,
     });
-    const { container } = render(Toggle, props);
+    const { container } = await render(Toggle, props);
     const button = container.querySelector('[role="switch"]')! as HTMLButtonElement;
 
     expect(props.variant).toBe(VARIANT.NEUTRAL);
@@ -515,7 +515,7 @@ describe("Specify attrs & state transition & event handlers", () => {
       variant: VARIANT.NEUTRAL,
       styling: clsid,
     });
-    const { container } = render(Toggle, props);
+    const { container } = await render(Toggle, props);
     const whole = container.querySelector('[role="group"]')! as HTMLSpanElement;
     const button = container.querySelector("button")! as HTMLButtonElement;
     const leftdv = container.querySelector(`[data-testid="${leftid}"]`)!.parentElement;
@@ -560,7 +560,7 @@ describe("Specify attrs & state transition & event handlers", () => {
       variant: VARIANT.NEUTRAL,
       styling,
     });
-    const { container } = render(Toggle, props);
+    const { container } = await render(Toggle, props);
     const whole = container.querySelector('[role="group"]')! as HTMLSpanElement;
     const button = container.querySelector('[role="switch"]')! as HTMLButtonElement;
     const mainsp = container.querySelector(`[data-testid="${mainid}"]`)!;
@@ -586,7 +586,7 @@ describe("Specify attrs & state transition & event handlers", () => {
 describe("accessibility (axe)", () => {
   test("default render has no violations", async () => {
     const children = vi.fn().mockImplementation(mainfn);
-    const { container } = render(Toggle, { children });
+    const { container } = await render(Toggle, { children });
 
     expect(await axe.run(container)).toHaveNoViolations();
   });
@@ -594,7 +594,7 @@ describe("accessibility (axe)", () => {
   test("checked state has no violations", async () => {
     const children = vi.fn().mockImplementation(mainfn);
     const props = $state({ children, value: false, variant: VARIANT.NEUTRAL });
-    const { container } = render(Toggle, props);
+    const { container } = await render(Toggle, props);
     const main = container.querySelector("button") as HTMLButtonElement;
 
     await userEvent.click(main);

@@ -7,7 +7,7 @@ import { PARTS, VARIANT, type SVSVariant } from "#svs/core";
 import type { AxeMatchers } from "vitest-axe/matchers";
 
 declare module "vitest" {
-  interface Assertion<T = any> extends AxeMatchers {}
+  interface Assertion<R, T> extends AxeMatchers {}
 }
 
 const triggers: HTMLElement[] = [];
@@ -88,7 +88,7 @@ describe("Basic rendering", () => {
     attach(trigger, { text: "Hello", delay: 100 });
     await enter(trigger);
     expect(getTip().style.visibility).toBe("hidden");
-    await expect.element(getTip()).toHaveTextContent("Hello");
+    await expect.element(getTip()).toMatchTextContent("Hello");
     await vi.waitFor(() => expect(getTip().style.visibility).toBe("visible"));
   });
   test("[TT-3] hides on pointerleave", async () => {
@@ -119,7 +119,7 @@ describe("Touch long-press fallback", () => {
     expect(queryTip()).toBeNull();
     await press(trigger, { clientX: 100, clientY: 100 });
     expect(getTip().style.visibility).toBe("hidden");
-    await expect.element(getTip()).toHaveTextContent("Touch");
+    await expect.element(getTip()).toMatchTextContent("Touch");
     await vi.waitFor(() => expect(getTip().style.visibility).toBe("visible"));
   });
   test("[TT-6] pointerup hides after shown", async () => {
@@ -233,7 +233,7 @@ describe("content snippet", () => {
     await showAfter(10);
     await expect
       .element(getTip().querySelector('[data-testid="tooltip-content"]') as HTMLElement)
-      .toHaveTextContent("text=Custom;variant=active;flipped=false");
+      .toMatchTextContent("text=Custom;variant=active;flipped=false");
   });
   test("[TT-20] content falls back to text when no content snippet", async () => {
     const trigger = makeTrigger();

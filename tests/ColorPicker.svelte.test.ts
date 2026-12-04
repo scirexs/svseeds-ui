@@ -8,14 +8,14 @@ import { PARTS, VARIANT } from "#svs/core";
 import type { AxeMatchers } from "vitest-axe/matchers";
 
 declare module "vitest" {
-  interface Assertion<T = any> extends AxeMatchers {}
+  interface Assertion<R, T> extends AxeMatchers {}
 }
 
 describe("Switching existence of elements and basic functionality", () => {
   const attachfn = () => {};
 
   test("no props", async () => {
-    const { container } = render(ColorPicker);
+    const { container } = await render(ColorPicker);
     const label = container.querySelector("label") as HTMLLabelElement;
     const input = container.querySelector("input") as HTMLInputElement;
     const colorDiv = container.querySelector("div[style*='background-color']") as HTMLDivElement;
@@ -32,7 +32,7 @@ describe("Switching existence of elements and basic functionality", () => {
   test("w/ default value", async () => {
     const value = "#ff0000";
     const props = { value };
-    const { container } = render(ColorPicker, props);
+    const { container } = await render(ColorPicker, props);
     const input = container.querySelector("input") as HTMLInputElement;
     const colorDiv = container.querySelector("div[style*='background-color']") as HTMLDivElement;
 
@@ -44,16 +44,16 @@ describe("Switching existence of elements and basic functionality", () => {
     const value = "#ff0000";
     const alpha = 0.5;
     const props = { value, alpha };
-    const { container } = render(ColorPicker, props);
+    const { container } = await render(ColorPicker, props);
     const colorDiv = container.querySelector("div[style*='background-color']") as HTMLDivElement;
 
     await expect.element(colorDiv).toHaveStyle({ backgroundColor: "rgba(255, 0, 0, 0.5)" });
   });
 
-  test("w/ attach", () => {
+  test("w/ attach", async () => {
     const attach = vi.fn().mockImplementation(attachfn);
     const props = { attach };
-    const { container } = render(ColorPicker, props);
+    const { container } = await render(ColorPicker, props);
     const input = container.querySelector("input") as HTMLInputElement;
 
     expect(input).toBeTruthy();
@@ -62,7 +62,7 @@ describe("Switching existence of elements and basic functionality", () => {
 
   test("w/ attributes", async () => {
     const props = { name: "test-color", id: "color-input", disabled: true };
-    const { container } = render(ColorPicker, props);
+    const { container } = await render(ColorPicker, props);
     const input = container.querySelector("input") as HTMLInputElement;
 
     await expect.element(input).toHaveAttribute("name", "test-color");
@@ -74,7 +74,7 @@ describe("Switching existence of elements and basic functionality", () => {
 
   test("w/ ariaLabel", async () => {
     const props = { ariaLabel: "Accent color" };
-    const { container } = render(ColorPicker, props);
+    const { container } = await render(ColorPicker, props);
     const input = container.querySelector("input") as HTMLInputElement;
 
     await expect.element(input).toHaveAttribute("aria-label", "Accent color");
@@ -83,7 +83,7 @@ describe("Switching existence of elements and basic functionality", () => {
   test("w/ invalid hex value defaults to #000", async () => {
     const value = "invalid-color";
     const props = { value };
-    const { container } = render(ColorPicker, props);
+    const { container } = await render(ColorPicker, props);
     const input = container.querySelector("input") as HTMLInputElement;
     const colorDiv = container.querySelector("div[style*='background-color']") as HTMLDivElement;
 
@@ -94,7 +94,7 @@ describe("Switching existence of elements and basic functionality", () => {
   test("w/ 3-digit hex value expands correctly", async () => {
     const value = "#f0a";
     const props = { value };
-    const { container } = render(ColorPicker, props);
+    const { container } = await render(ColorPicker, props);
     const input = container.querySelector("input") as HTMLInputElement;
     const colorDiv = container.querySelector("div[style*='background-color']") as HTMLDivElement;
 
@@ -105,7 +105,7 @@ describe("Switching existence of elements and basic functionality", () => {
   test("w/ hex value without # prefix", async () => {
     const value = "ff0000";
     const props = { value };
-    const { container } = render(ColorPicker, props);
+    const { container } = await render(ColorPicker, props);
     const input = container.querySelector("input") as HTMLInputElement;
     const colorDiv = container.querySelector("div[style*='background-color']") as HTMLDivElement;
 
@@ -115,7 +115,7 @@ describe("Switching existence of elements and basic functionality", () => {
 
   test("invalid value normalizes bound value to default", async () => {
     const props = $state({ value: "invalid-color" });
-    render(ColorPicker, props);
+    await render(ColorPicker, props);
     await tick();
 
     expect(props.value).toBe("#000000");
@@ -123,7 +123,7 @@ describe("Switching existence of elements and basic functionality", () => {
 
   test.each(["", "#12", "#GGGGGG", "#zzz"])("invalid edge value %s normalizes to default", async (value) => {
     const props = $state({ value, alpha: 0.5 });
-    const { container } = render(ColorPicker, props);
+    const { container } = await render(ColorPicker, props);
     const colorDiv = container.querySelector("div[style*='background-color']") as HTMLDivElement;
 
     await tick();
@@ -137,7 +137,7 @@ describe("Switching existence of elements and basic functionality", () => {
     ["ff0000", "#ff0000"],
   ])("hex value %s normalizes bound value to %s", async (value, expected) => {
     const props = $state({ value });
-    render(ColorPicker, props);
+    await render(ColorPicker, props);
     await tick();
 
     expect(props.value).toBe(expected);
@@ -149,7 +149,7 @@ describe("Alpha value correction and edge cases", () => {
     const value = "#ff0000";
     const alpha = -0.5;
     const props = { value, alpha };
-    const { container } = render(ColorPicker, props);
+    const { container } = await render(ColorPicker, props);
     const colorDiv = container.querySelector("div[style*='background-color']") as HTMLDivElement;
 
     await expect.element(colorDiv).toHaveStyle({ backgroundColor: "rgba(255, 0, 0, 0)" });
@@ -159,7 +159,7 @@ describe("Alpha value correction and edge cases", () => {
     const value = "#ff0000";
     const alpha = 1.5;
     const props = { value, alpha };
-    const { container } = render(ColorPicker, props);
+    const { container } = await render(ColorPicker, props);
     const colorDiv = container.querySelector("div[style*='background-color']") as HTMLDivElement;
 
     await expect.element(colorDiv).toHaveStyle({ backgroundColor: "rgb(255, 0, 0)" });
@@ -169,7 +169,7 @@ describe("Alpha value correction and edge cases", () => {
     const value = "#ff0000";
     const alpha = 0;
     const props = { value, alpha };
-    const { container } = render(ColorPicker, props);
+    const { container } = await render(ColorPicker, props);
     const colorDiv = container.querySelector("div[style*='background-color']") as HTMLDivElement;
 
     await expect.element(colorDiv).toHaveStyle({ backgroundColor: "rgba(255, 0, 0, 0)" });
@@ -179,7 +179,7 @@ describe("Alpha value correction and edge cases", () => {
     const value = "#ff0000";
     const alpha = 1;
     const props = { value, alpha };
-    const { container } = render(ColorPicker, props);
+    const { container } = await render(ColorPicker, props);
     const colorDiv = container.querySelector("div[style*='background-color']") as HTMLDivElement;
 
     await expect.element(colorDiv).toHaveStyle({ backgroundColor: "rgb(255, 0, 0)" });
@@ -191,7 +191,7 @@ describe("Status and styling", () => {
 
   test("default variant is neutral", async () => {
     const props = {};
-    const { container } = render(ColorPicker, props);
+    const { container } = await render(ColorPicker, props);
     const label = container.querySelector("label") as HTMLLabelElement;
     const colorDiv = container.querySelector("div[style*='background-color']") as HTMLDivElement;
 
@@ -201,7 +201,7 @@ describe("Status and styling", () => {
 
   test("w/ active variant", async () => {
     const props = { variant: VARIANT.ACTIVE };
-    const { container } = render(ColorPicker, props);
+    const { container } = await render(ColorPicker, props);
     const label = container.querySelector("label") as HTMLLabelElement;
     const colorDiv = container.querySelector("div[style*='background-color']") as HTMLDivElement;
 
@@ -211,7 +211,7 @@ describe("Status and styling", () => {
 
   test("w/ inactive variant", async () => {
     const props = { variant: VARIANT.INACTIVE };
-    const { container } = render(ColorPicker, props);
+    const { container } = await render(ColorPicker, props);
     const label = container.querySelector("label") as HTMLLabelElement;
     const colorDiv = container.querySelector("div[style*='background-color']") as HTMLDivElement;
 
@@ -222,7 +222,7 @@ describe("Status and styling", () => {
   test("w/ string style class", async () => {
     const clsid = "custom-style";
     const props = { styling: clsid };
-    const { container } = render(ColorPicker, props);
+    const { container } = await render(ColorPicker, props);
     const label = container.querySelector("label") as HTMLLabelElement;
     const colorDiv = container.querySelector("div[style*='background-color']") as HTMLDivElement;
 
@@ -242,7 +242,7 @@ describe("Status and styling", () => {
       main: dynObj,
     };
     const props = { styling, variant: VARIANT.ACTIVE };
-    const { container } = render(ColorPicker, props);
+    const { container } = await render(ColorPicker, props);
     const label = container.querySelector("label") as HTMLLabelElement;
     const colorDiv = container.querySelector("div[style*='background-color']") as HTMLDivElement;
 
@@ -254,7 +254,7 @@ describe("Status and styling", () => {
 describe("User interaction and binding", () => {
   test("color change updates value binding", async () => {
     const props = $state({ value: "#000000" });
-    const { container } = render(ColorPicker, props);
+    const { container } = await render(ColorPicker, props);
     const input = container.querySelector("input") as HTMLInputElement;
     const colorDiv = container.querySelector("div[style*='background-color']") as HTMLDivElement;
 
@@ -268,7 +268,7 @@ describe("User interaction and binding", () => {
 
   test("external value update is re-normalized reactively", async () => {
     const props = $state({ value: "#ff0000" });
-    const { container } = render(ColorPicker, props);
+    const { container } = await render(ColorPicker, props);
     const colorDiv = container.querySelector("div[style*='background-color']") as HTMLDivElement;
 
     props.value = "#0f0";
@@ -280,7 +280,7 @@ describe("User interaction and binding", () => {
 
   test("external invalid value update normalizes to default", async () => {
     const props = $state({ value: "#ff0000" });
-    const { container } = render(ColorPicker, props);
+    const { container } = await render(ColorPicker, props);
     const colorDiv = container.querySelector("div[style*='background-color']") as HTMLDivElement;
 
     props.value = "nope";
@@ -291,7 +291,7 @@ describe("User interaction and binding", () => {
   });
 
   test("native input is focusable", async () => {
-    const { container } = render(ColorPicker);
+    const { container } = await render(ColorPicker);
     const input = container.querySelector("input") as HTMLInputElement;
 
     input.focus();
@@ -300,9 +300,9 @@ describe("User interaction and binding", () => {
     expect(input.style.visibility).not.toBe("hidden");
   });
 
-  test("element binding works", () => {
+  test("element binding works", async () => {
     const props = $state({ element: undefined });
-    const { container } = render(ColorPicker, props);
+    const { container } = await render(ColorPicker, props);
     const input = container.querySelector("input") as HTMLInputElement;
 
     expect(props.element).toBe(input);
@@ -310,7 +310,7 @@ describe("User interaction and binding", () => {
 
   test("variant binding works", async () => {
     const props = $state({ variant: VARIANT.NEUTRAL as string });
-    const { container } = render(ColorPicker, props);
+    const { container } = await render(ColorPicker, props);
     const label = container.querySelector("label") as HTMLLabelElement;
 
     await expect.element(label).toHaveClass("svs-color-picker", PARTS.WHOLE, VARIANT.NEUTRAL);
@@ -323,7 +323,7 @@ describe("User interaction and binding", () => {
 
   test("alpha binding works", async () => {
     const props = $state({ alpha: 0.8, value: "#ff0000" });
-    const { container } = render(ColorPicker, props);
+    const { container } = await render(ColorPicker, props);
     const colorDiv = container.querySelector("div[style*='background-color']") as HTMLDivElement;
 
     await expect.element(colorDiv).toHaveStyle({ backgroundColor: "rgba(255, 0, 0, 0.8)" });
@@ -352,9 +352,9 @@ describe("Module functions", () => {
 });
 
 describe("Transparency background pattern", () => {
-  test("transparency background pattern exists", () => {
+  test("transparency background pattern exists", async () => {
     const props = { value: "#ff0000", alpha: 0.5 };
-    const { container } = render(ColorPicker, props);
+    const { container } = await render(ColorPicker, props);
     const patternDiv = container.querySelector("div[style*='background-image']") as HTMLDivElement;
 
     expect(patternDiv).toBeTruthy();
@@ -362,7 +362,7 @@ describe("Transparency background pattern", () => {
   });
 
   test("checkered=false removes the transparency background", async () => {
-    const { container } = render(ColorPicker, { checkered: false });
+    const { container } = await render(ColorPicker, { checkered: false });
     const middle = container.querySelector("label > div") as HTMLDivElement;
 
     await expect.element(middle).toHaveStyle({ display: "inline-block" });
@@ -372,13 +372,13 @@ describe("Transparency background pattern", () => {
 
 describe("accessibility (axe)", () => {
   test("default render has no violations", async () => {
-    const { container } = render(ColorPicker, { ariaLabel: "Accent color" });
+    const { container } = await render(ColorPicker, { ariaLabel: "Accent color" });
 
     expect(await axe.run(container)).toHaveNoViolations();
   });
 
   test("alpha value render has no violations", async () => {
-    const { container } = render(ColorPicker, { ariaLabel: "Accent color", value: "#ff0000", alpha: 0.5 });
+    const { container } = await render(ColorPicker, { ariaLabel: "Accent color", value: "#ff0000", alpha: 0.5 });
 
     expect(await axe.run(container)).toHaveNoViolations();
   });

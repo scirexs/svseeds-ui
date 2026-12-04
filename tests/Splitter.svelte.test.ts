@@ -8,7 +8,7 @@ import { PARTS, VARIANT } from "#svs/core";
 import type { AxeMatchers } from "vitest-axe/matchers";
 
 declare module "vitest" {
-  interface Assertion<T = any> extends AxeMatchers {}
+  interface Assertion<R, T> extends AxeMatchers {}
 }
 
 const seed = "svs-splitter";
@@ -39,7 +39,7 @@ const separator = (c: HTMLElement) => c.querySelector('[role="separator"]') as H
 
 describe("Rendering and API", () => {
   test("renders panes, separator semantics, classes, and default size property", async () => {
-    const { container } = render(Splitter, { left, right, children: handle });
+    const { container } = await render(Splitter, { left, right, children: handle });
     const whole = root(container);
     const sep = separator(container);
     const l = container.querySelector(`[data-testid="${leftid}"]`) as HTMLElement;
@@ -62,14 +62,14 @@ describe("Rendering and API", () => {
     await expect.element(sep).toHaveAttribute("aria-valuemin", "0");
     await expect.element(sep).toHaveAttribute("aria-valuemax", "100");
     await expect.element(sep).toHaveAttribute("aria-controls", whole.children[0].id);
-    await expect.element(container.querySelector(`[data-testid="${handleid}"]`) as HTMLElement).toHaveTextContent("50:neutral");
+    await expect.element(container.querySelector(`[data-testid="${handleid}"]`) as HTMLElement).toMatchTextContent("50:neutral");
   });
 
   test("custom props drive orientation, label, css var name, attrs, and styling", async () => {
     const attach = vi.fn((node: Element) => {
       (node as HTMLElement).dataset.attached = "1";
     });
-    const { container } = render(Splitter, {
+    const { container } = await render(Splitter, {
       left,
       right,
       orientation: "vertical",
@@ -102,7 +102,7 @@ describe("Rendering and API", () => {
   });
 
   test("component-owned semantics cannot be overridden by rest attributes", async () => {
-    const { container } = render(Splitter, {
+    const { container } = await render(Splitter, {
       left,
       right,
       role: "presentation",
@@ -122,7 +122,7 @@ describe("Rendering and API", () => {
 describe("Value handling and keyboard", () => {
   test("normalizes min/max and clamps initial and reactive values", async () => {
     const props = $state({ left, right, value: 999, min: 80, max: 20 });
-    const { container, rerender } = render(Splitter, props);
+    const { container, rerender } = await render(Splitter, props);
     await tick();
 
     expect(props.value).toBe(80);
@@ -139,7 +139,7 @@ describe("Value handling and keyboard", () => {
 
   test("horizontal keyboard moves value by step and clamps at Home/End", async () => {
     const props = $state({ left, right, value: 50, min: 20, max: 80, step: 5 });
-    const { container } = render(Splitter, props);
+    const { container } = await render(Splitter, props);
     const sep = separator(container);
 
     sep.focus();
@@ -160,7 +160,7 @@ describe("Value handling and keyboard", () => {
 
   test("vertical keyboard uses up/down and ignores left/right", async () => {
     const props = $state({ left, right, orientation: "vertical" as const, value: 50, min: 0, max: 100, step: 10 });
-    const { container } = render(Splitter, props);
+    const { container } = await render(Splitter, props);
     const sep = separator(container);
 
     sep.focus();
@@ -175,13 +175,13 @@ describe("Value handling and keyboard", () => {
 
 describe("accessibility (axe)", () => {
   test("audits the default horizontal splitter", async () => {
-    const { container } = render(Splitter, { left, right });
+    const { container } = await render(Splitter, { left, right });
 
     expect(await axe.run(container)).toHaveNoViolations();
   });
 
   test("audits a vertical splitter", async () => {
-    const { container } = render(Splitter, { left, right, orientation: "vertical" });
+    const { container } = await render(Splitter, { left, right, orientation: "vertical" });
 
     expect(await axe.run(container)).toHaveNoViolations();
   });

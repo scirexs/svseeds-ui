@@ -10,7 +10,7 @@ import type { TabItem, TabsProps } from "#svs/Tabs.svelte";
 import type { AxeMatchers } from "vitest-axe/matchers";
 
 declare module "vitest" {
-  interface Assertion<T = any> extends AxeMatchers {}
+  interface Assertion<R, T> extends AxeMatchers {}
 }
 
 const element = (target: Element | null | undefined) => expect.element(target as HTMLElement | null);
@@ -31,7 +31,7 @@ const visiblePanels = (container: HTMLElement) => panels(container).filter((pane
 
 describe("Rendering and API", async () => {
   test("tabs array renders tablist, tabs, panels, and initial state", async () => {
-    const { container } = render(Tabs, { tabs: baseTabs() });
+    const { container } = await render(Tabs, { tabs: baseTabs() });
 
     const tablist = container.querySelector('[role="tablist"]') as HTMLDivElement;
     const tabs = tabsIn(tablist);
@@ -49,7 +49,7 @@ describe("Rendering and API", async () => {
   });
 
   test("empty tabs render nothing", async () => {
-    const { container } = render(Tabs, { tabs: [] });
+    const { container } = await render(Tabs, { tabs: [] });
     expect(container.childElementCount).toBe(0);
   });
 
@@ -64,11 +64,11 @@ describe("Rendering and API", async () => {
       },
     ];
 
-    const { container } = render(Tabs, { tabs });
+    const { container } = await render(Tabs, { tabs });
 
     await element(byTabName(container, "Text Label")).toBeInTheDocument();
-    await element(container.querySelector(`[data-testid="${"snippet-label"}"]`) as HTMLElement).toHaveTextContent("Snippet Label");
-    await element(container.querySelector(`[data-testid="${"dummy"}"]`) as HTMLElement).toHaveTextContent("Component Label");
+    await element(container.querySelector(`[data-testid="${"snippet-label"}"]`) as HTMLElement).toMatchTextContent("Snippet Label");
+    await element(container.querySelector(`[data-testid="${"dummy"}"]`) as HTMLElement).toMatchTextContent("Component Label");
   });
 
   test("snippet and TabComponent panels render with props", async () => {
@@ -77,23 +77,23 @@ describe("Rendering and API", async () => {
       { value: "component", label: "Component", panel: { component: TabDummy, props: { text: "Component Panel" } } },
     ];
 
-    const { container } = render(Tabs, { tabs, current: "component" });
+    const { container } = await render(Tabs, { tabs, current: "component" });
 
-    await element(container.querySelector(`[data-testid="${"snippet-panel"}"]`) as HTMLElement).toHaveTextContent("Snippet Panel");
-    await element(container.querySelector(`[data-testid="${"dummy"}"]`) as HTMLElement).toHaveTextContent("Component Panel");
+    await element(container.querySelector(`[data-testid="${"snippet-panel"}"]`) as HTMLElement).toMatchTextContent("Snippet Panel");
+    await element(container.querySelector(`[data-testid="${"dummy"}"]`) as HTMLElement).toMatchTextContent("Component Panel");
   });
 });
 
 describe("Key-string addressing and correction", async () => {
   test("current selects by value", async () => {
-    const { container } = render(Tabs, { tabs: baseTabs(), current: "b" });
+    const { container } = await render(Tabs, { tabs: baseTabs(), current: "b" });
 
     await element(byTabName(container, "Tab B")).toHaveAttribute("aria-selected", "true");
     expect((container.querySelector(`[data-testid="${"panel-b"}"]`) as HTMLElement).parentElement).not.toHaveAttribute("hidden");
   });
 
   test("unknown current resolves to first selectable", async () => {
-    const { container } = render(Tabs, { tabs: baseTabs(), current: "zzz" });
+    const { container } = await render(Tabs, { tabs: baseTabs(), current: "zzz" });
 
     await element(byTabName(container, "Tab A")).toHaveAttribute("aria-selected", "true");
     expect(visiblePanels(container)).toHaveLength(1);
@@ -102,7 +102,7 @@ describe("Key-string addressing and correction", async () => {
   test("reordering tabs keeps selection stable by value", async () => {
     const initial = baseTabs();
     const props = $state({ tabs: initial, current: "b" });
-    const { container, rerender } = render(Tabs, props);
+    const { container, rerender } = await render(Tabs, props);
 
     props.tabs = [initial[2], initial[1], initial[0]];
     await rerender(props);
@@ -118,7 +118,7 @@ describe("Key-string addressing and correction", async () => {
 
   test("tabs can be reactively added and removed", async () => {
     const props = $state({ tabs: baseTabs().slice(0, 2), current: "a" });
-    const { container, rerender } = render(Tabs, props);
+    const { container, rerender } = await render(Tabs, props);
 
     expect(tabsIn(container.querySelector('[role="tablist"]') as HTMLDivElement)).toHaveLength(2);
     props.tabs = [...props.tabs, baseTabs()[2]];
@@ -131,7 +131,7 @@ describe("Key-string addressing and correction", async () => {
 
   test("shrinking tabs leaves keyboard focus on live tabs", async () => {
     const props = $state({ tabs: baseTabs(), current: "c" });
-    const { container, rerender } = render(Tabs, props);
+    const { container, rerender } = await render(Tabs, props);
 
     props.tabs = baseTabs().slice(0, 2);
     await rerender(props);
@@ -152,7 +152,7 @@ describe("Key-string addressing and correction", async () => {
       label: `Tab ${i}`,
       panel: panelFn(`panel-${i}`, `Panel ${i}`),
     }));
-    const { container } = render(Tabs, { tabs });
+    const { container } = await render(Tabs, { tabs });
 
     expect(tabsIn(container.querySelector('[role="tablist"]') as HTMLDivElement).map((tab) => tab.textContent)).toEqual(
       tabs.map((tab) => tab.label),
@@ -163,7 +163,7 @@ describe("Key-string addressing and correction", async () => {
 describe("Activation modes", async () => {
   test("automatic mode click selects a tab", async () => {
     const props = $state({ tabs: baseTabs(), current: "a" });
-    const { container } = render(Tabs, props);
+    const { container } = await render(Tabs, props);
 
     await userEvent.click(byTabName(container, "Tab C"));
 
@@ -173,7 +173,7 @@ describe("Activation modes", async () => {
 
   test("automatic mode arrow moves focus and selection", async () => {
     const props = $state({ tabs: baseTabs(), current: "a" });
-    const { container } = render(Tabs, props);
+    const { container } = await render(Tabs, props);
     const tabs = tabsIn(container.querySelector('[role="tablist"]') as HTMLDivElement);
 
     tabs[0].focus();
@@ -186,7 +186,7 @@ describe("Activation modes", async () => {
 
   test("manual mode arrow moves only focus", async () => {
     const props = $state({ tabs: baseTabs(), current: "a", manual: true });
-    const { container } = render(Tabs, props);
+    const { container } = await render(Tabs, props);
     const tabs = tabsIn(container.querySelector('[role="tablist"]') as HTMLDivElement);
 
     tabs[0].focus();
@@ -199,7 +199,7 @@ describe("Activation modes", async () => {
 
   test("manual mode Enter and Space confirm selection", async () => {
     const props = $state({ tabs: baseTabs(), current: "a", manual: true });
-    const { container } = render(Tabs, props);
+    const { container } = await render(Tabs, props);
     const tabs = tabsIn(container.querySelector('[role="tablist"]') as HTMLDivElement);
 
     tabs[0].focus();
@@ -216,7 +216,7 @@ describe("Activation modes", async () => {
 describe("Keyboard navigation", async () => {
   test("horizontal arrows move with wrap and ignore vertical arrows", async () => {
     const props = $state({ tabs: baseTabs(), current: "a" });
-    const { container } = render(Tabs, props);
+    const { container } = await render(Tabs, props);
     const tabs = tabsIn(container.querySelector('[role="tablist"]') as HTMLDivElement);
 
     tabs[0].focus();
@@ -233,7 +233,7 @@ describe("Keyboard navigation", async () => {
 
   test("vertical arrows move with wrap and ignore horizontal arrows", async () => {
     const props = $state({ tabs: baseTabs(), current: "a", orientation: "vertical" as const });
-    const { container } = render(Tabs, props);
+    const { container } = await render(Tabs, props);
     const tabs = tabsIn(container.querySelector('[role="tablist"]') as HTMLDivElement);
 
     tabs[0].focus();
@@ -247,7 +247,7 @@ describe("Keyboard navigation", async () => {
 
   test("Home and End focus and select edge tabs", async () => {
     const props = $state({ tabs: baseTabs(), current: "b" });
-    const { container } = render(Tabs, props);
+    const { container } = await render(Tabs, props);
     const tabs = tabsIn(container.querySelector('[role="tablist"]') as HTMLDivElement);
 
     tabs[1].focus();
@@ -261,7 +261,7 @@ describe("Keyboard navigation", async () => {
 
   test("roving tabindex follows focus in manual mode", async () => {
     const props = $state({ tabs: baseTabs(), current: "a", manual: true });
-    const { container } = render(Tabs, props);
+    const { container } = await render(Tabs, props);
     const tabs = tabsIn(container.querySelector('[role="tablist"]') as HTMLDivElement);
 
     tabs[0].focus();
@@ -273,7 +273,7 @@ describe("Keyboard navigation", async () => {
   });
 
   test("handled keys prevent default while ignored keys do not", async () => {
-    const { container } = render(Tabs, { tabs: baseTabs() });
+    const { container } = await render(Tabs, { tabs: baseTabs() });
     const tabs = tabsIn(container.querySelector('[role="tablist"]') as HTMLDivElement);
     const handled = new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true, cancelable: true });
     const ignored = new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true, cancelable: true });
@@ -289,7 +289,7 @@ describe("Keyboard navigation", async () => {
 describe("Disabled tabs", async () => {
   test("disabled tab is not activatable and exposes aria-disabled", async () => {
     const props = $state({ tabs: baseTabs().map((tab) => (tab.value === "b" ? { ...tab, disabled: true } : tab)), current: "a" });
-    const { container } = render(Tabs, props);
+    const { container } = await render(Tabs, props);
     const disabled = byTabName(container, "Tab B");
 
     disabled.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
@@ -301,7 +301,7 @@ describe("Disabled tabs", async () => {
 
   test("navigation skips disabled tabs and wraps", async () => {
     const props = $state({ tabs: baseTabs().map((tab) => (tab.value === "b" ? { ...tab, disabled: true } : tab)), current: "a" });
-    const { container } = render(Tabs, props);
+    const { container } = await render(Tabs, props);
     const tabs = tabsIn(container.querySelector('[role="tablist"]') as HTMLDivElement);
 
     tabs[0].focus();
@@ -313,14 +313,14 @@ describe("Disabled tabs", async () => {
 
   test("disabled tabs are excluded from default selection", async () => {
     const tabs = baseTabs().map((tab) => (tab.value === "a" ? { ...tab, disabled: true } : tab));
-    const { container } = render(Tabs, { tabs });
+    const { container } = await render(Tabs, { tabs });
 
     await element(byTabName(container, "Tab B")).toHaveAttribute("aria-selected", "true");
   });
 
   test("current pointing to a disabled tab resolves to the first enabled tab", async () => {
     const props = $state({ tabs: baseTabs().map((tab) => (tab.value === "b" ? { ...tab, disabled: true } : tab)), current: "b" });
-    const { container } = render(Tabs, props);
+    const { container } = await render(Tabs, props);
 
     await element(byTabName(container, "Tab B")).toHaveAttribute("aria-selected", "false");
     await element(byTabName(container, "Tab A")).toHaveAttribute("aria-selected", "true");
@@ -330,7 +330,7 @@ describe("Disabled tabs", async () => {
 
   test("all disabled tabs remain unselected", async () => {
     const props = $state({ tabs: baseTabs().map((tab) => ({ ...tab, disabled: true })), current: "b" });
-    const { container } = render(Tabs, props);
+    const { container } = await render(Tabs, props);
 
     expect(
       tabsIn(container.querySelector('[role="tablist"]') as HTMLDivElement).every((tab) => tab.getAttribute("aria-selected") === "false"),
@@ -342,19 +342,19 @@ describe("Disabled tabs", async () => {
 
 describe("Accessibility wiring", () => {
   test("aria-label passes through to the tablist", async () => {
-    const { container } = render(Tabs, { tabs: baseTabs(), "aria-label": "Sections" });
+    const { container } = await render(Tabs, { tabs: baseTabs(), "aria-label": "Sections" });
 
     await element(container.querySelector('[role="tablist"]') as HTMLDivElement).toHaveAttribute("aria-label", "Sections");
   });
 
   test("aria-labelledby passes through to the tablist", async () => {
-    const { container } = render(Tabs, { tabs: baseTabs(), "aria-labelledby": "ext-id" });
+    const { container } = await render(Tabs, { tabs: baseTabs(), "aria-labelledby": "ext-id" });
 
     await element(container.querySelector('[role="tablist"]') as HTMLDivElement).toHaveAttribute("aria-labelledby", "ext-id");
   });
 
   test("caller class merges onto the tablist", async () => {
-    const { container } = render(Tabs, { tabs: baseTabs(), class: "my-tabs" });
+    const { container } = await render(Tabs, { tabs: baseTabs(), class: "my-tabs" });
     const tablist = container.querySelector('[role="tablist"]') as HTMLDivElement;
 
     await element(tablist).toHaveClass("my-tabs");
@@ -363,14 +363,14 @@ describe("Accessibility wiring", () => {
 
   test("component-owned tablist attributes are not overridable", async () => {
     const props = { tabs: baseTabs(), role: "presentation", "aria-orientation": "vertical" } as unknown as TabsProps;
-    const { container } = render(Tabs, props);
+    const { container } = await render(Tabs, props);
 
     await element(container.querySelector('[role="tablist"]') as HTMLDivElement).toHaveAttribute("role", "tablist");
     await element(container.querySelector('[role="tablist"]') as HTMLDivElement).toHaveAttribute("aria-orientation", "horizontal");
   });
 
   test("ARIA relationships are correctly wired", async () => {
-    const { container } = render(Tabs, { tabs: baseTabs(), current: "b" });
+    const { container } = await render(Tabs, { tabs: baseTabs(), current: "b" });
     const tabs = tabsIn(container.querySelector('[role="tablist"]') as HTMLDivElement);
     const allPanels = panels(container);
 
@@ -389,7 +389,7 @@ describe("Accessibility wiring", () => {
   });
 
   test("aria-orientation is reflected", async () => {
-    const { container, rerender } = render(Tabs, { tabs: baseTabs() });
+    const { container, rerender } = await render(Tabs, { tabs: baseTabs() });
     await element(container.querySelector('[role="tablist"]') as HTMLDivElement).toHaveAttribute("aria-orientation", "horizontal");
 
     await rerender({ tabs: baseTabs(), orientation: "vertical" });
@@ -398,7 +398,7 @@ describe("Accessibility wiring", () => {
 
   test("panel visibility toggles on selection change", async () => {
     const props = $state({ tabs: baseTabs(), current: "a" });
-    const { container } = render(Tabs, props);
+    const { container } = await render(Tabs, props);
 
     expect(panels(container)[0]).not.toHaveAttribute("hidden");
     await element(panels(container)[1]).toHaveAttribute("hidden");
@@ -414,7 +414,7 @@ describe("Accessibility wiring", () => {
 
 describe("Styling", async () => {
   test("default styling classes are applied to parts", async () => {
-    const { container } = render(Tabs, { tabs: baseTabs() });
+    const { container } = await render(Tabs, { tabs: baseTabs() });
     const tablist = container.querySelector('[role="tablist"]') as HTMLDivElement;
     const tabs = tabsIn(tablist);
     const panel = panels(container)[0];
@@ -428,7 +428,7 @@ describe("Styling", async () => {
 
   test("string styling classes are applied to parts", async () => {
     const styleId = "custom-tabs";
-    const { container } = render(Tabs, { tabs: baseTabs(), styling: styleId });
+    const { container } = await render(Tabs, { tabs: baseTabs(), styling: styleId });
     const tablist = container.querySelector('[role="tablist"]') as HTMLDivElement;
     const tabs = tabsIn(tablist);
     const panel = panels(container)[0];
@@ -443,7 +443,7 @@ describe("Styling", async () => {
   test("object styling classes are applied to parts", async () => {
     const dynObj = { base: "base-class", neutral: "neutral-class", active: "active-class", inactive: "inactive-class" };
     const styling = { whole: dynObj, top: dynObj, label: dynObj, main: dynObj };
-    const { container } = render(Tabs, { tabs: baseTabs(), styling });
+    const { container } = await render(Tabs, { tabs: baseTabs(), styling });
     const tablist = container.querySelector('[role="tablist"]') as HTMLDivElement;
     const tabs = tabsIn(tablist);
     const panel = panels(container)[0];
@@ -456,7 +456,7 @@ describe("Styling", async () => {
   });
 
   test("variant prop propagates to whole, top, main, and non-selected labels", async () => {
-    const { container } = render(Tabs, { tabs: baseTabs(), variant: VARIANT.INACTIVE });
+    const { container } = await render(Tabs, { tabs: baseTabs(), variant: VARIANT.INACTIVE });
     const tablist = container.querySelector('[role="tablist"]') as HTMLDivElement;
     const tabs = tabsIn(tablist);
     const panel = panels(container)[0];
@@ -471,13 +471,13 @@ describe("Styling", async () => {
 
 describe("accessibility (axe)", () => {
   test("audits the default tabs", async () => {
-    const { container } = render(Tabs, { tabs: baseTabs() });
+    const { container } = await render(Tabs, { tabs: baseTabs() });
 
     expect(await axe.run(container)).toHaveNoViolations();
   });
 
   test("audits tabs with a disabled tab", async () => {
-    const { container } = render(Tabs, {
+    const { container } = await render(Tabs, {
       tabs: baseTabs().map((t) => (t.value === "b" ? { ...t, disabled: true } : t)),
       current: "a",
     });

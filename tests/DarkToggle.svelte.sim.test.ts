@@ -61,11 +61,14 @@ describe("DarkToggle - SSR and CSS scanning", () => {
 
   test("defaults to light in an SSR-style environment", async () => {
     const originalWindow = globalThis.window;
+    vi.resetModules();
+    // Svelte's client runtime captures `window` once at module load; load it before removing `window`.
+    // @ts-expect-error: internal Svelte runtime entry ships no type declarations
+    await import("svelte/internal/init-operations");
     // @ts-ignore:
     delete globalThis.window;
 
     try {
-      vi.resetModules();
       const mod = await import("#svs/DarkToggle.svelte");
 
       expect(mod.isDark()).toBe(false);

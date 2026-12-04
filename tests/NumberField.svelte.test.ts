@@ -9,7 +9,7 @@ import type { AxeMatchers } from "vitest-axe/matchers";
 import type { NumberInputProps } from "#svs/NumberInput.svelte";
 
 declare module "vitest" {
-  interface Assertion<T = any> extends AxeMatchers {}
+  interface Assertion<R, T> extends AxeMatchers {}
 }
 
 type NumberFieldElement = HTMLInputElement | undefined;
@@ -44,7 +44,7 @@ describe("NumberField chrome", () => {
     const aux = vi.fn().mockImplementation(auxfn);
     const left = vi.fn().mockImplementation(leftfn);
     const right = vi.fn().mockImplementation(rightfn);
-    const { container } = render(NumberField, { label, extra, aux, left, right, bottom, value: 4 });
+    const { container } = await render(NumberField, { label, extra, aux, left, right, bottom, value: 4 });
     const group = container.querySelector('[role="group"]') as HTMLDivElement;
     const lbl = container.querySelector(`.${PARTS.LABEL}`) as HTMLLabelElement;
     const el = container.querySelector(`#${lbl.getAttribute("for")}`) as HTMLInputElement;
@@ -64,17 +64,19 @@ describe("NumberField chrome", () => {
     expect(aux).toHaveBeenCalled();
     expect(left).toHaveBeenCalled();
     expect(right).toHaveBeenCalled();
-    await expect.element(container.querySelector(`[data-testid="${auxid}"]`) as HTMLElement).toHaveTextContent(`4:${VARIANT.NEUTRAL}:none`);
+    await expect
+      .element(container.querySelector(`[data-testid="${auxid}"]`) as HTMLElement)
+      .toMatchTextContent(`4:${VARIANT.NEUTRAL}:none`);
     await expect
       .element(container.querySelector(`[data-testid="${leftid}"]`) as HTMLElement)
-      .toHaveTextContent(`4:${VARIANT.NEUTRAL}:none`);
+      .toMatchTextContent(`4:${VARIANT.NEUTRAL}:none`);
     await expect
       .element(container.querySelector(`[data-testid="${rightid}"]`) as HTMLElement)
-      .toHaveTextContent(`4:${VARIANT.NEUTRAL}:none`);
+      .toMatchTextContent(`4:${VARIANT.NEUTRAL}:none`);
   });
 
   test("reserves a bottom message", async () => {
-    const { container, rerender } = render(NumberField, { reserve: true });
+    const { container, rerender } = await render(NumberField, { reserve: true });
     const group = container.querySelector('[role="group"]') as HTMLDivElement;
     await expect.element(group.lastElementChild as HTMLElement).toHaveClass("svs-number-field", PARTS.BOTTOM);
     expect(group.lastElementChild?.textContent).toBe("");
@@ -86,7 +88,7 @@ describe("NumberField chrome", () => {
 
 describe("NumberField default child and binding", () => {
   test("forwards input configuration, snippets, stack, and children replacement", async () => {
-    const configured = render(NumberField, {
+    const configured = await render(NumberField, {
       name: "qty",
       numberInput: { inputmode: "numeric", spin: "split", options: new Set([1, 2]), ariaDecLabel: "Less", ariaIncLabel: "More" },
     });
@@ -102,26 +104,26 @@ describe("NumberField default child and binding", () => {
     expect(configured.container.querySelector('[aria-label="More"]')?.isConnected).toBe(true);
     const decrement = createRawSnippet(() => ({ render: () => "<i data-testid='dec'></i>" }));
     const increment = createRawSnippet(() => ({ render: () => "<i data-testid='inc'></i>" }));
-    const snippets = render(NumberField, { numberInput: { spin: "stack", left: decrement, right: increment } });
+    const snippets = await render(NumberField, { numberInput: { spin: "stack", left: decrement, right: increment } });
     expect(snippets.container.querySelector("[data-testid='dec']")?.isConnected).toBe(true);
     expect(snippets.container.querySelector("[data-testid='inc']")?.isConnected).toBe(true);
     expect(snippets.container.querySelector(`.${PARTS.AUX}`)).not.toBeNull();
     const children = createRawSnippet(() => ({ render: () => "<span data-testid='replacement'>custom</span>" }));
-    const replacement = render(NumberField, { children });
+    const replacement = await render(NumberField, { children });
     expect(replacement.container.querySelector("[data-testid='replacement']")?.isConnected).toBe(true);
     expect(replacement.container.querySelector("input")).toBeNull();
   });
 
   test("syncs values and programmatic updates", async () => {
     const props = $state({ value: undefined as number | undefined });
-    const { container } = render(NumberField, props);
+    const { container } = await render(NumberField, props);
     const el = input(container);
     await userEvent.type(el, "7");
     expect(props.value).toBe(7);
     await userEvent.clear(el);
     expect(props.value).toBeUndefined();
     const programmatic = $state({ value: 3 as number | undefined });
-    const programmaticRender = render(NumberField, programmatic);
+    const programmaticRender = await render(NumberField, programmatic);
     const programmaticInput = input(programmaticRender.container);
     await expect.element(programmaticInput).toHaveValue("3");
     programmatic.value = 8;
@@ -131,7 +133,7 @@ describe("NumberField default child and binding", () => {
 
   test("preserves min/max/step validation through NumberInput", async () => {
     const props = $state({ value: undefined as number | undefined, variant: VARIANT.NEUTRAL, numberInput: { min: 2, max: 6, step: 2 } });
-    const { container } = render(NumberField, props);
+    const { container } = await render(NumberField, props);
     const el = input(container);
     await userEvent.type(el, "5");
     await change(el);
@@ -147,7 +149,7 @@ describe("NumberField default child and binding", () => {
       validations: [({ value }: { value: number | undefined }) => (value === 2 ? "blocked" : "")],
       numberInput: { spin: "split" as NumberInputSpin, min: 0, max: 10, step: 2 },
     });
-    const { container } = render(NumberField, props);
+    const { container } = await render(NumberField, props);
     const el = input(container);
     const inc = container.querySelector('[aria-label="Increment"]') as HTMLElement;
 
@@ -164,14 +166,14 @@ describe("NumberField default child and binding", () => {
 describe("NumberField variant state machine and a11y", () => {
   test("becomes active on valid changes, including zero", async () => {
     const props = $state({ value: undefined as number | undefined, variant: VARIANT.NEUTRAL });
-    const rendered = render(NumberField, props);
+    const rendered = await render(NumberField, props);
     const el = input(rendered.container);
     expect(props.variant).toBe(VARIANT.NEUTRAL);
     await userEvent.type(el, "7");
     await change(el);
     expect(props.variant).toBe(VARIANT.ACTIVE);
     const zero = $state({ value: 0 as number | undefined, variant: VARIANT.NEUTRAL });
-    const zeroRender = render(NumberField, zero);
+    const zeroRender = await render(NumberField, zero);
     await change(input(zeroRender.container));
     expect(zero.variant).toBe(VARIANT.ACTIVE);
   });
@@ -184,7 +186,7 @@ describe("NumberField variant state machine and a11y", () => {
       bottom,
       validations: [({ value }: { value: number | undefined }) => (value !== undefined && value < 5 ? errmsg : null)],
     });
-    const { container } = render(NumberField, props);
+    const { container } = await render(NumberField, props);
     const el = input(container);
     await userEvent.type(el, "3");
     await change(el);
@@ -202,7 +204,7 @@ describe("NumberField variant state machine and a11y", () => {
     await change(el);
     expect(props.variant).toBe(VARIANT.NEUTRAL);
     const invalidProps = $state({ value: 3 as number | undefined, variant: VARIANT.NEUTRAL, bottom, validations: props.validations });
-    const invalidRender = render(NumberField, invalidProps);
+    const invalidRender = await render(NumberField, invalidProps);
     const invalidInput = input(invalidRender.container);
     await tick();
     await invalid(invalidInput);
@@ -217,7 +219,7 @@ describe("NumberField variant state machine and a11y", () => {
       name: "number-name",
       numberInput: { required: true },
     });
-    const { container } = render(NumberField, props);
+    const { container } = await render(NumberField, props);
     const el = input(container);
 
     await invalid(el);
@@ -236,7 +238,7 @@ describe("NumberField variant state machine and a11y", () => {
       name: "number-name",
       numberInput: { required: true, spin: "split" as NumberInputSpin, min: 0 },
     });
-    const { container } = render(NumberField, props);
+    const { container } = await render(NumberField, props);
     const alerts: string[] = [];
     const obs = new MutationObserver((records) => {
       for (const record of records) {
@@ -259,7 +261,7 @@ describe("NumberField variant state machine and a11y", () => {
 
   test("wires describedby and errormessage IDs", async () => {
     const props = $state({ bottom, value: 1 as number | undefined, validations: [() => "Invalid number"], variant: VARIANT.NEUTRAL });
-    const { container } = render(NumberField, props);
+    const { container } = await render(NumberField, props);
     const el = input(container);
     const desc = container.querySelector(`.${PARTS.BOTTOM}`) as HTMLElement;
     expect(el.getAttribute("aria-describedby")).toBe(desc.id);
@@ -271,7 +273,7 @@ describe("NumberField variant state machine and a11y", () => {
 
 describe("accessibility (axe)", () => {
   test("default render has no violations", async () => {
-    const { container } = render(NumberField, { label });
+    const { container } = await render(NumberField, { label });
 
     expect(await axe.run(container)).toHaveNoViolations();
   });
@@ -284,7 +286,7 @@ describe("accessibility (axe)", () => {
       variant: VARIANT.NEUTRAL,
       validations: [({ value }: { value: number | undefined }) => (value !== undefined && value < 5 ? msg : null)],
     });
-    const { container } = render(NumberField, props);
+    const { container } = await render(NumberField, props);
     const el = input(container);
 
     await tick();

@@ -8,7 +8,7 @@ import { PARTS, VARIANT } from "#svs/core";
 import type { AxeMatchers } from "vitest-axe/matchers";
 
 declare module "vitest" {
-  interface Assertion<T = any> extends AxeMatchers {}
+  interface Assertion<R, T> extends AxeMatchers {}
 }
 
 // The theme state is a module-level singleton (one theme per page). matchMedia is only
@@ -39,8 +39,8 @@ const customMainSnippet = createRawSnippet((value: () => boolean, variant: () =>
 const waitFor = vi.waitFor;
 const has = (el: Element, ...names: string[]) => expect([...el.classList]).toEqual(expect.arrayContaining(names));
 const lacks = (el: Element, name: string) => expect(el.classList.contains(name)).toBe(false);
-const render = (component: Parameters<typeof browserRender>[0], props?: Parameters<typeof browserRender>[1]) => {
-  const screen = browserRender(component, props);
+const render = async (component: Parameters<typeof browserRender>[0], props?: Parameters<typeof browserRender>[1]) => {
+  const screen = await browserRender(component, props);
   return {
     ...screen,
     getByRole: (role: string) =>
@@ -61,8 +61,8 @@ describe("DarkToggle - Basic functionality", () => {
     document.documentElement.className = "";
     document.documentElement.style.cssText = "";
   });
-  test("renders with default props", () => {
-    const { getByRole } = render(DarkToggle);
+  test("renders with default props", async () => {
+    const { getByRole } = await render(DarkToggle);
     const button = getByRole("button") as HTMLButtonElement;
 
     expect(button?.isConnected).toBe(true);
@@ -74,7 +74,7 @@ describe("DarkToggle - Basic functionality", () => {
     forceTheme(false);
 
     const props = $state({ dark: undefined });
-    const { getByRole } = render(DarkToggle, props);
+    const { getByRole } = await render(DarkToggle, props);
     const button = getByRole("button") as HTMLButtonElement;
 
     await waitFor(() => {
@@ -88,7 +88,7 @@ describe("DarkToggle - Basic functionality", () => {
     forceTheme(true);
 
     const props = $state({ dark: undefined });
-    const { getByRole } = render(DarkToggle, props);
+    const { getByRole } = await render(DarkToggle, props);
     const button = getByRole("button") as HTMLButtonElement;
 
     await waitFor(() => {
@@ -98,9 +98,9 @@ describe("DarkToggle - Basic functionality", () => {
     });
   });
 
-  test("renders default light icon when dark=false", () => {
+  test("renders default light icon when dark=false", async () => {
     const props = { dark: false };
-    const { container } = render(DarkToggle, props);
+    const { container } = await render(DarkToggle, props);
     const svg = container.querySelector("svg") as SVGElement;
 
     expect(svg?.isConnected).toBe(true);
@@ -108,9 +108,9 @@ describe("DarkToggle - Basic functionality", () => {
     expect(svg.getAttribute("aria-hidden")).toBe("true");
   });
 
-  test("renders default dark icon when dark=true", () => {
+  test("renders default dark icon when dark=true", async () => {
     const props = { dark: true };
-    const { container } = render(DarkToggle, props);
+    const { container } = await render(DarkToggle, props);
     const svg = container.querySelector("svg") as SVGElement;
 
     expect(svg?.isConnected).toBe(true);
@@ -128,7 +128,7 @@ describe("DarkToggle - User interactions", () => {
   test("toggles dark and light mode on click", async () => {
     forceTheme(true); // baseline opposite, so rendering dark:false is a real transition to light
     const props = $state({ dark: false, variant: VARIANT.NEUTRAL });
-    const { getByRole } = render(DarkToggle, props);
+    const { getByRole } = await render(DarkToggle, props);
     const button = getByRole("button") as HTMLButtonElement;
 
     await waitFor(() => {
@@ -156,7 +156,7 @@ describe("DarkToggle - User interactions", () => {
 
   test("variant updates correctly", async () => {
     const props = $state({ dark: false, variant: VARIANT.NEUTRAL });
-    const { getByRole } = render(DarkToggle, props);
+    const { getByRole } = await render(DarkToggle, props);
     const button = getByRole("button") as HTMLButtonElement;
 
     expect(props.variant).toBe(VARIANT.NEUTRAL);
@@ -167,9 +167,9 @@ describe("DarkToggle - User interactions", () => {
     expect(props.variant).toBe(VARIANT.ACTIVE);
   });
 
-  test("element binding works correctly", () => {
+  test("element binding works correctly", async () => {
     const props: { element?: HTMLButtonElement } = $state({ element: undefined });
-    const { getByRole } = render(DarkToggle, props);
+    const { getByRole } = await render(DarkToggle, props);
     const button = getByRole("button") as HTMLButtonElement;
 
     expect(props.element).toBe(button);
@@ -185,7 +185,7 @@ describe("DarkToggle - Singleton sync", () => {
 
   test("setTheme updates a mounted instance", async () => {
     const props = $state({ dark: undefined });
-    const { container } = render(DarkToggle, props);
+    const { container } = await render(DarkToggle, props);
 
     await waitFor(() => {
       expect(props.dark).toBe(false);
@@ -209,7 +209,7 @@ describe("DarkToggle - Singleton sync", () => {
 
   test("toggleTheme updates a mounted instance", async () => {
     const props = $state({ dark: false });
-    render(DarkToggle, props);
+    await render(DarkToggle, props);
 
     toggleTheme();
     await waitFor(() => {
@@ -225,8 +225,8 @@ describe("DarkToggle - Singleton sync", () => {
   test("instances stay in sync with each other", async () => {
     const a = $state({ dark: false });
     const b = $state({ dark: false });
-    const ra = render(DarkToggle, a);
-    render(DarkToggle, b);
+    const ra = await render(DarkToggle, a);
+    await render(DarkToggle, b);
     const button = ra.container.querySelector("button") as HTMLButtonElement;
 
     setTheme(true);
@@ -246,7 +246,7 @@ describe("DarkToggle - Singleton sync", () => {
     forceTheme(true);
 
     const props = $state({ dark: false });
-    render(DarkToggle, props);
+    await render(DarkToggle, props);
 
     await waitFor(() => {
       expect(props.dark).toBe(false);
@@ -257,7 +257,7 @@ describe("DarkToggle - Singleton sync", () => {
 
   test("settles cleanly after repeated clicks", async () => {
     const props = $state({ dark: false });
-    const { getByRole } = render(DarkToggle, props);
+    const { getByRole } = await render(DarkToggle, props);
     const button = getByRole("button");
 
     await userEvent.click(button);
@@ -282,16 +282,16 @@ describe("DarkToggle - Dependencies and customization", () => {
     document.documentElement.className = "";
   });
 
-  test("applies custom styling prop", () => {
+  test("applies custom styling prop", async () => {
     const customStyle = "custom-toggle-styling";
-    const { getByRole } = render(DarkToggle, { styling: customStyle });
+    const { getByRole } = await render(DarkToggle, { styling: customStyle });
     const button = getByRole("button") as HTMLButtonElement;
 
     has(button, customStyle);
   });
 
-  test("applies custom attributes via passthrough", () => {
-    const { getByTestId } = render(DarkToggle, {
+  test("applies custom attributes via passthrough", async () => {
+    const { getByTestId } = await render(DarkToggle, {
       "data-testid": "custom-toggle",
       title: "Custom toggle title",
     });
@@ -301,8 +301,8 @@ describe("DarkToggle - Dependencies and customization", () => {
     expect(button.getAttribute("aria-label")).toBe("Toggle theme color"); // Still has default aria-label
   });
 
-  test("allows aria-label override via prop", () => {
-    const { getByRole } = render(DarkToggle, { ariaLabel: "Switch color mode" });
+  test("allows aria-label override via prop", async () => {
+    const { getByRole } = await render(DarkToggle, { ariaLabel: "Switch color mode" });
     const button = getByRole("button") as HTMLButtonElement;
 
     expect(button.getAttribute("aria-label")).toBe("Switch color mode");
@@ -310,7 +310,7 @@ describe("DarkToggle - Dependencies and customization", () => {
 
   test("renders custom main snippet", async () => {
     const props = $state({ children: customMainSnippet, dark: false, variant: VARIANT.NEUTRAL });
-    const { getByTestId } = render(DarkToggle, { ...props });
+    const { getByTestId } = await render(DarkToggle, { ...props });
     const customMain = getByTestId("custom-main");
 
     await waitFor(() => {
@@ -323,7 +323,7 @@ describe("DarkToggle - Dependencies and customization", () => {
 
   test("custom main snippet updates with state changes", async () => {
     const props = $state({ children: customMainSnippet, dark: false, variant: VARIANT.NEUTRAL });
-    const { getByTestId, getByRole } = render(DarkToggle, { ...props });
+    const { getByTestId, getByRole } = await render(DarkToggle, { ...props });
     const button = getByRole("button") as HTMLButtonElement;
     const customMain = getByTestId("custom-main");
 
@@ -354,7 +354,7 @@ describe("DarkToggle - Theme class management", () => {
   test("updates the computed color-scheme when the dark prop changes", async () => {
     forceTheme(false);
     const props = $state({ dark: false });
-    render(DarkToggle, props);
+    await render(DarkToggle, props);
 
     props.dark = true;
     await waitFor(() => {
@@ -383,7 +383,7 @@ describe("DarkToggle - Theme class management", () => {
 
   test("applies light theme class to document root on initialization", async () => {
     forceTheme(true); // baseline dark, so initializing to light is a real transition
-    render(DarkToggle, { dark: false });
+    await render(DarkToggle, { dark: false });
 
     await waitFor(() => {
       has(document.documentElement, THEME.LIGHT);
@@ -393,7 +393,7 @@ describe("DarkToggle - Theme class management", () => {
 
   test("applies dark theme class to document root on initialization", async () => {
     forceTheme(false); // baseline light, so initializing to dark is a real transition
-    render(DarkToggle, { dark: true });
+    await render(DarkToggle, { dark: true });
 
     await waitFor(() => {
       has(document.documentElement, THEME.DARK);
@@ -404,7 +404,7 @@ describe("DarkToggle - Theme class management", () => {
   test("switches theme classes when toggled", async () => {
     forceTheme(true); // baseline dark, so rendering dark:false is a real transition to light
     const props = $state({ dark: false });
-    const { getByRole } = render(DarkToggle, props);
+    const { getByRole } = await render(DarkToggle, props);
     const button = getByRole("button");
 
     await waitFor(() => {
@@ -460,25 +460,25 @@ describe("DarkToggle - Theme class management", () => {
 });
 
 describe("DarkToggle - Status states", () => {
-  test("initializes with neutral variant", () => {
+  test("initializes with neutral variant", async () => {
     const props = $state({ variant: VARIANT.NEUTRAL });
-    render(DarkToggle, props);
+    await render(DarkToggle, props);
 
     expect(props.variant).toBe(VARIANT.NEUTRAL);
   });
 
-  test("preserves custom initial variant", () => {
+  test("preserves custom initial variant", async () => {
     const customStatus = "custom";
     const props = $state({ variant: customStatus });
-    render(DarkToggle, props);
+    await render(DarkToggle, props);
 
     expect(props.variant).toBe(customStatus);
   });
 
-  test("applies variant classes correctly", () => {
+  test("applies variant classes correctly", async () => {
     const customStatus = "custom";
     const props = $state({ variant: customStatus });
-    const { getByRole } = render(DarkToggle, props);
+    const { getByRole } = await render(DarkToggle, props);
     const button = getByRole("button") as HTMLButtonElement;
 
     has(button, "svs-dark-toggle", "svs-toggle", PARTS.MAIN, customStatus);
@@ -487,13 +487,13 @@ describe("DarkToggle - Status states", () => {
 
 describe("accessibility (axe)", () => {
   test("audits the light toggle", async () => {
-    const { container } = render(DarkToggle, { dark: false });
+    const { container } = await render(DarkToggle, { dark: false });
 
     expect(await axe.run(container)).toHaveNoViolations();
   });
 
   test("audits the dark toggle", async () => {
-    const { container } = render(DarkToggle, { dark: true });
+    const { container } = await render(DarkToggle, { dark: true });
 
     expect(await axe.run(container)).toHaveNoViolations();
   });

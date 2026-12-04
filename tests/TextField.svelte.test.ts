@@ -8,7 +8,7 @@ import { PARTS, VARIANT } from "#svs/core";
 import type { AxeMatchers } from "vitest-axe/matchers";
 
 declare module "vitest" {
-  interface Assertion<T = any> extends AxeMatchers {}
+  interface Assertion<R, T> extends AxeMatchers {}
 }
 
 type TextFieldElement = HTMLInputElement | HTMLTextAreaElement | undefined;
@@ -61,8 +61,8 @@ const within = (container: HTMLElement) => ({
   getByText: (text: string) => byText(container, text),
   getByTestId: (id: string) => byTestId(container, id)[0],
 });
-const render = (component: any, props?: any) => {
-  const result = svRender(component, props);
+const render = async (component: any, props?: any) => {
+  const result = await svRender(component, props);
   const { container } = result;
   return {
     ...result,
@@ -89,8 +89,8 @@ describe("Switching existence of elements", () => {
   const options = new Set(["test1", "test2"]);
   const attachfn = () => {};
 
-  test("no props", () => {
-    const { getByRole } = render(TextField);
+  test("no props", async () => {
+    const { getByRole } = await render(TextField);
     const whole = getByRole("group") as HTMLDivElement;
     const main = getByRole("textbox") as HTMLInputElement;
     expect(whole.children).toHaveLength(1);
@@ -100,15 +100,15 @@ describe("Switching existence of elements", () => {
     expect(main).toHaveAttribute("type", "text");
     expect(main).not.toHaveAttribute("list");
   });
-  test("switch to text area", () => {
+  test("switch to text area", async () => {
     const props = { type: "textarea" as const };
-    const { getByRole } = render(TextField, props);
+    const { getByRole } = await render(TextField, props);
     const main = getByRole("textbox") as HTMLInputElement;
     expect(main.tagName).toBe("TEXTAREA");
   });
-  test("w/ label", () => {
+  test("w/ label", async () => {
     const props = { label };
-    const { getByRole, getByLabelText, getByText } = render(TextField, props);
+    const { getByRole, getByLabelText, getByText } = await render(TextField, props);
     const whole = getByRole("group") as HTMLDivElement;
     const main = getByLabelText(label, { selector: "input" }) as HTMLInputElement;
     const lbl = getByText(label);
@@ -120,10 +120,10 @@ describe("Switching existence of elements", () => {
     expect(whole.lastElementChild?.tagName).toBe("DIV");
     expect(whole.lastElementChild).toBe(main.parentElement);
   });
-  test("w/ label of attach input", () => {
+  test("w/ label of attach input", async () => {
     const attach = vi.fn().mockImplementation(attachfn);
     const props = { label, attach };
-    const { getByRole, getByLabelText, getByText } = render(TextField, props);
+    const { getByRole, getByLabelText, getByText } = await render(TextField, props);
     const whole = getByRole("group") as HTMLDivElement;
     const main = getByLabelText(label, { selector: "input" }) as HTMLInputElement;
     const lbl = getByText(label);
@@ -136,9 +136,9 @@ describe("Switching existence of elements", () => {
     expect(whole.lastElementChild).toBe(main.parentElement);
     expect(attach).toHaveBeenCalled();
   });
-  test("w/ label of area", () => {
+  test("w/ label of area", async () => {
     const props = { label, type: "textarea" as const };
-    const { getByRole, getByLabelText, getByText } = render(TextField, props);
+    const { getByRole, getByLabelText, getByText } = await render(TextField, props);
     const whole = getByRole("group") as HTMLDivElement;
     const main = getByLabelText(label, { selector: "textarea" }) as HTMLTextAreaElement;
     const lbl = getByText(label);
@@ -150,10 +150,10 @@ describe("Switching existence of elements", () => {
     expect(whole.lastElementChild?.tagName).toBe("DIV");
     expect(whole.lastElementChild).toBe(main.parentElement);
   });
-  test("w/ label of attach area", () => {
+  test("w/ label of attach area", async () => {
     const attach = vi.fn().mockImplementation(attachfn);
     const props = { label, type: "textarea" as const, attach };
-    const { getByRole, getByLabelText, getByText } = render(TextField, props);
+    const { getByRole, getByLabelText, getByText } = await render(TextField, props);
     const whole = getByRole("group") as HTMLDivElement;
     const main = getByLabelText(label, { selector: "textarea" }) as HTMLTextAreaElement;
     const lbl = getByText(label);
@@ -166,18 +166,18 @@ describe("Switching existence of elements", () => {
     expect(whole.lastElementChild).toBe(main.parentElement);
     expect(attach).toHaveBeenCalled();
   });
-  test("w/ extra, w/o label", () => {
+  test("w/ extra, w/o label", async () => {
     const props = { extra };
-    const { getByRole } = render(TextField, props);
+    const { getByRole } = await render(TextField, props);
     const whole = getByRole("group") as HTMLDivElement;
     const main = getByRole("textbox") as HTMLInputElement;
     expect(whole.children).toHaveLength(1);
     expect(whole.firstElementChild?.tagName).toBe("DIV");
     expect(whole.firstElementChild).toBe(main.parentElement);
   });
-  test("w/ label, extra", () => {
+  test("w/ label, extra", async () => {
     const props = { label, extra };
-    const { getByRole, getByText } = render(TextField, props);
+    const { getByRole, getByText } = await render(TextField, props);
     const whole = getByRole("group") as HTMLDivElement;
     const main = getByRole("textbox") as HTMLInputElement;
     const lbl = getByText(label);
@@ -189,10 +189,10 @@ describe("Switching existence of elements", () => {
     expect(whole.lastElementChild?.tagName).toBe("DIV");
     expect(whole.lastElementChild).toBe(main.parentElement);
   });
-  test("w/ label, extra, aux", () => {
+  test("w/ label, extra, aux", async () => {
     const aux = vi.fn().mockImplementation(auxfn);
     const props = { label, extra, aux };
-    const { getByRole, getByTestId, getByText } = render(TextField, props);
+    const { getByRole, getByTestId, getByText } = await render(TextField, props);
     const whole = getByRole("group") as HTMLDivElement;
     const main = getByRole("textbox") as HTMLInputElement;
     const lbl = getByText(label);
@@ -204,10 +204,10 @@ describe("Switching existence of elements", () => {
     expect(whole.lastElementChild).toBe(main.parentElement);
     expect(aux).toHaveBeenCalled();
   });
-  test("w/ left", () => {
+  test("w/ left", async () => {
     const left = vi.fn().mockImplementation(leftfn);
     const props = { left };
-    const { getByRole, getByTestId } = render(TextField, props);
+    const { getByRole, getByTestId } = await render(TextField, props);
     const whole = getByRole("group") as HTMLDivElement;
     const main = getByRole("textbox") as HTMLInputElement;
     const leftsp = getByTestId(leftid);
@@ -216,10 +216,10 @@ describe("Switching existence of elements", () => {
     expect(whole.firstElementChild).toBe(leftsp.parentElement?.parentElement);
     expect(left).toHaveBeenCalled();
   });
-  test("w/ right", () => {
+  test("w/ right", async () => {
     const right = vi.fn().mockImplementation(rightfn);
     const props = { right };
-    const { getByRole, getByTestId } = render(TextField, props);
+    const { getByRole, getByTestId } = await render(TextField, props);
     const whole = getByRole("group") as HTMLDivElement;
     const main = getByRole("textbox") as HTMLInputElement;
     const rightsp = getByTestId(rightid);
@@ -228,77 +228,77 @@ describe("Switching existence of elements", () => {
     expect(whole.firstElementChild).toBe(rightsp.parentElement?.parentElement);
     expect(right).toHaveBeenCalled();
   });
-  test("w/ bottom", () => {
+  test("w/ bottom", async () => {
     const props = { bottom };
-    const { getByRole } = render(TextField, props);
+    const { getByRole } = await render(TextField, props);
     const whole = getByRole("group") as HTMLDivElement;
     const main = getByRole("textbox") as HTMLInputElement;
     const btm = whole.lastElementChild as HTMLDivElement;
-    expect(btm).toHaveTextContent(bottom);
+    expect(btm).toMatchTextContent(bottom);
     expect(whole.children).toHaveLength(2);
     expect(whole.firstElementChild).toBe(main.parentElement);
     expect(whole.lastElementChild).toBe(btm);
     expect(main).toHaveAccessibleDescription(bottom);
   });
-  test("w/ reserved bottom", () => {
+  test("w/ reserved bottom", async () => {
     const props = { reserve: true };
-    const { getByRole } = render(TextField, props);
+    const { getByRole } = await render(TextField, props);
     const whole = getByRole("group") as HTMLDivElement;
     const main = getByRole("textbox") as HTMLInputElement;
     const btm = whole.lastElementChild as HTMLDivElement;
     expect(btm).toHaveClass("svs-text-field", PARTS.BOTTOM);
-    expect(btm).toHaveTextContent("");
+    expect(btm).toMatchTextContent("");
     expect(whole.children).toHaveLength(2);
     expect(whole.firstElementChild).toBe(main.parentElement);
     expect(main).not.toHaveAttribute("aria-describedby");
   });
-  test("w/ bottom of attach input", () => {
+  test("w/ bottom of attach input", async () => {
     const props = { bottom, attach: attachfn };
-    const { getByRole } = render(TextField, props);
+    const { getByRole } = await render(TextField, props);
     const whole = getByRole("group") as HTMLDivElement;
     const main = getByRole("textbox") as HTMLInputElement;
     const btm = whole.lastElementChild as HTMLDivElement;
-    expect(btm).toHaveTextContent(bottom);
+    expect(btm).toMatchTextContent(bottom);
     expect(whole.children).toHaveLength(2);
     expect(whole.firstElementChild).toBe(main.parentElement);
     expect(whole.lastElementChild).toBe(btm);
     expect(main).toHaveAccessibleDescription(bottom);
   });
-  test("w/ bottom of area", () => {
+  test("w/ bottom of area", async () => {
     const props = { bottom, type: "textarea" as const };
-    const { getByRole } = render(TextField, props);
+    const { getByRole } = await render(TextField, props);
     const whole = getByRole("group") as HTMLDivElement;
     const main = getByRole("textbox") as HTMLInputElement;
     const btm = whole.lastElementChild as HTMLDivElement;
-    expect(btm).toHaveTextContent(bottom);
+    expect(btm).toMatchTextContent(bottom);
     expect(whole.children).toHaveLength(2);
     expect(whole.firstElementChild).toBe(main.parentElement);
     expect(whole.lastElementChild).toBe(btm);
     expect(main).toHaveAccessibleDescription(bottom);
   });
-  test("w/ bottom of attach area", () => {
+  test("w/ bottom of attach area", async () => {
     const props = { bottom, type: "textarea" as const, attach: attachfn };
-    const { getByRole } = render(TextField, props);
+    const { getByRole } = await render(TextField, props);
     const whole = getByRole("group") as HTMLDivElement;
     const main = getByRole("textbox") as HTMLInputElement;
     const btm = whole.lastElementChild as HTMLDivElement;
-    expect(btm).toHaveTextContent(bottom);
+    expect(btm).toMatchTextContent(bottom);
     expect(whole.children).toHaveLength(2);
     expect(whole.firstElementChild).toBe(main.parentElement);
     expect(whole.lastElementChild).toBe(btm);
     expect(main).toHaveAccessibleDescription(bottom);
   });
-  test("w/ blank string", () => {
+  test("w/ blank string", async () => {
     const props = { label: " ", bottom: " " };
-    const { getByRole } = render(TextField, props);
+    const { getByRole } = await render(TextField, props);
     const whole = getByRole("group") as HTMLDivElement;
     const main = getByRole("textbox") as HTMLInputElement;
     expect(whole.children).toHaveLength(1);
     expect(whole.firstElementChild).toBe(main.parentElement);
   });
-  test("w/ options", () => {
+  test("w/ options", async () => {
     const props = { options };
-    const { getByRole } = render(TextField, props);
+    const { getByRole } = await render(TextField, props);
     const whole = getByRole("group") as HTMLDivElement;
     const main = getByRole("combobox") as HTMLInputElement;
     // const list = getByRole("listbox") as HTMLDataListElement; is implicit role BUT FAILED
@@ -311,9 +311,9 @@ describe("Switching existence of elements", () => {
     expect(main).toHaveAttribute("list", listid);
     expect(list?.children).toHaveLength(2);
   });
-  test("w/ options of attach input", () => {
+  test("w/ options of attach input", async () => {
     const props = { options, attach: attachfn };
-    const { getByRole } = render(TextField, props);
+    const { getByRole } = await render(TextField, props);
     const whole = getByRole("group") as HTMLDivElement;
     const main = getByRole("combobox") as HTMLInputElement;
     // const list = getByRole("listbox") as HTMLDataListElement; is implicit role BUT FAILED
@@ -326,18 +326,18 @@ describe("Switching existence of elements", () => {
     expect(main).toHaveAttribute("list", listid);
     expect(list?.children).toHaveLength(2);
   });
-  test("w/ options of textarea", () => {
+  test("w/ options of textarea", async () => {
     const props = { type: "textarea" as const, options };
-    const { getByRole } = render(TextField, props);
+    const { getByRole } = await render(TextField, props);
     const whole = getByRole("group") as HTMLDivElement;
     const main = getByRole("textbox") as HTMLTextAreaElement;
     expect(whole.children).toHaveLength(1);
     expect(whole.firstElementChild?.tagName).toBe("DIV");
     expect(whole.firstElementChild?.lastElementChild).toBe(main);
   });
-  test("w/ empty options", () => {
+  test("w/ empty options", async () => {
     const props = { options: new Set<string>() };
-    const { getByRole } = render(TextField, props);
+    const { getByRole } = await render(TextField, props);
     const whole = getByRole("group") as HTMLDivElement;
     const main = getByRole("textbox") as HTMLInputElement;
     expect(whole.children).toHaveLength(1);
@@ -355,7 +355,7 @@ describe("Specify attrs & state transition & event handlers", () => {
 
   test("w/ other types", async () => {
     const props = { label: "label", type: "password" as const };
-    const { rerender, getByRole, getByLabelText } = render(TextField, props);
+    const { rerender, getByRole, getByLabelText } = await render(TextField, props);
     let main = getByLabelText("label", { selector: "input" }) as HTMLInputElement;
     expect(main).toHaveAttribute("type", "password");
 
@@ -378,7 +378,7 @@ describe("Specify attrs & state transition & event handlers", () => {
   test("w/ default value", async () => {
     const value = "default_value";
     const props = { value };
-    const { rerender, getByRole } = render(TextField, props);
+    const { rerender, getByRole } = await render(TextField, props);
     let main = getByRole("textbox") as HTMLInputElement;
     expect(main).toHaveValue(value);
 
@@ -386,16 +386,16 @@ describe("Specify attrs & state transition & event handlers", () => {
     main = getByRole("textbox") as HTMLInputElement;
     expect(main).toHaveValue(value);
   });
-  test("w/ specify id", () => {
+  test("w/ specify id", async () => {
     const id = "id_foo";
     const props = { id };
-    const { getByRole } = render(TextField, props);
+    const { getByRole } = await render(TextField, props);
     const main = getByRole("textbox") as HTMLInputElement;
     expect(main).toHaveAttribute("id", id);
   });
-  test("class merged onto control, list controlled", () => {
+  test("class merged onto control, list controlled", async () => {
     const props = { class: "c", list: "l" } as any;
-    const { getByRole, container } = render(TextField, props);
+    const { getByRole, container } = await render(TextField, props);
     const main = getByRole("textbox") as HTMLInputElement;
     const root = container.querySelector('[role="group"]') as HTMLElement;
     expect(main).toHaveClass("c"); // merged onto the control (same as ...rest)
@@ -404,7 +404,7 @@ describe("Specify attrs & state transition & event handlers", () => {
   });
   test("w/ specify major attrs", async () => {
     const props = { name: "n", placeholder: "p", maxlength: 5, required: true, readonly: true };
-    const { rerender, getByPlaceholderText } = render(TextField, props);
+    const { rerender, getByPlaceholderText } = await render(TextField, props);
     let main: HTMLInputElement | HTMLTextAreaElement = getByPlaceholderText("p") as HTMLInputElement;
     expect(main).toHaveAttribute("name", "n");
     expect(main).toHaveAttribute("maxlength", "5");
@@ -426,7 +426,7 @@ describe("Specify attrs & state transition & event handlers", () => {
       validations: [mockValidation],
     });
     const user = userEvent;
-    const { getByRole } = render(TextField, props);
+    const { getByRole } = await render(TextField, props);
     const main = getByRole("textbox") as HTMLInputElement;
     await user.type(main, "a");
     expect(props.variant).toBe(VARIANT.NEUTRAL);
@@ -453,7 +453,7 @@ describe("Specify attrs & state transition & event handlers", () => {
       variant: VARIANT.NEUTRAL,
       required: true,
     });
-    const { getByRole } = render(TextField, props);
+    const { getByRole } = await render(TextField, props);
     const main = getByRole("textbox") as HTMLInputElement;
     await invalid(main); // simulation of main.checkValidity() with empty
     getByRole("alert") as HTMLDivElement;
@@ -463,7 +463,7 @@ describe("Specify attrs & state transition & event handlers", () => {
   });
   test("recovers to active when a value is set after an invalid submit", async () => {
     const props = $state({ value: "", variant: VARIANT.NEUTRAL, required: true, name: "text-name" });
-    const { getByRole } = render(TextField, props);
+    const { getByRole } = await render(TextField, props);
     const main = getByRole("textbox") as HTMLInputElement;
 
     await invalid(main);
@@ -481,7 +481,7 @@ describe("Specify attrs & state transition & event handlers", () => {
       validations,
       required: true,
     });
-    const { getByRole } = render(TextField, props);
+    const { getByRole } = await render(TextField, props);
     const main = getByRole("textbox") as HTMLInputElement;
     await invalid(main); // simulation of main.checkValidity() with empty
     getByRole("alert") as HTMLDivElement;
@@ -502,7 +502,7 @@ describe("Specify attrs & state transition & event handlers", () => {
       required: true,
     });
     const user = userEvent;
-    const { getByRole } = render(TextField, props);
+    const { getByRole } = await render(TextField, props);
     const main = getByRole("textbox") as HTMLInputElement;
     await invalid(main); // simulation of main.checkValidity() with empty
     expect(oninvalid).toHaveBeenCalledTimes(1);
@@ -525,7 +525,7 @@ describe("Specify attrs & state transition & event handlers", () => {
       validations,
     });
     const user = userEvent;
-    const { getByRole, getByTestId, getByText } = render(TextField, props);
+    const { getByRole, getByTestId, getByText } = await render(TextField, props);
     const whole = getByRole("group") as HTMLDivElement;
     const lbl = getByText(label);
     const ext = within(lbl).getByText(extra);
@@ -536,7 +536,7 @@ describe("Specify attrs & state transition & event handlers", () => {
     const rightdv = getByTestId(rightid).parentElement;
     const middle = main.parentElement;
     const btm = whole.lastElementChild as HTMLDivElement;
-    expect(btm).toHaveTextContent(bottom);
+    expect(btm).toMatchTextContent(bottom);
     expect(props.variant).toBe(VARIANT.NEUTRAL);
     expect(whole).toHaveClass(seed, PARTS.WHOLE);
     expect(top).toHaveClass(seed, PARTS.TOP);
@@ -589,7 +589,7 @@ describe("Specify attrs & state transition & event handlers", () => {
       styling: clsid,
     });
     const user = userEvent;
-    const { getByRole, getByTestId, getByText } = render(TextField, props);
+    const { getByRole, getByTestId, getByText } = await render(TextField, props);
     const whole = getByRole("group") as HTMLDivElement;
     const lbl = getByText(label);
     const ext = within(lbl).getByText(extra);
@@ -600,7 +600,7 @@ describe("Specify attrs & state transition & event handlers", () => {
     const rightdv = getByTestId(rightid).parentElement;
     const middle = main.parentElement;
     const btm = whole.lastElementChild as HTMLDivElement;
-    expect(btm).toHaveTextContent(bottom);
+    expect(btm).toMatchTextContent(bottom);
     expect(props.variant).toBe(VARIANT.NEUTRAL);
     expect(whole).toHaveClass(clsid, PARTS.WHOLE);
     expect(top).toHaveClass(clsid, PARTS.TOP);
@@ -670,7 +670,7 @@ describe("Specify attrs & state transition & event handlers", () => {
       styling,
     });
     const user = userEvent;
-    const { getByRole, getByTestId, getByText } = render(TextField, props);
+    const { getByRole, getByTestId, getByText } = await render(TextField, props);
     const whole = getByRole("group") as HTMLDivElement;
     const lbl = getByText(label);
     const ext = within(lbl).getByText(extra);
@@ -681,7 +681,7 @@ describe("Specify attrs & state transition & event handlers", () => {
     const rightdv = getByTestId(rightid).parentElement;
     const middle = main.parentElement;
     const btm = whole.lastElementChild as HTMLDivElement;
-    expect(btm).toHaveTextContent(bottom);
+    expect(btm).toMatchTextContent(bottom);
     expect(props.variant).toBe(VARIANT.NEUTRAL);
     expect(whole).toHaveClass(dynObj.base, dynObj.neutral);
     expect(top).toHaveClass(dynObj.base, dynObj.neutral);
@@ -731,56 +731,56 @@ describe("a11y, structure & textarea attrs", () => {
   test("bottom role transitions: none, alert, none", async () => {
     const props = $state({ bottom, variant: VARIANT.NEUTRAL, validations });
     const user = userEvent;
-    const { getByRole } = render(TextField, props);
+    const { getByRole } = await render(TextField, props);
     const whole = getByRole("group") as HTMLDivElement;
     const main = getByRole("textbox") as HTMLInputElement;
     const btm = whole.lastElementChild as HTMLDivElement;
-    expect(btm).toHaveTextContent(bottom);
+    expect(btm).toMatchTextContent(bottom);
     expect(btm).not.toHaveAttribute("role");
 
     await user.type(main, "a");
     await user.tab();
     expect(getByRole("alert")).toBe(btm);
-    expect(btm).toHaveTextContent(errmsg);
+    expect(btm).toMatchTextContent(errmsg);
 
     await user.type(main, "a");
     expect(btm).not.toHaveAttribute("role");
-    expect(btm).toHaveTextContent(bottom);
+    expect(btm).toMatchTextContent(bottom);
   });
 
   test("reserved bottom stays mounted across error transition", async () => {
     const props = $state({ reserve: true, variant: VARIANT.NEUTRAL, validations });
     const user = userEvent;
-    const { getByRole } = render(TextField, props);
+    const { getByRole } = await render(TextField, props);
     const whole = getByRole("group") as HTMLDivElement;
     const main = getByRole("textbox") as HTMLInputElement;
     const btm = whole.lastElementChild as HTMLDivElement;
     expect(btm).toHaveClass(seed, PARTS.BOTTOM);
-    expect(btm).toHaveTextContent("");
+    expect(btm).toMatchTextContent("");
     expect(main).not.toHaveAttribute("aria-describedby");
 
     await user.type(main, "a");
     await user.tab();
     expect(getByRole("alert")).toBe(btm);
-    expect(btm).toHaveTextContent(errmsg);
+    expect(btm).toMatchTextContent(errmsg);
 
     await user.type(main, "a");
     expect(whole.lastElementChild).toBe(btm);
     expect(btm).not.toHaveAttribute("role");
-    expect(btm).toHaveTextContent("");
+    expect(btm).toMatchTextContent("");
   });
 
-  test("help text is not a live region in neutral", () => {
+  test("help text is not a live region in neutral", async () => {
     const props = { bottom };
-    const { getByRole } = render(TextField, props);
+    const { getByRole } = await render(TextField, props);
     const main = getByRole("textbox") as HTMLInputElement;
     expect(() => getByRole("status")).toThrow();
     expect(main).toHaveAccessibleDescription(bottom);
   });
 
-  test("label-only field is wrapped in top", () => {
+  test("label-only field is wrapped in top", async () => {
     const props = { label };
-    const { getByRole, getByText } = render(TextField, props);
+    const { getByRole, getByText } = await render(TextField, props);
     const whole = getByRole("group") as HTMLDivElement;
     const lbl = getByText(label);
     const top = lbl.parentElement as HTMLDivElement;
@@ -789,9 +789,9 @@ describe("a11y, structure & textarea attrs", () => {
     expect(whole.firstElementChild).toBe(top);
   });
 
-  test("aux-only field renders top without a label", () => {
+  test("aux-only field renders top without a label", async () => {
     const props = { aux: auxfn };
-    const { getByRole, getByTestId } = render(TextField, props);
+    const { getByRole, getByTestId } = await render(TextField, props);
     const whole = getByRole("group") as HTMLDivElement;
     const auxsp = getByTestId(auxid);
     const top = auxsp.parentElement?.parentElement as HTMLDivElement;
@@ -800,9 +800,9 @@ describe("a11y, structure & textarea attrs", () => {
     expect(top.querySelector("label")).toBeNull();
   });
 
-  test("no label and no aux renders no top", () => {
+  test("no label and no aux renders no top", async () => {
     const props = { bottom };
-    const { container, getByRole } = render(TextField, props);
+    const { container, getByRole } = await render(TextField, props);
     const whole = getByRole("group") as HTMLDivElement;
     const main = getByRole("textbox") as HTMLInputElement;
     expect(container.querySelector(`.${PARTS.TOP}`)).toBeNull();
@@ -810,7 +810,7 @@ describe("a11y, structure & textarea attrs", () => {
   });
 
   test("dynamic bottom updates reactively", async () => {
-    const { rerender, getByRole, getByText } = render(TextField, { bottom: "help-1" });
+    const { rerender, getByRole, getByText } = await render(TextField, { bottom: "help-1" });
     const main = getByRole("textbox") as HTMLInputElement;
     getByText("help-1");
     expect(main).toHaveAccessibleDescription("help-1");
@@ -823,29 +823,29 @@ describe("a11y, structure & textarea attrs", () => {
   test("error message restores bottom text when valid again", async () => {
     const props = $state({ bottom, variant: VARIANT.NEUTRAL, validations });
     const user = userEvent;
-    const { getByRole } = render(TextField, props);
+    const { getByRole } = await render(TextField, props);
     const whole = getByRole("group") as HTMLDivElement;
     const main = getByRole("textbox") as HTMLInputElement;
     const btm = whole.lastElementChild as HTMLDivElement;
 
     await user.type(main, "a");
     await user.tab();
-    expect(btm).toHaveTextContent(errmsg);
+    expect(btm).toMatchTextContent(errmsg);
 
     await user.type(main, "a");
-    expect(btm).toHaveTextContent(bottom);
+    expect(btm).toMatchTextContent(bottom);
   });
 
-  test('type="textarea" renders a textarea', () => {
+  test('type="textarea" renders a textarea', async () => {
     const props = { type: "textarea" as const };
-    const { getByRole } = render(TextField, props);
+    const { getByRole } = await render(TextField, props);
     const main = getByRole("textbox") as HTMLTextAreaElement;
     expect(main.tagName).toBe("TEXTAREA");
   });
 
-  test("cols, rows and wrap apply to textarea only", () => {
+  test("cols, rows and wrap apply to textarea only", async () => {
     const textareaProps = { type: "textarea" as const, cols: 30, rows: 5, wrap: "hard" as const };
-    const textareaRender = render(TextField, textareaProps);
+    const textareaRender = await render(TextField, textareaProps);
     const textarea = textareaRender.getByRole("textbox") as HTMLTextAreaElement;
     expect(textarea).toHaveAttribute("cols", "30");
     expect(textarea).toHaveAttribute("rows", "5");
@@ -853,24 +853,24 @@ describe("a11y, structure & textarea attrs", () => {
     textareaRender.unmount();
 
     const inputProps = { cols: 30, rows: 5, wrap: "hard" as const };
-    const inputRender = render(TextField, inputProps);
+    const inputRender = await render(TextField, inputProps);
     const input = inputRender.getByRole("textbox") as HTMLInputElement;
     expect(input).not.toHaveAttribute("cols");
     expect(input).not.toHaveAttribute("rows");
     expect(input).not.toHaveAttribute("wrap");
   });
 
-  test("bottom renders after middle", () => {
-    const lastRender = render(TextField, { bottom });
+  test("bottom renders after middle", async () => {
+    const lastRender = await render(TextField, { bottom });
     const lastWhole = lastRender.getByRole("group") as HTMLDivElement;
     const lastMain = lastRender.getByRole("textbox") as HTMLInputElement;
     expect(lastWhole.firstElementChild).toBe(lastMain.parentElement);
-    expect(lastWhole.lastElementChild).toHaveTextContent(bottom);
+    expect(lastWhole.lastElementChild).toMatchTextContent(bottom);
   });
 
-  test("bindable element exposes the control", () => {
+  test("bindable element exposes the control", async () => {
     const props = $state({ element: undefined as TextFieldElement });
-    const { getByRole } = render(TextField, props);
+    const { getByRole } = await render(TextField, props);
     const main = getByRole("textbox") as HTMLInputElement;
     expect(props.element).toBe(main);
   });
@@ -888,9 +888,9 @@ describe("a11y, structure & textarea attrs", () => {
     });
     const props = $state({ left: statefn, value: "", variant: VARIANT.NEUTRAL });
     const user = userEvent;
-    const { getByRole, getByTestId } = render(TextField, props);
+    const { getByRole, getByTestId } = await render(TextField, props);
     const main = getByRole("textbox") as HTMLInputElement;
-    expect(getByTestId(stateid)).toHaveTextContent("0,neutral,undefined");
+    expect(getByTestId(stateid)).toMatchTextContent("0,neutral,undefined");
 
     await user.type(main, "abc");
     expect(valueArg?.()).toBe("abc");
@@ -907,12 +907,12 @@ describe("a11y, structure & textarea attrs", () => {
       variant: VARIANT.NEUTRAL,
       validations: [validation],
     });
-    const { getByRole } = render(TextField, props);
+    const { getByRole } = await render(TextField, props);
     const main = getByRole("textbox") as HTMLInputElement;
 
     await invalid(main);
     expect(props.variant).toBe(VARIANT.INACTIVE);
-    expect(getByRole("alert")).toHaveTextContent(errmsg);
+    expect(getByRole("alert")).toMatchTextContent(errmsg);
     const actualValidity = validation.mock.calls.at(-1)?.[0].validity as ValidityState;
     expect(actualValidity.valueMissing).toBe(true);
   });
@@ -922,21 +922,21 @@ describe("a11y, structure & textarea attrs", () => {
     const second = vi.fn(({ value }: { value: string }) => (value.includes("x") ? "second" : ""));
     const props = $state({ variant: VARIANT.NEUTRAL, validations: [first, second] });
     const user = userEvent;
-    const { getByRole } = render(TextField, props);
+    const { getByRole } = await render(TextField, props);
     const main = getByRole("textbox") as HTMLInputElement;
     first.mockClear();
     second.mockClear();
 
     await user.type(main, "a");
     await user.tab();
-    expect(getByRole("alert")).toHaveTextContent("first");
+    expect(getByRole("alert")).toMatchTextContent("first");
     expect(second).not.toHaveBeenCalled();
   });
 
   test("null validation result is valid", async () => {
     const props = $state({ variant: VARIANT.NEUTRAL, validations: [() => null] });
     const user = userEvent;
-    const { getByRole, queryByRole } = render(TextField, props);
+    const { getByRole, queryByRole } = await render(TextField, props);
     const main = getByRole("textbox") as HTMLInputElement;
 
     await user.type(main, "a");
@@ -949,7 +949,7 @@ describe("a11y, structure & textarea attrs", () => {
   test("custom neutral variant is preserved and restored", async () => {
     const props = $state({ variant: "warning", validations });
     const user = userEvent;
-    const { getByRole } = render(TextField, props);
+    const { getByRole } = await render(TextField, props);
     const main = getByRole("textbox") as HTMLInputElement;
     await user.type(main, "a");
     await user.tab();
@@ -965,7 +965,7 @@ describe("a11y, structure & textarea attrs", () => {
 
 describe("accessibility (axe)", () => {
   test("default render has no violations", async () => {
-    const { container } = render(TextField, { label });
+    const { container } = await render(TextField, { label });
 
     expect(await axe.run(container)).toHaveNoViolations();
   });
@@ -978,12 +978,12 @@ describe("accessibility (axe)", () => {
       variant: VARIANT.NEUTRAL,
       validations: [({ value }: { value: string }) => (value.length < 2 ? msg : "")],
     });
-    const { container, getByRole } = render(TextField, props);
+    const { container, getByRole } = await render(TextField, props);
     const main = getByRole("textbox") as HTMLInputElement;
 
     await invalid(main);
     await expect.element(main).toHaveAttribute("aria-invalid", "true");
-    await expect.element(getByRole("alert")).toHaveTextContent(msg);
+    await expect.element(getByRole("alert")).toMatchTextContent(msg);
     expect(await axe.run(container)).toHaveNoViolations();
   });
 });

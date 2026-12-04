@@ -8,6 +8,5 @@ src/
 .gitignore
 .npmignore
 mod.ts
-svelte.config.js
 tsconfig.json
 vite.config.ts

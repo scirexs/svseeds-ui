@@ -10,7 +10,7 @@ import ToggleGroupFieldEmbedded from "./fixtures/ToggleGroupFieldEmbedded.svelte
 import type { AxeMatchers } from "vitest-axe/matchers";
 
 declare module "vitest" {
-  interface Assertion<T = any> extends AxeMatchers {}
+  interface Assertion<R, T> extends AxeMatchers {}
 }
 
 const label = "label_text";
@@ -49,8 +49,8 @@ const within = (container: HTMLElement) => ({
   getByText: (text: string) => byText(container, text),
   getByTestId: (id: string) => byTestId(container, id)[0],
 });
-const render = (component: any, props?: any) => {
-  const result = svRender(component, props);
+const render = async (component: any, props?: any) => {
+  const result = await svRender(component, props);
   const { container } = result;
   return {
     ...result,
@@ -82,22 +82,22 @@ describe("Switching existence of elements", () => {
     ["opt3", "Option 3"],
   ]);
 
-  test("no options", () => {
+  test("no options", async () => {
     const emptyOptions = new SvelteMap<string, string>();
-    const { container } = render(ToggleGroupField, { options: emptyOptions });
+    const { container } = await render(ToggleGroupField, { options: emptyOptions });
     expect(container.querySelector('[role="group"]')).toBeNull();
   });
 
-  test("basic render with options", () => {
-    const { getAllByRole } = render(ToggleGroupField, { options });
+  test("basic render with options", async () => {
+    const { getAllByRole } = await render(ToggleGroupField, { options });
     const whole = getAllByRole("group")[0] as HTMLDivElement;
     expect(whole.children).toHaveLength(1); // middle only
     expect(whole.firstElementChild?.tagName).toBe("DIV");
   });
 
-  test("w/ label", () => {
+  test("w/ label", async () => {
     const props = { options, label };
-    const { getAllByRole, getByText } = render(ToggleGroupField, props);
+    const { getAllByRole, getByText } = await render(ToggleGroupField, props);
     const whole = getAllByRole("group")[0] as HTMLDivElement;
     const lbl = getByText(label);
     const top = lbl.parentElement as HTMLDivElement;
@@ -108,16 +108,16 @@ describe("Switching existence of elements", () => {
     expect(whole.lastElementChild?.tagName).toBe("DIV"); // middle
   });
 
-  test("w/ extra, w/o label", () => {
+  test("w/ extra, w/o label", async () => {
     const props = { options, extra };
-    const { getAllByRole } = render(ToggleGroupField, props);
+    const { getAllByRole } = await render(ToggleGroupField, props);
     const whole = getAllByRole("group")[0] as HTMLDivElement;
     expect(whole.children).toHaveLength(1); // middle only
   });
 
-  test("w/ label, extra", () => {
+  test("w/ label, extra", async () => {
     const props = { options, label, extra };
-    const { getAllByRole, getByText } = render(ToggleGroupField, props);
+    const { getAllByRole, getByText } = await render(ToggleGroupField, props);
     const whole = getAllByRole("group")[0] as HTMLDivElement;
     const lbl = getByText(label);
     const ext = within(lbl).getByText(extra);
@@ -129,10 +129,10 @@ describe("Switching existence of elements", () => {
     expect(whole.lastElementChild?.tagName).toBe("DIV"); // middle
   });
 
-  test("w/ label, extra, aux", () => {
+  test("w/ label, extra, aux", async () => {
     const aux = vi.fn().mockImplementation(auxfn);
     const props = { options, label, extra, aux };
-    const { getAllByRole, getByTestId, getByText } = render(ToggleGroupField, props);
+    const { getAllByRole, getByTestId, getByText } = await render(ToggleGroupField, props);
     const whole = getAllByRole("group")[0] as HTMLDivElement;
     const lbl = getByText(label);
     const auxsp = getByTestId(auxid);
@@ -144,10 +144,10 @@ describe("Switching existence of elements", () => {
     expect(aux.mock.calls[0]?.slice(1)).toEqual([expect.any(Function), expect.any(Function), expect.any(Function)]);
   });
 
-  test("w/ left", () => {
+  test("w/ left", async () => {
     const left = vi.fn().mockImplementation(leftfn);
     const props = { options, left };
-    const { getAllByRole, getByTestId } = render(ToggleGroupField, props);
+    const { getAllByRole, getByTestId } = await render(ToggleGroupField, props);
     const whole = getAllByRole("group")[0] as HTMLDivElement;
     const leftsp = getByTestId(leftid);
     expect(whole.children).toHaveLength(1); // middle only
@@ -156,10 +156,10 @@ describe("Switching existence of elements", () => {
     expect(left.mock.calls[0]?.slice(1)).toEqual([expect.any(Function), expect.any(Function), expect.any(Function)]);
   });
 
-  test("w/ right", () => {
+  test("w/ right", async () => {
     const right = vi.fn().mockImplementation(rightfn);
     const props = { options, right };
-    const { getAllByRole, getByTestId } = render(ToggleGroupField, props);
+    const { getAllByRole, getByTestId } = await render(ToggleGroupField, props);
     const whole = getAllByRole("group")[0] as HTMLDivElement;
     const rightsp = getByTestId(rightid);
     expect(whole.children).toHaveLength(1); // middle only
@@ -168,51 +168,51 @@ describe("Switching existence of elements", () => {
     expect(right.mock.calls[0]?.slice(1)).toEqual([expect.any(Function), expect.any(Function), expect.any(Function)]);
   });
 
-  test("w/ bottom", () => {
+  test("w/ bottom", async () => {
     const props = { options, bottom };
-    const { getAllByRole } = render(ToggleGroupField, props);
+    const { getAllByRole } = await render(ToggleGroupField, props);
     const whole = getAllByRole("group")[0] as HTMLDivElement;
     const btm = whole.lastElementChild as HTMLDivElement;
-    expect(btm).toHaveTextContent(bottom);
+    expect(btm).toMatchTextContent(bottom);
     expect(btm).not.toHaveAttribute("role");
     expect(whole.children).toHaveLength(2);
     expect(whole.firstElementChild?.tagName).toBe("DIV"); // middle
     expect(whole.lastElementChild).toBe(btm);
   });
-  test("w/ reserved bottom", () => {
+  test("w/ reserved bottom", async () => {
     const props = { options, reserve: true };
-    const { getAllByRole } = render(ToggleGroupField, props);
+    const { getAllByRole } = await render(ToggleGroupField, props);
     const whole = getAllByRole("group")[0] as HTMLDivElement;
     const btm = whole.lastElementChild as HTMLDivElement;
     const inner = whole.querySelector('[role="group"], [role="radiogroup"]') as HTMLElement;
     expect(btm).toHaveClass(seed, PARTS.BOTTOM);
-    expect(btm).toHaveTextContent("");
+    expect(btm).toMatchTextContent("");
     expect(whole.children).toHaveLength(2);
     expect(whole.lastElementChild).toBe(btm);
     expect(inner).not.toHaveAttribute("aria-describedby");
   });
 
-  test("w/ blank string", () => {
+  test("w/ blank string", async () => {
     const props = { options, label: " ", bottom: " " };
-    const { getAllByRole } = render(ToggleGroupField, props);
+    const { getAllByRole } = await render(ToggleGroupField, props);
     const whole = getAllByRole("group")[0] as HTMLDivElement;
     expect(whole.children).toHaveLength(1); // middle only
   });
 
-  test("single selection mode", () => {
+  test("single selection mode", async () => {
     const props = { options, multiple: false };
-    const { getAllByRole } = render(ToggleGroupField, props);
+    const { getAllByRole } = await render(ToggleGroupField, props);
     const whole = getAllByRole("group")[0] as HTMLDivElement;
     expect(whole.children).toHaveLength(1); // middle only
   });
 
-  test("with Map options", () => {
+  test("with Map options", async () => {
     const mapOptions = new Map([
       ["key1", "Value 1"],
       ["key2", "Value 2"],
     ]);
     const props = { options: mapOptions };
-    const { getAllByRole } = render(ToggleGroupField, props);
+    const { getAllByRole } = await render(ToggleGroupField, props);
     const whole = getAllByRole("group")[0] as HTMLDivElement;
     expect(whole.children).toHaveLength(1); // middle only
   });
@@ -234,28 +234,28 @@ describe("Specify state transition & event handlers", () => {
 
   test("reserved bottom stays mounted across error transition", async () => {
     const props = $state({ options, reserve: true, variant: VARIANT.NEUTRAL, validations, values: [] as string[] });
-    const { getAllByRole, getByRole } = render(ToggleGroupField, props);
+    const { getAllByRole, getByRole } = await render(ToggleGroupField, props);
     const whole = getAllByRole("group")[0] as HTMLDivElement;
     const btm = whole.lastElementChild as HTMLDivElement;
     expect(btm).toHaveClass(seed, PARTS.BOTTOM);
-    expect(btm).toHaveTextContent("");
+    expect(btm).toMatchTextContent("");
     expect(innerToggleGroupOf(whole)).not.toHaveAttribute("aria-describedby");
 
     await invalid(proxyInput(whole));
     expect(getByRole("alert")).toBe(btm);
-    expect(btm).toHaveTextContent(errmsg);
+    expect(btm).toMatchTextContent(errmsg);
 
     props.values = ["opt1"];
     await tick();
     expect(whole.lastElementChild).toBe(btm);
     expect(btm).not.toHaveAttribute("role");
-    expect(btm).toHaveTextContent("");
+    expect(btm).toMatchTextContent("");
   });
 
-  test("w/ default values", () => {
+  test("w/ default values", async () => {
     const values = ["opt1", "opt2"];
     const props = { options, values };
-    const { getAllByRole } = render(ToggleGroupField, props);
+    const { getAllByRole } = await render(ToggleGroupField, props);
     const whole = getAllByRole("group")[0] as HTMLDivElement;
     // ToggleGroupの実装によってselectedな要素を確認する必要があります
     expect(whole).toBeInTheDocument();
@@ -269,7 +269,7 @@ describe("Specify state transition & event handlers", () => {
       validations: [mockValidation],
       values: [] as string[],
     });
-    const { getAllByRole, getByRole } = render(ToggleGroupField, props);
+    const { getAllByRole, getByRole } = await render(ToggleGroupField, props);
     const whole = getAllByRole("group")[0] as HTMLDivElement;
     const hiddenInput = whole.querySelector('input[style*="display: none"]') as HTMLInputElement;
 
@@ -287,7 +287,7 @@ describe("Specify state transition & event handlers", () => {
     // Check error state
     const alert = getByRole("alert") as HTMLDivElement;
     expect(alert).toBeInTheDocument();
-    expect(alert).toHaveTextContent(errmsg);
+    expect(alert).toMatchTextContent(errmsg);
 
     // Add selection to make it valid
     props.values = ["opt1"];
@@ -307,7 +307,7 @@ describe("Specify state transition & event handlers", () => {
       values: [] as string[],
       validations: [({ value }: { value: string[] }) => (value.length ? "" : "This field is required")],
     });
-    const { getAllByRole, getByRole } = render(ToggleGroupField, props);
+    const { getAllByRole, getByRole } = await render(ToggleGroupField, props);
     const whole = getAllByRole("group")[0] as HTMLDivElement;
     const hiddenInput = whole.querySelector('input[style*="display: none"]') as HTMLInputElement;
 
@@ -326,7 +326,7 @@ describe("Specify state transition & event handlers", () => {
       validations: [validation1, validation2],
       values: ["opt1", "opt2", "opt3"] as string[],
     });
-    const { getAllByRole, getByRole } = render(ToggleGroupField, props);
+    const { getAllByRole, getByRole } = await render(ToggleGroupField, props);
     const whole = getAllByRole("group")[0] as HTMLDivElement;
     const hiddenInput = whole.querySelector('input[style*="display: none"]') as HTMLInputElement;
 
@@ -335,7 +335,7 @@ describe("Specify state transition & event handlers", () => {
     expect(validation2).toHaveBeenCalled();
     expect(props.variant).toBe(VARIANT.INACTIVE);
     const alert = getByRole("alert") as HTMLDivElement;
-    expect(alert).toHaveTextContent("Too many selections");
+    expect(alert).toMatchTextContent("Too many selections");
   });
 
   test("constraints block adding a second multiple value but allow removing", async () => {
@@ -346,7 +346,7 @@ describe("Specify state transition & event handlers", () => {
       values: [] as string[],
       variant: VARIANT.NEUTRAL,
     });
-    const { getAllByRole, getByRole } = render(ToggleGroupField, props);
+    const { getAllByRole, getByRole } = await render(ToggleGroupField, props);
     const buttons = getAllByRole("checkbox") as HTMLButtonElement[];
 
     await user.click(buttons[0]);
@@ -357,7 +357,7 @@ describe("Specify state transition & event handlers", () => {
     expect(props.values).toEqual(["opt1"]);
     expect(buttons[1]).toHaveAttribute("aria-checked", "false");
     expect(props.variant).toBe(VARIANT.INACTIVE);
-    expect(getByRole("alert")).toHaveTextContent("max");
+    expect(getByRole("alert")).toMatchTextContent("max");
 
     await user.click(buttons[0]);
     await tick();
@@ -373,13 +373,13 @@ describe("Specify state transition & event handlers", () => {
       values: [] as string[],
       variant: VARIANT.NEUTRAL,
     });
-    const { getAllByRole, getByRole } = render(ToggleGroupField, props);
+    const { getAllByRole, getByRole } = await render(ToggleGroupField, props);
     const buttons = getAllByRole("radio") as HTMLButtonElement[];
 
     await user.click(buttons[1]);
     expect(props.values).toEqual([]);
     expect(buttons[1]).toHaveAttribute("aria-checked", "false");
-    expect(getByRole("alert")).toHaveTextContent("no opt2");
+    expect(getByRole("alert")).toMatchTextContent("no opt2");
 
     await user.click(buttons[0]);
     await tick();
@@ -398,7 +398,7 @@ describe("Specify state transition & event handlers", () => {
       values: [] as string[],
       variant: VARIANT.NEUTRAL,
     });
-    const { getAllByRole, queryByRole } = render(ToggleGroupField, props);
+    const { getAllByRole, queryByRole } = await render(ToggleGroupField, props);
     const buttons = getAllByRole("checkbox") as HTMLButtonElement[];
 
     await user.click(buttons[0]);
@@ -422,7 +422,7 @@ describe("Specify state transition & event handlers", () => {
       validations,
       values: [] as string[],
     });
-    const { getAllByRole, getByTestId, getByText } = render(ToggleGroupField, props);
+    const { getAllByRole, getByTestId, getByText } = await render(ToggleGroupField, props);
     const whole = getAllByRole("group")[0] as HTMLDivElement;
     const lbl = getByText(label);
     const ext = within(lbl).getByText(extra);
@@ -491,7 +491,7 @@ describe("Specify state transition & event handlers", () => {
       values: [] as string[],
       styling: clsid,
     });
-    const { getAllByRole, getByTestId, getByText } = render(ToggleGroupField, props);
+    const { getAllByRole, getByTestId, getByText } = await render(ToggleGroupField, props);
     const whole = getAllByRole("group")[0] as HTMLDivElement;
     const lbl = getByText(label);
     const ext = within(lbl).getByText(extra);
@@ -576,7 +576,7 @@ describe("Specify state transition & event handlers", () => {
       values: [] as string[],
       styling,
     });
-    const { getAllByRole, getByTestId, getByText } = render(ToggleGroupField, props);
+    const { getAllByRole, getByTestId, getByText } = await render(ToggleGroupField, props);
     const whole = getAllByRole("group")[0] as HTMLDivElement;
     const lbl = getByText(label);
     const ext = within(lbl).getByText(extra);
@@ -630,13 +630,13 @@ describe("Specify state transition & event handlers", () => {
     expect(btm).toHaveClass(dynObj.base, dynObj.active);
   });
 
-  test("toggleGroup configuration", () => {
+  test("toggleGroup configuration", async () => {
     const svsToggleGroupStyle = "custom-toggle-group";
     const toggleGroup = {
       styling: svsToggleGroupStyle,
     };
     const props = { options, toggleGroup };
-    const { getAllByRole } = render(ToggleGroupField, props);
+    const { getAllByRole } = await render(ToggleGroupField, props);
     const whole = getAllByRole("group")[0] as HTMLDivElement;
     const innerGroup = innerToggleGroupOf(whole);
 
@@ -645,8 +645,8 @@ describe("Specify state transition & event handlers", () => {
     expect(innerGroup).not.toHaveClass("svs-toggle-group");
   });
 
-  test("default inner ToggleGroup styling keeps field and ToggleGroup presets", () => {
-    const { getAllByRole } = render(ToggleGroupField, { options });
+  test("default inner ToggleGroup styling keeps field and ToggleGroup presets", async () => {
+    const { getAllByRole } = await render(ToggleGroupField, { options });
     const whole = getAllByRole("group")[0] as HTMLDivElement;
     const innerGroup = innerToggleGroupOf(whole);
 
@@ -661,7 +661,7 @@ describe("Specify state transition & event handlers", () => {
       values: [] as string[],
       variant: VARIANT.NEUTRAL,
     });
-    const { getAllByRole } = render(ToggleGroupField, props);
+    const { getAllByRole } = await render(ToggleGroupField, props);
     const buttons = getAllByRole("checkbox") as HTMLButtonElement[];
 
     await user.click(buttons[0]);
@@ -677,9 +677,9 @@ describe("Specify state transition & event handlers", () => {
     expect(props.variant).toBe(VARIANT.NEUTRAL);
   });
 
-  test("name creates hidden inputs without assigning name to toggle buttons", () => {
+  test("name creates hidden inputs without assigning name to toggle buttons", async () => {
     const props = { options, name: "grp", values: ["opt1", "opt2"] };
-    const { container, getAllByRole } = render(ToggleGroupField, props);
+    const { container, getAllByRole } = await render(ToggleGroupField, props);
     const hidden = [...container.querySelectorAll('input[type="hidden"]')] as HTMLInputElement[];
 
     expect(hidden).toHaveLength(2);
@@ -688,23 +688,23 @@ describe("Specify state transition & event handlers", () => {
     getAllByRole("checkbox").forEach((button) => expect(button).not.toHaveAttribute("name"));
   });
 
-  test("name creates no hidden inputs when values are empty", () => {
-    const { container } = render(ToggleGroupField, { options, name: "grp", values: [] });
+  test("name creates no hidden inputs when values are empty", async () => {
+    const { container } = await render(ToggleGroupField, { options, name: "grp", values: [] });
     expect(container.querySelectorAll('input[type="hidden"]')).toHaveLength(0);
   });
 
-  test("toggleGroup children override toggle content", () => {
+  test("toggleGroup children override toggle content", async () => {
     const childid = "custom-child";
     const children = createRawSnippet((value: () => string, text: () => string, variant: () => string) => {
       return { render: () => `<span data-testid="${childid}-${value()}">${text()}:${variant()}</span>` };
     });
     const toggleGroup = { children };
-    const { getAllByRole, getByTestId } = render(ToggleGroupField, { options, toggleGroup, values: ["opt2"] });
+    const { getAllByRole, getByTestId } = await render(ToggleGroupField, { options, toggleGroup, values: ["opt2"] });
     const buttons = getAllByRole("checkbox") as HTMLButtonElement[];
 
     expect(buttons[0]).toContainElement(getByTestId(`${childid}-opt1`));
     expect(buttons[1]).toContainElement(getByTestId(`${childid}-opt2`));
-    expect(getByTestId(`${childid}-opt2`)).toHaveTextContent(`Option 2:${VARIANT.ACTIVE}`);
+    expect(getByTestId(`${childid}-opt2`)).toMatchTextContent(`Option 2:${VARIANT.ACTIVE}`);
   });
 
   test("toggleGroup cannot lose field-controlled error props", async () => {
@@ -715,7 +715,7 @@ describe("Specify state transition & event handlers", () => {
       values: [] as string[],
       variant: VARIANT.NEUTRAL,
     });
-    const { getAllByRole, getByRole } = render(ToggleGroupField, props);
+    const { getAllByRole, getByRole } = await render(ToggleGroupField, props);
     const whole = getAllByRole("group")[0] as HTMLDivElement;
     const innerGroup = innerToggleGroupOf(whole);
 
@@ -734,14 +734,14 @@ describe("Specify state transition & event handlers", () => {
       values: [] as string[],
       variant: VARIANT.NEUTRAL,
     });
-    const { getAllByRole, getByRole, getByText } = render(ToggleGroupField, props);
+    const { getAllByRole, getByRole, getByText } = await render(ToggleGroupField, props);
     const whole = getAllByRole("group")[0] as HTMLDivElement;
     const innerGroup = innerToggleGroupOf(whole);
 
     await invalid(proxyInput(whole));
     const alert = getByRole("alert");
     expect(props.variant).toBe(VARIANT.INACTIVE);
-    expect(alert).toHaveTextContent("required");
+    expect(alert).toMatchTextContent("required");
     expect(innerGroup).toHaveAttribute("aria-invalid", "true");
     expect(innerGroup).toHaveAttribute("aria-errormessage", alert.id);
     getAllByRole("checkbox").forEach((button) => {
@@ -761,7 +761,7 @@ describe("Specify state transition & event handlers", () => {
       values: [] as string[],
       variant: VARIANT.NEUTRAL,
     });
-    const { getAllByRole, getByRole } = render(ToggleGroupField, props);
+    const { getAllByRole, getByRole } = await render(ToggleGroupField, props);
     const whole = getAllByRole("group")[0] as HTMLDivElement;
     const radios = getAllByRole("radio") as HTMLButtonElement[];
 
@@ -791,7 +791,7 @@ describe("Specify state transition & event handlers", () => {
       ["opt2", { text: "Option 2", disabled: true }],
     ]);
     const props = $state({ options: toggleOptions, values: [] as string[] });
-    const { getAllByRole } = render(ToggleGroupField, props);
+    const { getAllByRole } = await render(ToggleGroupField, props);
     const buttons = getAllByRole("checkbox") as HTMLButtonElement[];
 
     expect(buttons[1]).toBeDisabled();
@@ -803,8 +803,8 @@ describe("Specify state transition & event handlers", () => {
     expect(buttons[1]).toHaveAttribute("aria-checked", "false");
   });
 
-  test("top renders for a label-only field and is omitted without label or aux", () => {
-    const labeled = render(ToggleGroupField, { options, label });
+  test("top renders for a label-only field and is omitted without label or aux", async () => {
+    const labeled = await render(ToggleGroupField, { options, label });
     const whole = labeled.getAllByRole("group")[0] as HTMLDivElement;
     const top = labeled.container.querySelector(`.${PARTS.TOP}`) as HTMLDivElement;
     const lbl = labeled.getByText(label);
@@ -815,7 +815,7 @@ describe("Specify state transition & event handlers", () => {
     expect(innerToggleGroupOf(whole)).toHaveAttribute("aria-labelledby", lbl.id);
     labeled.unmount();
 
-    const plain = render(ToggleGroupField, { options });
+    const plain = await render(ToggleGroupField, { options });
     expect(plain.container.querySelector(`.${PARTS.TOP}`)).toBeNull();
     expect(plain.getAllByRole("group")[0]).not.toHaveAttribute("aria-labelledby");
     expect(innerToggleGroupOf(plain.getAllByRole("group")[0])).not.toHaveAttribute("aria-labelledby");
@@ -829,21 +829,21 @@ describe("Specify state transition & event handlers", () => {
       values: [] as string[],
       variant: VARIANT.NEUTRAL,
     });
-    const { getAllByRole } = render(ToggleGroupField, props);
+    const { getAllByRole } = await render(ToggleGroupField, props);
     const whole = getAllByRole("group")[0] as HTMLDivElement;
     const btm = whole.lastElementChild as HTMLDivElement;
 
-    expect(btm).toHaveTextContent(bottom);
+    expect(btm).toMatchTextContent(bottom);
     expect(btm).not.toHaveAttribute("role");
 
     await invalid(proxyInput(whole));
     expect(btm).toHaveAttribute("role", "alert");
-    expect(btm).toHaveTextContent("required");
+    expect(btm).toMatchTextContent("required");
 
     props.values = ["opt1"];
     await tick();
     expect(props.variant).toBe(VARIANT.ACTIVE);
-    expect(btm).toHaveTextContent(bottom);
+    expect(btm).toMatchTextContent(bottom);
     expect(btm).not.toHaveAttribute("role");
   });
 
@@ -853,7 +853,7 @@ describe("Specify state transition & event handlers", () => {
       label: undefined as string | undefined,
       bottom: undefined as string | undefined,
     });
-    const { container, getAllByRole, getByText } = render(ToggleGroupField, props);
+    const { container, getAllByRole, getByText } = await render(ToggleGroupField, props);
     const whole = getAllByRole("group")[0] as HTMLDivElement;
 
     expect(container.querySelector(`.${PARTS.TOP}`)).toBeNull();
@@ -868,15 +868,15 @@ describe("Specify state transition & event handlers", () => {
 
     props.bottom = "help-2";
     await tick();
-    await expect.element(container.querySelector(`.${PARTS.BOTTOM}`) as HTMLElement).toHaveTextContent("help-2");
+    await expect.element(container.querySelector(`.${PARTS.BOTTOM}`) as HTMLElement).toMatchTextContent("help-2");
     props.bottom = "help-3";
     await tick();
-    await expect.element(container.querySelector(`.${PARTS.BOTTOM}`) as HTMLElement).toHaveTextContent("help-3");
+    await expect.element(container.querySelector(`.${PARTS.BOTTOM}`) as HTMLElement).toMatchTextContent("help-3");
   });
 
   test("binds button elements", async () => {
     const props = $state({ options, elements: [] as HTMLButtonElement[] });
-    const { getAllByRole } = render(ToggleGroupField, props);
+    const { getAllByRole } = await render(ToggleGroupField, props);
     const buttons = getAllByRole("checkbox") as HTMLButtonElement[];
 
     await tick();
@@ -898,8 +898,8 @@ describe("Compound / children", () => {
   const innerToggleGroupOf = (whole: HTMLElement) => middleOf(whole).querySelector('[role="group"], [role="radiogroup"]') as HTMLElement;
   const proxyInput = (whole: HTMLElement) => whole.querySelector('input[aria-hidden="true"]') as HTMLInputElement;
 
-  test("default child renders without children", () => {
-    const { getAllByRole } = render(ToggleGroupField, { options });
+  test("default child renders without children", async () => {
+    const { getAllByRole } = await render(ToggleGroupField, { options });
     const whole = getAllByRole("group")[0] as HTMLDivElement;
     const middle = middleOf(whole);
     const innerGroup = innerToggleGroupOf(whole);
@@ -912,16 +912,16 @@ describe("Compound / children", () => {
   test("explicit child wires click to field values", async () => {
     const field = $state<ToggleGroupFieldProps>({});
     const user = userEvent;
-    const { getAllByRole } = render(ToggleGroupFieldEmbedded, { field, input: { options } });
+    const { getAllByRole } = await render(ToggleGroupFieldEmbedded, { field, input: { options } });
 
     await user.click(getAllByRole("checkbox")[0]);
     await tick();
     expect(field.values).toEqual(["opt1"]);
   });
 
-  test("explicit child reflects field values checked state", () => {
+  test("explicit child reflects field values checked state", async () => {
     const field = $state({ values: ["opt2"] });
-    const { getAllByRole } = render(ToggleGroupFieldEmbedded, { field, input: { options } });
+    const { getAllByRole } = await render(ToggleGroupFieldEmbedded, { field, input: { options } });
     const buttons = getAllByRole("checkbox") as HTMLButtonElement[];
 
     expect(buttons[1]).toHaveAttribute("aria-checked", "true");
@@ -934,30 +934,33 @@ describe("Compound / children", () => {
       values: [] as string[],
       variant: VARIANT.NEUTRAL,
     });
-    const { getAllByRole, getByRole } = render(ToggleGroupFieldEmbedded, { field, input: { options } });
+    const { getAllByRole, getByRole } = await render(ToggleGroupFieldEmbedded, { field, input: { options } });
     const whole = getAllByRole("group")[0] as HTMLDivElement;
     const innerGroup = innerToggleGroupOf(whole);
 
     await invalid(proxyInput(whole));
     const alert = getByRole("alert");
     expect(field.variant).toBe(VARIANT.INACTIVE);
-    expect(alert).toHaveTextContent("too few");
+    expect(alert).toMatchTextContent("too few");
     expect(innerGroup).toHaveAttribute("aria-errormessage", alert.id);
     expect(innerGroup).toHaveAttribute("aria-invalid", "true");
   });
 
-  test("explicit child gets aria-describedby from field", () => {
+  test("explicit child gets aria-describedby from field", async () => {
     const field = $state({ bottom: "help text" });
-    const { getAllByRole } = render(ToggleGroupFieldEmbedded, { field, input: { options } });
+    const { getAllByRole } = await render(ToggleGroupFieldEmbedded, { field, input: { options } });
     const whole = getAllByRole("group")[0] as HTMLDivElement;
     const desc = whole.querySelector(`.${PARTS.BOTTOM}`) as HTMLDivElement;
 
     expect(innerToggleGroupOf(whole)).toHaveAttribute("aria-describedby", desc.id);
   });
 
-  test("explicit child gets aria-labelledby from field label", () => {
+  test("explicit child gets aria-labelledby from field label", async () => {
     const field = $state({ label: "Field label" });
-    const { getAllByRole, getByText } = render(ToggleGroupFieldEmbedded, { field, input: { options, "aria-labelledby": "own-label" } });
+    const { getAllByRole, getByText } = await render(ToggleGroupFieldEmbedded, {
+      field,
+      input: { options, "aria-labelledby": "own-label" },
+    });
     const whole = getAllByRole("group")[0] as HTMLDivElement;
     const lbl = getByText("Field label");
 
@@ -965,9 +968,9 @@ describe("Compound / children", () => {
     expect(innerToggleGroupOf(whole)).toHaveAttribute("aria-labelledby", lbl.id);
   });
 
-  test("explicit child honours its own styling over context default", () => {
+  test("explicit child honours its own styling over context default", async () => {
     const field = $state({});
-    const { getAllByRole } = render(ToggleGroupFieldEmbedded, { field, input: { options, styling: "own-group" } });
+    const { getAllByRole } = await render(ToggleGroupFieldEmbedded, { field, input: { options, styling: "own-group" } });
     const whole = getAllByRole("group")[0] as HTMLDivElement;
     const innerGroup = innerToggleGroupOf(whole);
 
@@ -977,7 +980,7 @@ describe("Compound / children", () => {
 
   test("elements binding flows to field with explicit child", async () => {
     const field = $state({ elements: [] as HTMLButtonElement[] });
-    const { getAllByRole } = render(ToggleGroupFieldEmbedded, { field, input: { options } });
+    const { getAllByRole } = await render(ToggleGroupFieldEmbedded, { field, input: { options } });
     const buttons = getAllByRole("checkbox") as HTMLButtonElement[];
 
     await tick();
@@ -992,19 +995,19 @@ describe("Compound / children", () => {
       variant: VARIANT.NEUTRAL,
     });
     const user = userEvent;
-    const { getAllByRole, getByRole } = render(ToggleGroupFieldEmbedded, { field, input: { options } });
+    const { getAllByRole, getByRole } = await render(ToggleGroupFieldEmbedded, { field, input: { options } });
 
     await user.click(getAllByRole("checkbox")[0]);
     await tick();
     expect(field.values).toEqual([]);
     expect(field.variant).toBe(VARIANT.INACTIVE);
-    expect(getByRole("alert")).toHaveTextContent("nope");
+    expect(getByRole("alert")).toMatchTextContent("nope");
   });
 
   test("single-select declarative child", async () => {
     const field = $state({ values: ["opt1"] });
     const user = userEvent;
-    const { getAllByRole } = render(ToggleGroupFieldEmbedded, { field, input: { options, multiple: false } });
+    const { getAllByRole } = await render(ToggleGroupFieldEmbedded, { field, input: { options, multiple: false } });
 
     await user.click(getAllByRole("radio")[1]);
     await tick();
@@ -1014,7 +1017,7 @@ describe("Compound / children", () => {
   test("field multiple is ignored when child supplied", async () => {
     const field = $state({ multiple: false, values: [] as string[] });
     const user = userEvent;
-    const { getAllByRole } = render(ToggleGroupFieldEmbedded, { field, input: { options, multiple: true } });
+    const { getAllByRole } = await render(ToggleGroupFieldEmbedded, { field, input: { options, multiple: true } });
     const buttons = getAllByRole("checkbox") as HTMLButtonElement[];
 
     await user.click(buttons[0]);
@@ -1023,25 +1026,25 @@ describe("Compound / children", () => {
     expect(field.values).toEqual(["opt1", "opt2"]);
   });
 
-  test("children win over field options", () => {
+  test("children win over field options", async () => {
     const otherOptions = new SvelteMap([["child", "Child Option"]]);
     const field = $state({ options });
-    const { getAllByRole } = render(ToggleGroupFieldEmbedded, { field, input: { options: otherOptions } });
+    const { getAllByRole } = await render(ToggleGroupFieldEmbedded, { field, input: { options: otherOptions } });
     const buttons = getAllByRole("checkbox") as HTMLButtonElement[];
 
     expect(buttons).toHaveLength(1);
-    expect(buttons[0]).toHaveTextContent("Child Option");
+    expect(buttons[0]).toMatchTextContent("Child Option");
   });
 
-  test("field still hidden when no options and no children", () => {
-    const { queryByRole } = render(ToggleGroupField, {});
+  test("field still hidden when no options and no children", async () => {
+    const { queryByRole } = await render(ToggleGroupField, {});
 
     expect(queryByRole("group")).toBeNull();
   });
 
-  test("whole renders in declarative form with no field options", () => {
+  test("whole renders in declarative form with no field options", async () => {
     const field = $state({ name: "grp", values: ["opt1"] });
-    const { container, getAllByRole } = render(ToggleGroupFieldEmbedded, { field, input: { options } });
+    const { container, getAllByRole } = await render(ToggleGroupFieldEmbedded, { field, input: { options } });
     const whole = getAllByRole("group")[0] as HTMLDivElement;
 
     expect(whole).toBeInTheDocument();
@@ -1059,7 +1062,7 @@ describe("accessibility (axe)", () => {
   ]);
 
   test("default render has no violations", async () => {
-    const { container } = render(ToggleGroupField, { options: auditOptions, label });
+    const { container } = await render(ToggleGroupField, { options: auditOptions, label });
 
     expect(await axe.run(container)).toHaveNoViolations();
   });
@@ -1073,13 +1076,13 @@ describe("accessibility (axe)", () => {
       validations: [({ value }: { value: string[] }) => (value.length === 0 ? msg : "")],
       values: [] as string[],
     });
-    const { container, getAllByRole, getByRole } = render(ToggleGroupField, props);
+    const { container, getAllByRole, getByRole } = await render(ToggleGroupField, props);
     const whole = getAllByRole("group")[0] as HTMLDivElement;
     const hidden = whole.querySelector('input[style*="display: none"]') as HTMLInputElement;
     const inner = whole.querySelector('[role="group"], [role="radiogroup"]') as HTMLElement;
 
     await invalid(hidden);
-    expect(getByRole("alert")).toHaveTextContent(msg);
+    expect(getByRole("alert")).toMatchTextContent(msg);
     expect(inner).toHaveAttribute("aria-invalid", "true");
     expect(await axe.run(container)).toHaveNoViolations();
   });

@@ -8,7 +8,7 @@ import { PARTS, VARIANT } from "#svs/core";
 import type { AxeMatchers } from "vitest-axe/matchers";
 
 declare module "vitest" {
-  interface Assertion<T = any> extends AxeMatchers {}
+  interface Assertion<R, T> extends AxeMatchers {}
 }
 
 const leftid = "test-left";
@@ -36,8 +36,8 @@ const txt = (el: Element, value: string) => expect(el.textContent).toContain(val
 describe("Switching existence of elements", () => {
   const attachfn = () => {};
 
-  test("minimal props", () => {
-    const { container } = render(Button, { children });
+  test("minimal props", async () => {
+    const { container } = await render(Button, { children });
     const btn = container.querySelector("button") as HTMLButtonElement;
     txt(btn, "Button Text");
     attr(btn, "type", "button");
@@ -48,24 +48,24 @@ describe("Switching existence of elements", () => {
     expect(btn.firstElementChild?.textContent).toBe("Button Text");
   });
 
-  test("w/ submit type", () => {
+  test("w/ submit type", async () => {
     const props: ButtonProps = { children, type: "submit" };
-    const { container } = render(Button, props);
+    const { container } = await render(Button, props);
     const btn = container.querySelector("button") as HTMLButtonElement;
     attr(btn, "type", "submit");
   });
 
-  test("w/ reset type", () => {
+  test("w/ reset type", async () => {
     const props: ButtonProps = { children, type: "reset" };
-    const { container } = render(Button, props);
+    const { container } = await render(Button, props);
     const btn = container.querySelector("button") as HTMLButtonElement;
     attr(btn, "type", "reset");
   });
 
-  test("w/ left snippet", () => {
+  test("w/ left snippet", async () => {
     const left = vi.fn().mockImplementation(leftfn);
     const props = { children, left };
-    const { container } = render(Button, props);
+    const { container } = await render(Button, props);
     const btn = container.querySelector("button") as HTMLButtonElement;
     const leftsp = tid(container, leftid);
     expect(btn.children).toHaveLength(2);
@@ -74,10 +74,10 @@ describe("Switching existence of elements", () => {
     expect(left).toHaveBeenCalled();
   });
 
-  test("w/ right snippet", () => {
+  test("w/ right snippet", async () => {
     const right = vi.fn().mockImplementation(rightfn);
     const props = { children, right };
-    const { container } = render(Button, props);
+    const { container } = await render(Button, props);
     const btn = container.querySelector("button") as HTMLButtonElement;
     const rightsp = tid(container, rightid);
     expect(btn.children).toHaveLength(2);
@@ -86,11 +86,11 @@ describe("Switching existence of elements", () => {
     expect(right).toHaveBeenCalled();
   });
 
-  test("w/ left and right snippets", () => {
+  test("w/ left and right snippets", async () => {
     const left = vi.fn().mockImplementation(leftfn);
     const right = vi.fn().mockImplementation(rightfn);
     const props = { children, left, right };
-    const { container } = render(Button, props);
+    const { container } = await render(Button, props);
     const btn = container.querySelector("button") as HTMLButtonElement;
     const leftsp = tid(container, leftid);
     const rightsp = tid(container, rightid);
@@ -102,19 +102,19 @@ describe("Switching existence of elements", () => {
     expect(right).toHaveBeenCalled();
   });
 
-  test("passes variant to left and right snippets", () => {
+  test("passes variant to left and right snippets", async () => {
     const props = { children, left: leftfn, right: rightfn, variant: VARIANT.ACTIVE };
-    const { container } = render(Button, props);
+    const { container } = await render(Button, props);
 
     expect(tid(container, leftid).textContent).toContain(VARIANT.ACTIVE);
     expect(tid(container, rightid).textContent).toContain(VARIANT.ACTIVE);
   });
 
-  test("passes element to left and right snippets", () => {
+  test("passes element to left and right snippets", async () => {
     const left = vi.fn().mockImplementation(leftfn);
     const right = vi.fn().mockImplementation(rightfn);
 
-    const { container } = render(Button, { children, left, right });
+    const { container } = await render(Button, { children, left, right });
     const btn = container.querySelector("button") as HTMLButtonElement;
     const leftElement = left.mock.calls[0]?.[2] as (() => HTMLButtonElement | undefined) | undefined;
     const rightElement = right.mock.calls[0]?.[2] as (() => HTMLButtonElement | undefined) | undefined;
@@ -123,32 +123,32 @@ describe("Switching existence of elements", () => {
     expect(rightElement?.()).toBe(btn);
   });
 
-  test("passes variant to children snippet", () => {
+  test("passes variant to children snippet", async () => {
     const childid = "test-child-variant";
     const variantChildren = createRawSnippet((variant: () => string) => {
       return { render: () => `<span data-testid="${childid}">${variant()}</span>` };
     });
 
-    const { container } = render(Button, { children: variantChildren, variant: VARIANT.ACTIVE });
+    const { container } = await render(Button, { children: variantChildren, variant: VARIANT.ACTIVE });
 
     expect(tid(container, childid).textContent).toBe(VARIANT.ACTIVE);
   });
 
-  test("w/ attach", () => {
+  test("w/ attach", async () => {
     const attach = vi.fn().mockImplementation(attachfn);
     const props = { children, attach };
-    const { container } = render(Button, props);
+    const { container } = await render(Button, props);
     const btn = container.querySelector("button") as HTMLButtonElement;
     txt(btn, "Button Text");
     expect(attach).toHaveBeenCalled();
   });
 
-  test("w/ attach and snippets", () => {
+  test("w/ attach and snippets", async () => {
     const attach = vi.fn().mockImplementation(attachfn);
     const left = vi.fn().mockImplementation(leftfn);
     const right = vi.fn().mockImplementation(rightfn);
     const props = { children, left, right, attach };
-    const { container } = render(Button, props);
+    const { container } = await render(Button, props);
     const btn = container.querySelector("button") as HTMLButtonElement;
     const leftsp = tid(container, leftid);
     const rightsp = tid(container, rightid);
@@ -164,7 +164,7 @@ describe("Switching existence of elements", () => {
 describe("Specify attrs & form validation & event handlers", () => {
   const seed = "svs-button";
 
-  test("w/ rest attributes", () => {
+  test("w/ rest attributes", async () => {
     const props: ButtonProps = {
       children,
       name: "test-button",
@@ -172,7 +172,7 @@ describe("Specify attrs & form validation & event handlers", () => {
       disabled: true,
       "aria-label": "Test Button",
     };
-    const { container } = render(Button, props);
+    const { container } = await render(Button, props);
     const btn = container.querySelector("button") as HTMLButtonElement;
     attr(btn, "name", "test-button");
     attr(btn, "value", "test-value");
@@ -180,23 +180,23 @@ describe("Specify attrs & form validation & event handlers", () => {
     attr(btn, "aria-label", "Test Button");
   });
 
-  test("w/ string class merged onto root", () => {
+  test("w/ string class merged onto root", async () => {
     const props: ButtonProps = { children, class: "custom-class" };
-    const { container } = render(Button, props);
+    const { container } = await render(Button, props);
     const btn = container.querySelector("button") as HTMLButtonElement;
     has(btn, "custom-class", seed, PARTS.WHOLE, VARIANT.NEUTRAL);
   });
 
-  test("w/ array class merged onto root", () => {
+  test("w/ array class merged onto root", async () => {
     const props: ButtonProps = { children, class: ["custom-a", "custom-b"] };
-    const { container } = render(Button, props);
+    const { container } = await render(Button, props);
     const btn = container.querySelector("button") as HTMLButtonElement;
     has(btn, "custom-a", "custom-b", seed, PARTS.WHOLE);
   });
 
-  test("w/ object class merged onto root", () => {
+  test("w/ object class merged onto root", async () => {
     const props: ButtonProps = { children, class: { "custom-on": true, "custom-off": false } };
-    const { container } = render(Button, props);
+    const { container } = await render(Button, props);
     const btn = container.querySelector("button") as HTMLButtonElement;
     has(btn, "custom-on", seed, PARTS.WHOLE);
     lacks(btn, "custom-off");
@@ -213,7 +213,7 @@ describe("Specify attrs & form validation & event handlers", () => {
       form: mockForm,
     });
 
-    const { container } = render(Button, props);
+    const { container } = await render(Button, props);
     const btn = container.querySelector("button") as HTMLButtonElement;
 
     await userEvent.click(btn);
@@ -232,7 +232,7 @@ describe("Specify attrs & form validation & event handlers", () => {
       form: mockForm,
     });
 
-    const { container } = render(Button, props);
+    const { container } = await render(Button, props);
     const btn = container.querySelector("button") as HTMLButtonElement;
 
     await userEvent.click(btn);
@@ -243,27 +243,27 @@ describe("Specify attrs & form validation & event handlers", () => {
   test("form validation - no form", async () => {
     const mockClick = vi.fn();
     const props = { children, onclick: mockClick };
-    const { container } = render(Button, props);
+    const { container } = await render(Button, props);
     const btn = container.querySelector("button") as HTMLButtonElement;
 
     await userEvent.click(btn);
     expect(mockClick).toHaveBeenCalled();
   });
 
-  test("form attribute - outputs form id", () => {
+  test("form attribute - outputs form id", async () => {
     const f = document.createElement("form");
     f.id = "my-form";
 
-    const { container } = render(Button, { children, form: f });
+    const { container } = await render(Button, { children, form: f });
     const btn = container.querySelector("button") as HTMLButtonElement;
 
     attr(btn, "form", "my-form");
   });
 
-  test("form attribute - omits empty form id", () => {
+  test("form attribute - omits empty form id", async () => {
     const f = document.createElement("form");
 
-    const { container } = render(Button, { children, form: f });
+    const { container } = await render(Button, { children, form: f });
     const btn = container.querySelector("button") as HTMLButtonElement;
 
     noattr(btn, "form");
@@ -271,7 +271,7 @@ describe("Specify attrs & form validation & event handlers", () => {
 
   test("disabled suppresses onclick", async () => {
     const mockClick = vi.fn();
-    const { container } = render(Button, { children, onclick: mockClick, disabled: true });
+    const { container } = await render(Button, { children, onclick: mockClick, disabled: true });
     const btn = container.querySelector("button") as HTMLButtonElement;
 
     btn.click();
@@ -281,7 +281,7 @@ describe("Specify attrs & form validation & event handlers", () => {
 
   test("keyboard activation - enter fires onclick", async () => {
     const mockClick = vi.fn();
-    const { container } = render(Button, { children, onclick: mockClick });
+    const { container } = await render(Button, { children, onclick: mockClick });
     const btn = container.querySelector("button") as HTMLButtonElement;
 
     btn.focus();
@@ -291,7 +291,7 @@ describe("Specify attrs & form validation & event handlers", () => {
 
   test("keyboard activation - space fires onclick", async () => {
     const mockClick = vi.fn();
-    const { container } = render(Button, { children, onclick: mockClick });
+    const { container } = await render(Button, { children, onclick: mockClick });
     const btn = container.querySelector("button") as HTMLButtonElement;
 
     btn.focus();
@@ -303,7 +303,7 @@ describe("Specify attrs & form validation & event handlers", () => {
     const mockClick = vi.fn();
     const mockForm = { checkValidity: vi.fn().mockReturnValue(false) } as any;
 
-    const { container } = render(Button, { children, onclick: mockClick, form: mockForm });
+    const { container } = await render(Button, { children, onclick: mockClick, form: mockForm });
     const btn = container.querySelector("button") as HTMLButtonElement;
 
     btn.focus();
@@ -313,9 +313,9 @@ describe("Specify attrs & form validation & event handlers", () => {
   });
 
   describe("Inactive (aria-disabled) state", () => {
-    test("sets aria-disabled and aria-description to the reason", () => {
+    test("sets aria-disabled and aria-description to the reason", async () => {
       const reason = "編集中は保存できません";
-      const { container } = render(Button, { children, inactive: reason });
+      const { container } = await render(Button, { children, inactive: reason });
       const btn = container.querySelector("button") as HTMLButtonElement;
 
       attr(btn, "aria-disabled", "true");
@@ -323,8 +323,8 @@ describe("Specify attrs & form validation & event handlers", () => {
       noattr(btn, "aria-describedby");
     });
 
-    test("renders no extra reason node", () => {
-      const { container } = render(Button, { children, inactive: "reason" });
+    test("renders no extra reason node", async () => {
+      const { container } = await render(Button, { children, inactive: "reason" });
       const btn = container.querySelector("button") as HTMLButtonElement;
 
       expect(container.children).toHaveLength(1);
@@ -332,8 +332,8 @@ describe("Specify attrs & form validation & event handlers", () => {
       expect(container.querySelector(`.${PARTS.BOTTOM}`)).toBeNull();
     });
 
-    test("inactive drives variant to INACTIVE", () => {
-      const { container } = render(Button, {
+    test("inactive drives variant to INACTIVE", async () => {
+      const { container } = await render(Button, {
         children,
         inactive: "reason",
         variant: VARIANT.NEUTRAL,
@@ -344,17 +344,17 @@ describe("Specify attrs & form validation & event handlers", () => {
       lacks(btn, VARIANT.NEUTRAL);
     });
 
-    test("bound variant reflects the transition", () => {
+    test("bound variant reflects the transition", async () => {
       const props = $state({ children, inactive: "reason", variant: VARIANT.NEUTRAL });
 
-      render(Button, props);
+      await render(Button, props);
 
       expect(props.variant).toBe(VARIANT.INACTIVE);
     });
 
     test("suppresses onclick on click", async () => {
       const mockClick = vi.fn();
-      const { container } = render(Button, { children, onclick: mockClick, inactive: "reason" });
+      const { container } = await render(Button, { children, onclick: mockClick, inactive: "reason" });
       const btn = container.querySelector("button") as HTMLButtonElement;
 
       btn.click();
@@ -364,7 +364,7 @@ describe("Specify attrs & form validation & event handlers", () => {
 
     test("suppresses keyboard activation", async () => {
       const mockClick = vi.fn();
-      const { container } = render(Button, { children, onclick: mockClick, inactive: "reason" });
+      const { container } = await render(Button, { children, onclick: mockClick, inactive: "reason" });
       const btn = container.querySelector("button") as HTMLButtonElement;
 
       btn.focus();
@@ -376,7 +376,7 @@ describe("Specify attrs & form validation & event handlers", () => {
     test("does not call form.checkValidity while inactive", async () => {
       const mockClick = vi.fn();
       const mockForm = { checkValidity: vi.fn().mockReturnValue(true) } as any;
-      const { container } = render(Button, {
+      const { container } = await render(Button, {
         children,
         onclick: mockClick,
         form: mockForm,
@@ -392,7 +392,7 @@ describe("Specify attrs & form validation & event handlers", () => {
 
     test("absent inactive -> no aria-disabled, no aria-description, onclick fires", async () => {
       const mockClick = vi.fn();
-      const { container } = render(Button, { children, onclick: mockClick });
+      const { container } = await render(Button, { children, onclick: mockClick });
       const btn = container.querySelector("button") as HTMLButtonElement;
 
       noattr(btn, "aria-disabled");
@@ -403,7 +403,7 @@ describe("Specify attrs & form validation & event handlers", () => {
 
     test("whitespace-only inactive is treated as absent", async () => {
       const mockClick = vi.fn();
-      const { container } = render(Button, { children, onclick: mockClick, inactive: "   " });
+      const { container } = await render(Button, { children, onclick: mockClick, inactive: "   " });
       const btn = container.querySelector("button") as HTMLButtonElement;
 
       noattr(btn, "aria-disabled");
@@ -420,7 +420,7 @@ describe("Specify attrs & form validation & event handlers", () => {
         inactive: "reason" as string | undefined,
         variant: VARIANT.NEUTRAL,
       });
-      const { container, rerender } = render(Button, props);
+      const { container, rerender } = await render(Button, props);
       const btn = container.querySelector("button") as HTMLButtonElement;
 
       btn.click();
@@ -449,7 +449,7 @@ describe("Specify attrs & form validation & event handlers", () => {
     document.body.appendChild(f);
 
     try {
-      const { container } = render(Button, { children, onclick: mockClick, form: f });
+      const { container } = await render(Button, { children, onclick: mockClick, form: f });
       const btn = container.querySelector("button") as HTMLButtonElement;
 
       await userEvent.click(btn);
@@ -470,7 +470,7 @@ describe("Specify attrs & form validation & event handlers", () => {
     document.body.appendChild(f);
 
     try {
-      const { container } = render(Button, { children, onclick: mockClick, form: f });
+      const { container } = await render(Button, { children, onclick: mockClick, form: f });
       const btn = container.querySelector("button") as HTMLButtonElement;
 
       await userEvent.click(btn);
@@ -481,7 +481,7 @@ describe("Specify attrs & form validation & event handlers", () => {
     }
   });
 
-  test("default class of neutral variant", () => {
+  test("default class of neutral variant", async () => {
     const props = {
       children,
       left: leftfn,
@@ -489,7 +489,7 @@ describe("Specify attrs & form validation & event handlers", () => {
       variant: VARIANT.NEUTRAL,
     };
 
-    const { container } = render(Button, props);
+    const { container } = await render(Button, props);
     const btn = container.querySelector("button") as HTMLButtonElement;
     const leftsp = tid(container, leftid).parentElement;
     const mainsp = btn.children[1];
@@ -502,7 +502,7 @@ describe("Specify attrs & form validation & event handlers", () => {
     has(rightsp, seed, PARTS.RIGHT, VARIANT.NEUTRAL);
   });
 
-  test("default class of active variant", () => {
+  test("default class of active variant", async () => {
     const props = {
       children,
       left: leftfn,
@@ -510,7 +510,7 @@ describe("Specify attrs & form validation & event handlers", () => {
       variant: VARIANT.ACTIVE,
     };
 
-    const { container } = render(Button, props);
+    const { container } = await render(Button, props);
     const btn = container.querySelector("button") as HTMLButtonElement;
     const leftsp = tid(container, leftid).parentElement;
     const mainsp = btn.children[1];
@@ -522,7 +522,7 @@ describe("Specify attrs & form validation & event handlers", () => {
     has(rightsp, seed, PARTS.RIGHT, VARIANT.ACTIVE);
   });
 
-  test("default class of inactive variant", () => {
+  test("default class of inactive variant", async () => {
     const props = {
       children,
       left: leftfn,
@@ -530,7 +530,7 @@ describe("Specify attrs & form validation & event handlers", () => {
       variant: VARIANT.INACTIVE,
     };
 
-    const { container } = render(Button, props);
+    const { container } = await render(Button, props);
     const btn = container.querySelector("button") as HTMLButtonElement;
     const leftsp = tid(container, leftid).parentElement;
     const mainsp = btn.children[1];
@@ -542,7 +542,7 @@ describe("Specify attrs & form validation & event handlers", () => {
     has(rightsp, seed, PARTS.RIGHT, VARIANT.INACTIVE);
   });
 
-  test("w/ string styling class of neutral variant", () => {
+  test("w/ string styling class of neutral variant", async () => {
     const clsid = "custom-button";
     const props = $state({
       children,
@@ -552,7 +552,7 @@ describe("Specify attrs & form validation & event handlers", () => {
       styling: clsid,
     });
 
-    const { container } = render(Button, props);
+    const { container } = await render(Button, props);
     const btn = container.querySelector("button") as HTMLButtonElement;
     const leftsp = tid(container, leftid).parentElement;
     const mainsp = btn.children[1];
@@ -565,7 +565,7 @@ describe("Specify attrs & form validation & event handlers", () => {
     has(rightsp, clsid, PARTS.RIGHT, VARIANT.NEUTRAL);
   });
 
-  test("w/ string styling class of active variant", () => {
+  test("w/ string styling class of active variant", async () => {
     const clsid = "custom-button";
     const props = $state({
       children,
@@ -575,7 +575,7 @@ describe("Specify attrs & form validation & event handlers", () => {
       styling: clsid,
     });
 
-    const { container } = render(Button, props);
+    const { container } = await render(Button, props);
     const btn = container.querySelector("button") as HTMLButtonElement;
     const leftsp = tid(container, leftid).parentElement;
     const mainsp = btn.children[1];
@@ -599,7 +599,7 @@ describe("Specify attrs & form validation & event handlers", () => {
     left: dynObj,
     right: dynObj,
   };
-  test("w/ object styling of neutral variant", () => {
+  test("w/ object styling of neutral variant", async () => {
     const props = $state({
       children,
       left: leftfn,
@@ -608,7 +608,7 @@ describe("Specify attrs & form validation & event handlers", () => {
       styling,
     });
 
-    const { container } = render(Button, props);
+    const { container } = await render(Button, props);
     const btn = container.querySelector("button") as HTMLButtonElement;
     const leftsp = tid(container, leftid).parentElement;
     const mainsp = btn.children[1];
@@ -621,7 +621,7 @@ describe("Specify attrs & form validation & event handlers", () => {
     has(rightsp, dynObj.base, dynObj.neutral);
   });
 
-  test("w/ object styling of active variant", () => {
+  test("w/ object styling of active variant", async () => {
     const props = $state({
       children,
       left: leftfn,
@@ -630,7 +630,7 @@ describe("Specify attrs & form validation & event handlers", () => {
       styling,
     });
 
-    const { container } = render(Button, props);
+    const { container } = await render(Button, props);
     const btn = container.querySelector("button") as HTMLButtonElement;
     const leftsp = tid(container, leftid).parentElement;
     const mainsp = btn.children[1];
@@ -642,7 +642,7 @@ describe("Specify attrs & form validation & event handlers", () => {
     has(rightsp, dynObj.base, dynObj.active);
   });
 
-  test("w/ object styling of inactive variant", () => {
+  test("w/ object styling of inactive variant", async () => {
     const props = $state({
       children,
       left: leftfn,
@@ -651,7 +651,7 @@ describe("Specify attrs & form validation & event handlers", () => {
       styling,
     });
 
-    const { container } = render(Button, props);
+    const { container } = await render(Button, props);
     const btn = container.querySelector("button") as HTMLButtonElement;
     const leftsp = tid(container, leftid).parentElement;
     const mainsp = btn.children[1];
@@ -663,9 +663,9 @@ describe("Specify attrs & form validation & event handlers", () => {
     has(rightsp, dynObj.base, dynObj.inactive);
   });
 
-  test("element binding", () => {
+  test("element binding", async () => {
     const props = $state({ children, element: undefined as HTMLButtonElement | undefined });
-    const { container } = render(Button, props);
+    const { container } = await render(Button, props);
     const btn = container.querySelector("button") as HTMLButtonElement;
 
     expect(props.element).toBe(btn);
@@ -673,7 +673,7 @@ describe("Specify attrs & form validation & event handlers", () => {
 
   test("variant binding", async () => {
     const props = $state({ children, variant: "custom-variant" });
-    const { container, rerender } = render(Button, props);
+    const { container, rerender } = await render(Button, props);
     const btn = container.querySelector("button") as HTMLButtonElement;
 
     has(btn, seed, PARTS.WHOLE, "custom-variant");
@@ -683,16 +683,16 @@ describe("Specify attrs & form validation & event handlers", () => {
     has(btn, seed, PARTS.WHOLE, "another-variant");
   });
 
-  test("form binding", () => {
+  test("form binding", async () => {
     const mockForm = document.createElement("form");
     const props = $state({ children, form: mockForm });
 
-    render(Button, props);
+    await render(Button, props);
     expect(props.form).toBe(mockForm);
   });
   test("handles rapid clicks", async () => {
     const mockClick = vi.fn();
-    const { container } = render(Button, { children, onclick: mockClick });
+    const { container } = await render(Button, { children, onclick: mockClick });
     const btn = container.querySelector("button") as HTMLButtonElement;
 
     for (let i = 0; i < 10; i++) {
@@ -705,13 +705,13 @@ describe("Specify attrs & form validation & event handlers", () => {
 
 describe("accessibility (axe)", () => {
   test("default render has no violations", async () => {
-    const { container } = render(Button, { children });
+    const { container } = await render(Button, { children });
 
     expect(await axe.run(container)).toHaveNoViolations();
   });
 
   test("disabled state has no violations", async () => {
-    const { container } = render(Button, { children, disabled: true });
+    const { container } = await render(Button, { children, disabled: true });
     const btn = container.querySelector("button") as HTMLButtonElement;
 
     attr(btn, "disabled");

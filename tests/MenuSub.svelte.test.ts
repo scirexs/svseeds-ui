@@ -12,7 +12,7 @@ import MenuSubSiblings from "./fixtures/MenuSubSiblings.svelte";
 import type { AxeMatchers } from "vitest-axe/matchers";
 
 declare module "vitest" {
-  interface Assertion<T = any> extends AxeMatchers {}
+  interface Assertion<R, T> extends AxeMatchers {}
 }
 
 const child = createRawSnippet<[string]>((variant) => ({ render: () => `<div data-testid="child">Child ${variant()}</div>` }));
@@ -63,7 +63,7 @@ afterEach(() => {
 
 describe("MenuSub structure and styling", () => {
   test("renders submenu trigger and popover anatomy", async () => {
-    const { container } = render(MenuSubBasic);
+    const { container } = await render(MenuSubBasic);
     const button = trigger(container);
     const pop = middle(container);
 
@@ -80,7 +80,7 @@ describe("MenuSub structure and styling", () => {
   });
 
   test("passes rest and class to the trigger, with owned attributes winning", async () => {
-    const { container } = render(MenuSub, {
+    const { container } = await render(MenuSub, {
       label: "More",
       children: child,
       class: "mine",
@@ -99,12 +99,12 @@ describe("MenuSub structure and styling", () => {
   });
 
   test("labels nested MenuList from the trigger id", async () => {
-    const { container } = render(MenuSubBasic);
+    const { container } = await render(MenuSubBasic);
     expect(menus(container)[1].getAttribute("aria-labelledby")).toBe(trigger(container).id);
   });
 
   test("supports styling string, object form, and variants", async () => {
-    const stringy = render(MenuSubBasic, { standalone: true, subStyling: "sub", subVariant: VARIANT.ACTIVE });
+    const stringy = await render(MenuSubBasic, { standalone: true, subStyling: "sub", subVariant: VARIANT.ACTIVE });
     await expect.element(trigger(stringy.container)).toHaveClass("sub", PARTS.MAIN, VARIANT.ACTIVE);
     await expect.element(middle(stringy.container)).toHaveClass("sub", PARTS.MIDDLE, VARIANT.ACTIVE);
     stringy.unmount();
@@ -114,7 +114,7 @@ describe("MenuSub structure and styling", () => {
       main: { base: "main-base", active: "main-active" },
       middle: { base: "middle-base", active: "middle-active" },
     };
-    const objecty = render(MenuSubBasic, { standalone: true, subStyling: styled, subVariant: VARIANT.ACTIVE });
+    const objecty = await render(MenuSubBasic, { standalone: true, subStyling: styled, subVariant: VARIANT.ACTIVE });
     await expect.element(trigger(objecty.container).parentElement as HTMLElement).toHaveClass("whole-base", "whole-active");
     await expect.element(trigger(objecty.container)).toHaveClass("main-base", "main-active");
     await expect.element(middle(objecty.container)).toHaveClass("middle-base", "middle-active");
@@ -124,7 +124,7 @@ describe("MenuSub structure and styling", () => {
 describe("MenuSub open and keyboard behavior", () => {
   test("click toggles and opens the native popover", async () => {
     const props = $state({ open: false });
-    const { container } = render(MenuSubBasic, props);
+    const { container } = await render(MenuSubBasic, props);
 
     await userEvent.click(trigger(container));
     await flush();
@@ -140,7 +140,7 @@ describe("MenuSub open and keyboard behavior", () => {
 
   test("vertical keyboard opens forward and closes back to the trigger", async () => {
     const props = $state({ open: false });
-    const { container } = render(MenuSubBasic, props);
+    const { container } = await render(MenuSubBasic, props);
     trigger(container).focus();
 
     const openEv = await key(trigger(container), { key: "ArrowRight" });
@@ -154,7 +154,7 @@ describe("MenuSub open and keyboard behavior", () => {
   });
 
   test("horizontal keyboard uses ArrowDown and ArrowUp", async () => {
-    const { container } = render(MenuSubBasic, { orientation: "horizontal" });
+    const { container } = await render(MenuSubBasic, { orientation: "horizontal" });
     trigger(container).focus();
 
     await key(trigger(container), { key: "ArrowDown" });
@@ -165,7 +165,7 @@ describe("MenuSub open and keyboard behavior", () => {
 
   test("Enter and Space toggle the submenu", async () => {
     const props = $state({ open: false });
-    const { container } = render(MenuSubBasic, props);
+    const { container } = await render(MenuSubBasic, props);
 
     await key(trigger(container), { key: "Enter" });
     expect(props.open).toBe(true);
@@ -175,7 +175,7 @@ describe("MenuSub open and keyboard behavior", () => {
 
   test("Escape inside a submenu closes only that submenu", async () => {
     const props = $state({ open: true, subOpen: true });
-    const { container } = render(MenuSubContextMenu, props);
+    const { container } = await render(MenuSubContextMenu, props);
     await flush();
 
     await key(middle(container), { key: "Escape" });
@@ -187,7 +187,7 @@ describe("MenuSub open and keyboard behavior", () => {
   test("selecting a leaf item closes the whole chain", async () => {
     const onselect = vi.fn();
     const props = $state({ open: true, subOpen: true, onselect });
-    const { container } = render(MenuSubContextMenu, props);
+    const { container } = await render(MenuSubContextMenu, props);
     await flush();
 
     await userEvent.click(item(container, "Leaf"));
@@ -201,7 +201,7 @@ describe("MenuSub open and keyboard behavior", () => {
   test("disabled submenu does not open by click, key, or hover", async () => {
     setHover(true);
     const props = $state({ open: false, disabled: true });
-    const { container } = render(MenuSubBasic, props);
+    const { container } = await render(MenuSubBasic, props);
     const button = trigger(container);
 
     const ev = await rawClick(button);
@@ -218,7 +218,7 @@ describe("MenuSub pointer behavior", () => {
   test("hover opens and moving to a plain sibling closes", async () => {
     setHover(true);
     const props = $state({ open: false });
-    const { container } = render(MenuSubBasic, props);
+    const { container } = await render(MenuSubBasic, props);
 
     await pointer(trigger(container), "pointermove");
     expect(props.open).toBe(true);
@@ -229,7 +229,7 @@ describe("MenuSub pointer behavior", () => {
   test("safe triangle defers sibling opening while moving toward the submenu", async () => {
     setHover(true);
     const props = $state({ openA: false, openB: false });
-    const { container } = render(MenuSubSiblings, props);
+    const { container } = await render(MenuSubSiblings, props);
     const a = trigger(container, "Sub A");
     const b = trigger(container, "Sub B");
     const popA = middle(container);
@@ -256,7 +256,7 @@ describe("MenuSub pointer behavior", () => {
   test("safe triangle timeout resolves to the deferred sibling", async () => {
     setHover(true);
     const props = $state({ openA: false, openB: false });
-    const { container } = render(MenuSubSiblings, props);
+    const { container } = await render(MenuSubSiblings, props);
     const a = trigger(container, "Sub A");
     const b = trigger(container, "Sub B");
     vi.spyOn(middle(container), "getBoundingClientRect").mockReturnValue({
@@ -283,7 +283,7 @@ describe("MenuSub pointer behavior", () => {
 
   test("standalone submenu renders and opens without MenuItemContext", async () => {
     const props = $state({ open: false, standalone: true });
-    const { container } = render(MenuSubBasic, props);
+    const { container } = await render(MenuSubBasic, props);
 
     await userEvent.click(trigger(container));
     await flush();
@@ -295,7 +295,7 @@ describe("MenuSub pointer behavior", () => {
 
 describe("accessibility (axe)", () => {
   test("composed submenu has no violations", async () => {
-    const { container } = render(MenuSubBasic);
+    const { container } = await render(MenuSubBasic);
 
     expect(await axe.run(container)).toHaveNoViolations();
   });

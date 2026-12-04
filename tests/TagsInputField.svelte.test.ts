@@ -9,7 +9,7 @@ import { PARTS, VARIANT } from "#svs/core";
 import type { AxeMatchers } from "vitest-axe/matchers";
 
 declare module "vitest" {
-  interface Assertion<T = any> extends AxeMatchers {}
+  interface Assertion<R, T> extends AxeMatchers {}
 }
 
 type TagsInputFieldElement = HTMLInputElement | undefined;
@@ -53,7 +53,7 @@ const rightfn = createRawSnippet((values: () => string[], variant: () => string,
 
 describe("Switching existence of elements", async () => {
   test("no props", async () => {
-    const { container } = render(TagsInputField);
+    const { container } = await render(TagsInputField);
     const whole = container.querySelector('[role="group"]') as HTMLDivElement;
     expect(whole.tagName).toBe("DIV");
     expect(whole.children).toHaveLength(1);
@@ -62,7 +62,7 @@ describe("Switching existence of elements", async () => {
 
   test("w/ label", async () => {
     const props = { label };
-    const { container } = render(TagsInputField, props);
+    const { container } = await render(TagsInputField, props);
     const whole = container.querySelector('[role="group"]') as HTMLDivElement;
     const lbl = byText(container, label);
     const top = lbl.parentElement;
@@ -75,7 +75,7 @@ describe("Switching existence of elements", async () => {
 
   test("w/ extra, w/o label", async () => {
     const props = { extra };
-    const { container } = render(TagsInputField, props);
+    const { container } = await render(TagsInputField, props);
     const whole = container.querySelector('[role="group"]') as HTMLDivElement;
     expect(whole.children).toHaveLength(1);
     expect(whole.firstElementChild?.tagName).toBe("DIV");
@@ -83,7 +83,7 @@ describe("Switching existence of elements", async () => {
 
   test("w/ label, extra", async () => {
     const props = { label, extra };
-    const { container } = render(TagsInputField, props);
+    const { container } = await render(TagsInputField, props);
     const whole = container.querySelector('[role="group"]') as HTMLDivElement;
     const lbl = byText(container, label);
     const ext = byText(lbl, extra);
@@ -98,7 +98,7 @@ describe("Switching existence of elements", async () => {
   test("w/ label, extra, aux", async () => {
     const aux = vi.fn().mockImplementation(auxfn);
     const props = { label, extra, aux };
-    const { container } = render(TagsInputField, props);
+    const { container } = await render(TagsInputField, props);
     const whole = container.querySelector('[role="group"]') as HTMLDivElement;
     const lbl = byText(container, label);
     const auxsp = container.querySelector(`[data-testid="${auxid}"]`) as HTMLElement;
@@ -112,7 +112,7 @@ describe("Switching existence of elements", async () => {
   test("w/ left", async () => {
     const left = vi.fn().mockImplementation(leftfn);
     const props = { left };
-    const { container } = render(TagsInputField, props);
+    const { container } = await render(TagsInputField, props);
     const whole = container.querySelector('[role="group"]') as HTMLDivElement;
     const leftsp = container.querySelector(`[data-testid="${leftid}"]`) as HTMLElement;
     expect(whole.children).toHaveLength(1);
@@ -123,7 +123,7 @@ describe("Switching existence of elements", async () => {
   test("w/ right", async () => {
     const right = vi.fn().mockImplementation(rightfn);
     const props = { right };
-    const { container } = render(TagsInputField, props);
+    const { container } = await render(TagsInputField, props);
     const whole = container.querySelector('[role="group"]') as HTMLDivElement;
     const rightsp = container.querySelector(`[data-testid="${rightid}"]`) as HTMLElement;
     expect(whole.children).toHaveLength(1);
@@ -133,24 +133,24 @@ describe("Switching existence of elements", async () => {
 
   test("w/ bottom", async () => {
     const props = { bottom };
-    const { container } = render(TagsInputField, props);
+    const { container } = await render(TagsInputField, props);
     const whole = container.querySelector('[role="group"]') as HTMLDivElement;
     const main = container.querySelector("input") as HTMLInputElement;
     const btm = whole.lastElementChild as HTMLDivElement;
     expect(whole.children).toHaveLength(2);
     expect(whole.lastElementChild).toBe(btm);
-    await element(btm).toHaveTextContent(bottom);
+    await element(btm).toMatchTextContent(bottom);
     expect(btm).not.toHaveAttribute("role");
     await element(main).toHaveAccessibleDescription(bottom);
   });
   test("w/ reserved bottom", async () => {
     const props = { reserve: true };
-    const { container } = render(TagsInputField, props);
+    const { container } = await render(TagsInputField, props);
     const whole = container.querySelector('[role="group"]') as HTMLDivElement;
     const main = container.querySelector("input") as HTMLInputElement;
     const btm = whole.lastElementChild as HTMLDivElement;
     await element(btm).toHaveClass("svs-tags-input-field", PARTS.BOTTOM);
-    await element(btm).toHaveTextContent("");
+    await element(btm).toMatchTextContent("");
     expect(whole.children).toHaveLength(2);
     expect(whole.lastElementChild).toBe(btm);
     expect(main).not.toHaveAttribute("aria-describedby");
@@ -158,7 +158,7 @@ describe("Switching existence of elements", async () => {
 
   test("w/ blank string", async () => {
     const props = { label: " ", bottom: " " };
-    const { container } = render(TagsInputField, props);
+    const { container } = await render(TagsInputField, props);
     const whole = container.querySelector('[role="group"]') as HTMLDivElement;
     const main = container.querySelector("input") as HTMLInputElement;
     expect(whole.children).toHaveLength(1);
@@ -168,7 +168,7 @@ describe("Switching existence of elements", async () => {
   test("w/ initial values", async () => {
     const values = ["tag1", "tag2"];
     const props = { values };
-    const { container } = render(TagsInputField, props);
+    const { container } = await render(TagsInputField, props);
     const whole = container.querySelector('[role="group"]') as HTMLDivElement;
     const main = container.querySelector("input") as HTMLInputElement;
     const tag1 = byAllText(container, "tag1");
@@ -179,12 +179,12 @@ describe("Switching existence of elements", async () => {
 
   test("w/ bottom", async () => {
     const props = { bottom };
-    const { container } = render(TagsInputField, props);
+    const { container } = await render(TagsInputField, props);
     const whole = container.querySelector('[role="group"]') as HTMLDivElement;
     const main = container.querySelector("input") as HTMLInputElement;
     const btm = whole.lastElementChild as HTMLDivElement;
     expect(whole.children).toHaveLength(2);
-    await element(btm).toHaveTextContent(bottom);
+    await element(btm).toMatchTextContent(bottom);
     expect(btm).not.toHaveAttribute("role");
     expect(whole.firstElementChild?.firstElementChild).toBe(main.parentElement);
   });
@@ -199,30 +199,30 @@ describe("Specify props & state transition & event handlers", async () => {
 
   test("reserved bottom stays mounted across error transition", async () => {
     const props = $state({ reserve: true, variant: VARIANT.NEUTRAL, validations });
-    const { container } = render(TagsInputField, props);
+    const { container } = await render(TagsInputField, props);
     const whole = container.querySelector('[role="group"]') as HTMLDivElement;
     const main = container.querySelector("input") as HTMLInputElement;
     const btm = whole.lastElementChild as HTMLDivElement;
     await element(btm).toHaveClass(seed, PARTS.BOTTOM);
-    await element(btm).toHaveTextContent("");
+    await element(btm).toMatchTextContent("");
     expect(main).not.toHaveAttribute("aria-describedby");
 
     main.dispatchEvent(new Event("invalid", { cancelable: true }));
     await tick();
     expect(container.querySelector('[role="alert"]') as HTMLDivElement).toBe(btm);
-    await element(btm).toHaveTextContent(errmsg);
+    await element(btm).toMatchTextContent(errmsg);
 
     await userEvent.type(main, "validtag");
     await userEvent.keyboard("{Enter}");
     expect(whole.lastElementChild).toBe(btm);
     expect(btm).not.toHaveAttribute("role");
-    await element(btm).toHaveTextContent("");
+    await element(btm).toMatchTextContent("");
   });
 
   test("w/ default values", async () => {
     const values = ["initial"];
     const props = { values };
-    const { container } = render(TagsInputField, props);
+    const { container } = await render(TagsInputField, props);
     const main = container.querySelector("input") as HTMLInputElement;
     await element(main).toHaveValue("");
     byText(container, "initial");
@@ -233,7 +233,7 @@ describe("Specify props & state transition & event handlers", async () => {
       variant: VARIANT.NEUTRAL,
       validations: [({ value }: { value: string[] }) => (value.length < 2 ? "At least 2 tags required" : null)],
     });
-    const { container } = render(TagsInputField, props);
+    const { container } = await render(TagsInputField, props);
     const main = container.querySelector("input") as HTMLInputElement;
     main.dispatchEvent(new Event("invalid", { cancelable: true }));
     await tick();
@@ -248,7 +248,7 @@ describe("Specify props & state transition & event handlers", async () => {
       variant: VARIANT.NEUTRAL,
       constraints: [({ values }: { values: string[] }) => (values.length >= 2 ? "Maximum 2 tags allowed" : null)],
     });
-    const { container } = render(TagsInputField, props);
+    const { container } = await render(TagsInputField, props);
     const main = container.querySelector("input") as HTMLInputElement;
 
     await userEvent.type(main, "tag3");
@@ -264,7 +264,7 @@ describe("Specify props & state transition & event handlers", async () => {
       variant: VARIANT.NEUTRAL,
       constraints: [({ value }: { value: string }) => (value === "bad" ? "bad value" : null)],
     });
-    const { container } = render(TagsInputField, props);
+    const { container } = await render(TagsInputField, props);
     const main = container.querySelector("input") as HTMLInputElement;
 
     await paste(main, "ok,bad,ok2");
@@ -281,7 +281,7 @@ describe("Specify props & state transition & event handlers", async () => {
       variant: VARIANT.NEUTRAL,
       constraints: [() => null],
     });
-    const { container } = render(TagsInputField, props);
+    const { container } = await render(TagsInputField, props);
 
     await paste(container.querySelector("input") as HTMLInputElement, "a,b,c");
     await tick();
@@ -297,7 +297,7 @@ describe("Specify props & state transition & event handlers", async () => {
       variant: VARIANT.NEUTRAL,
       constraints: [({ values }: { values: string[] }) => (values.length >= 2 ? "max 2" : null)],
     });
-    const { container } = render(TagsInputField, props);
+    const { container } = await render(TagsInputField, props);
     const main = container.querySelector("input") as HTMLInputElement;
 
     await paste(main, "a,b,c");
@@ -314,7 +314,7 @@ describe("Specify props & state transition & event handlers", async () => {
       variant: VARIANT.NEUTRAL,
       constraints: [({ value }: { value: string }) => (value === "bad" ? "bad value" : null)],
     });
-    const { container } = render(TagsInputField, props);
+    const { container } = await render(TagsInputField, props);
     const main = container.querySelector("input") as HTMLInputElement;
 
     await userEvent.type(main, "bad");
@@ -331,7 +331,7 @@ describe("Specify props & state transition & event handlers", async () => {
       variant: VARIANT.NEUTRAL,
       constraints: [({ value }: { value: string }) => (value === "bad" ? "bad value" : null)],
     });
-    const { container } = render(TagsInputField, props);
+    const { container } = await render(TagsInputField, props);
     const main = container.querySelector("input") as HTMLInputElement;
 
     await userEvent.type(main, "bad");
@@ -350,7 +350,7 @@ describe("Specify props & state transition & event handlers", async () => {
       values: [] as string[],
       tagsInput: { separator: ";" },
     });
-    const { container } = render(TagsInputField, props);
+    const { container } = await render(TagsInputField, props);
     const main = container.querySelector("input") as HTMLInputElement;
 
     await userEvent.type(main, "a,");
@@ -367,7 +367,7 @@ describe("Specify props & state transition & event handlers", async () => {
       values: [] as string[],
       tagsInput: { paste: false },
     });
-    const { container } = render(TagsInputField, props);
+    const { container } = await render(TagsInputField, props);
 
     await paste(container.querySelector("input") as HTMLInputElement, "a,b");
 
@@ -379,7 +379,7 @@ describe("Specify props & state transition & event handlers", async () => {
       values: ["a"] as string[],
       tagsInput: { removeAriaLabel: (t: string) => `del ${t}` },
     });
-    const { container } = render(TagsInputField, props);
+    const { container } = await render(TagsInputField, props);
 
     expect(byBtnName(container, "del a")).toBeTruthy();
   });
@@ -390,7 +390,7 @@ describe("Specify props & state transition & event handlers", async () => {
       variant: VARIANT.NEUTRAL,
       constraints: [mockConstraint],
     });
-    const { container } = render(TagsInputField, props);
+    const { container } = await render(TagsInputField, props);
     const main = container.querySelector("input") as HTMLInputElement;
 
     await userEvent.type(main, "a");
@@ -417,7 +417,7 @@ describe("Specify props & state transition & event handlers", async () => {
       variant: VARIANT.NEUTRAL,
       validations: [mockValidation],
     });
-    const { container } = render(TagsInputField, props);
+    const { container } = await render(TagsInputField, props);
     const main = container.querySelector("input") as HTMLInputElement;
 
     main.dispatchEvent(new Event("invalid", { cancelable: true }));
@@ -436,7 +436,7 @@ describe("Specify props & state transition & event handlers", async () => {
       values: [] as string[],
       variant: VARIANT.NEUTRAL,
     });
-    const { container } = render(TagsInputField, props);
+    const { container } = await render(TagsInputField, props);
     const main = container.querySelector("input") as HTMLInputElement;
 
     // Add a tag
@@ -467,7 +467,7 @@ describe("Specify props & state transition & event handlers", async () => {
       variant: VARIANT.NEUTRAL,
       validations,
     });
-    const { container } = render(TagsInputField, props);
+    const { container } = await render(TagsInputField, props);
     const whole = container.querySelector('[role="group"]') as HTMLDivElement;
     const lbl = byText(container, label);
     const ext = byText(lbl, extra);
@@ -536,7 +536,7 @@ describe("Specify props & state transition & event handlers", async () => {
       validations,
       styling: clsid,
     });
-    const { container } = render(TagsInputField, props);
+    const { container } = await render(TagsInputField, props);
     const whole = container.querySelector('[role="group"]') as HTMLDivElement;
     const lbl = byText(container, label);
     const ext = byText(lbl, extra);
@@ -622,7 +622,7 @@ describe("Specify props & state transition & event handlers", async () => {
       validations,
       styling,
     });
-    const { container } = render(TagsInputField, props);
+    const { container } = await render(TagsInputField, props);
     const whole = container.querySelector('[role="group"]') as HTMLDivElement;
     const lbl = byText(container, label);
     const ext = byText(lbl, extra);
@@ -693,7 +693,7 @@ describe("a11y, structure, form & review fixes", async () => {
       validations: userValidations,
     });
 
-    render(TagsInputField, props);
+    await render(TagsInputField, props);
 
     expect(userConstraints).toHaveLength(1);
     expect(userValidations).toHaveLength(1);
@@ -701,7 +701,7 @@ describe("a11y, structure, form & review fixes", async () => {
 
   test("name produces hidden inputs and leaves the visible control unnamed", async () => {
     const props = { name: "tags", values: ["a", "b"] };
-    const { container } = render(TagsInputField, props);
+    const { container } = await render(TagsInputField, props);
     const main = container.querySelector('input:not([type="hidden"])') as HTMLInputElement;
     const hidden = container.querySelectorAll('input[type="hidden"]') as NodeListOf<HTMLInputElement>;
 
@@ -713,7 +713,7 @@ describe("a11y, structure, form & review fixes", async () => {
 
   test("name set on field renders hidden inputs", async () => {
     const props = { values: ["a"], name: "tags" };
-    const { container } = render(TagsInputField, props);
+    const { container } = await render(TagsInputField, props);
     const hidden = container.querySelectorAll('input[type="hidden"]') as NodeListOf<HTMLInputElement>;
 
     expect(hidden).toHaveLength(1);
@@ -726,7 +726,7 @@ describe("a11y, structure, form & review fixes", async () => {
       values: [] as string[],
       variant: VARIANT.NEUTRAL,
     });
-    const { container } = render(TagsInputFieldEmbedded, {
+    const { container } = await render(TagsInputFieldEmbedded, {
       field: props,
       input: { variant: "somethingElse" },
     });
@@ -749,7 +749,7 @@ describe("a11y, structure, form & review fixes", async () => {
       constraints: [mockConstraint],
       variant: VARIANT.NEUTRAL,
     });
-    const { container } = render(TagsInputField, props);
+    const { container } = await render(TagsInputField, props);
     const main = container.querySelector("input") as HTMLInputElement;
 
     await userEvent.type(main, "   ");
@@ -768,7 +768,7 @@ describe("a11y, structure, form & review fixes", async () => {
       constraints: [constraintFn],
       variant: VARIANT.NEUTRAL,
     });
-    const { container } = render(TagsInputField, props);
+    const { container } = await render(TagsInputField, props);
     const main = container.querySelector("input") as HTMLInputElement;
 
     await userEvent.type(main, "  a  ");
@@ -785,7 +785,7 @@ describe("a11y, structure, form & review fixes", async () => {
       constraints: [constraintFn],
       variant: VARIANT.NEUTRAL,
     });
-    const { container } = render(TagsInputField, props);
+    const { container } = await render(TagsInputField, props);
     const main = container.querySelector("input") as HTMLInputElement;
 
     await userEvent.type(main, "  ab  ");
@@ -802,7 +802,7 @@ describe("a11y, structure, form & review fixes", async () => {
       validations: [({ value }: { value: string[] }) => (value.length < 2 ? "need 2" : null)],
       variant: VARIANT.NEUTRAL,
     });
-    const { container } = render(TagsInputField, props);
+    const { container } = await render(TagsInputField, props);
     const main = container.querySelector("input") as HTMLInputElement;
 
     await userEvent.type(main, "second");
@@ -822,7 +822,7 @@ describe("a11y, structure, form & review fixes", async () => {
       constraints: [({ values }: { values: string[] }) => (values.length >= 2 ? "max" : null)],
       variant: VARIANT.NEUTRAL,
     });
-    const { container } = render(TagsInputField, props);
+    const { container } = await render(TagsInputField, props);
     const main = container.querySelector("input") as HTMLInputElement;
 
     await userEvent.type(main, "t3");
@@ -847,7 +847,7 @@ describe("a11y, structure, form & review fixes", async () => {
       validations: [({ value }: { value: string[] }) => (value.length < 2 ? "need 2" : null)],
       variant: VARIANT.NEUTRAL,
     });
-    const { container } = render(TagsInputField, props);
+    const { container } = await render(TagsInputField, props);
     const main = container.querySelector("input") as HTMLInputElement;
 
     await userEvent.type(main, "one");
@@ -867,7 +867,7 @@ describe("a11y, structure, form & review fixes", async () => {
       validations: [() => null],
       variant: VARIANT.NEUTRAL,
     });
-    const { container } = render(TagsInputField, props);
+    const { container } = await render(TagsInputField, props);
     const main = container.querySelector("input") as HTMLInputElement;
 
     await userEvent.type(main, "one");
@@ -882,7 +882,7 @@ describe("a11y, structure, form & review fixes", async () => {
       values: [] as string[],
       tagsInput: { separator: ";" },
     });
-    const { container } = render(TagsInputFieldEmbedded, {
+    const { container } = await render(TagsInputFieldEmbedded, {
       field: props,
       input: { separator: "|" },
     });
@@ -903,7 +903,7 @@ describe("a11y, structure, form & review fixes", async () => {
       values: [] as string[],
       variant: VARIANT.NEUTRAL,
     });
-    const { container } = render(TagsInputFieldEmbedded, {
+    const { container } = await render(TagsInputFieldEmbedded, {
       field: props,
       input: { events: { onadd } },
     });
@@ -922,7 +922,7 @@ describe("a11y, structure, form & review fixes", async () => {
       values: [] as string[],
       variant: VARIANT.NEUTRAL,
     });
-    const rendered = render(TagsInputFieldEmbedded, {
+    const rendered = await render(TagsInputFieldEmbedded, {
       field: props2,
       input: { events: { onadd: onadd2 } },
     });
@@ -942,7 +942,7 @@ describe("a11y, structure, form & review fixes", async () => {
     const props = $state({
       values: ["a", "b"],
     });
-    const { container } = render(TagsInputFieldEmbedded, {
+    const { container } = await render(TagsInputFieldEmbedded, {
       field: props,
       input: { events: { onremove } },
     });
@@ -960,7 +960,7 @@ describe("a11y, structure, form & review fixes", async () => {
     const props = $state({
       variant: VARIANT.ACTIVE,
     });
-    const { container } = render(TagsInputFieldEmbedded, {
+    const { container } = await render(TagsInputFieldEmbedded, {
       field: props,
       input: { onchange },
     });
@@ -979,7 +979,7 @@ describe("a11y, structure, form & review fixes", async () => {
       label: undefined as string | undefined,
       bottom,
     });
-    const { container } = render(TagsInputField, props);
+    const { container } = await render(TagsInputField, props);
     const whole = container.querySelector('[role="group"]') as HTMLDivElement;
 
     expect(container.querySelector(`.${PARTS.TOP}`)).toBeNull();
@@ -997,7 +997,7 @@ describe("a11y, structure, form & review fixes", async () => {
 
   test("reactive bottom updates description wiring", async () => {
     const props = $state({ bottom: "help-1" });
-    const { container } = render(TagsInputField, props);
+    const { container } = await render(TagsInputField, props);
     const main = container.querySelector("input") as HTMLInputElement;
 
     byText(container, "help-1");
@@ -1017,7 +1017,7 @@ describe("a11y, structure, form & review fixes", async () => {
       constraints: [({ values }: { values: string[] }) => (values.length >= 2 ? "max" : null)],
       variant: VARIANT.NEUTRAL,
     });
-    const { container } = render(TagsInputField, props);
+    const { container } = await render(TagsInputField, props);
     const main = container.querySelector("input") as HTMLInputElement;
 
     await userEvent.type(main, "t3");
@@ -1036,7 +1036,7 @@ describe("a11y, structure, form & review fixes", async () => {
 
   test("remove button name and type are exposed through Field", async () => {
     const props = { values: ["alpha"] };
-    const { container } = render(TagsInputField, props);
+    const { container } = await render(TagsInputField, props);
     const button = byBtnName(container, /alpha/);
 
     await element(button).toHaveAttribute("type", "button");
@@ -1046,7 +1046,7 @@ describe("a11y, structure, form & review fixes", async () => {
     const props = $state({
       element: undefined as TagsInputFieldElement,
     });
-    const { container } = render(TagsInputField, props);
+    const { container } = await render(TagsInputField, props);
     const main = container.querySelector("input") as HTMLInputElement;
 
     await tick();
@@ -1057,7 +1057,7 @@ describe("a11y, structure, form & review fixes", async () => {
 
 describe("Compound / children", async () => {
   test("default child renders without children", async () => {
-    const { container } = render(TagsInputField);
+    const { container } = await render(TagsInputField);
     const whole = container.querySelector('[role="group"]') as HTMLDivElement;
     const middle = container.querySelector(`.${PARTS.MIDDLE}`) as HTMLElement;
     const main = middle.querySelector("input") as HTMLInputElement;
@@ -1070,7 +1070,7 @@ describe("Compound / children", async () => {
 
   test("explicit child wires value add to field", async () => {
     const props = $state({ values: [] as string[] });
-    const { container } = render(TagsInputFieldEmbedded, { field: props });
+    const { container } = await render(TagsInputFieldEmbedded, { field: props });
     const main = container.querySelector("input") as HTMLInputElement;
 
     await userEvent.type(main, "x");
@@ -1086,7 +1086,7 @@ describe("Compound / children", async () => {
       bottom,
       variant: VARIANT.NEUTRAL,
     });
-    const { container } = render(TagsInputFieldEmbedded, { field: props });
+    const { container } = await render(TagsInputFieldEmbedded, { field: props });
     const main = container.querySelector("input") as HTMLInputElement;
 
     main.dispatchEvent(new Event("invalid", { cancelable: true }));
@@ -1094,7 +1094,7 @@ describe("Compound / children", async () => {
 
     const alert = container.querySelector('[role="alert"]') as HTMLDivElement;
     expect(props.variant).toBe(VARIANT.INACTIVE);
-    await element(alert).toHaveTextContent("too few");
+    await element(alert).toMatchTextContent("too few");
     await element(main).toHaveAttribute("aria-invalid", "true");
     await element(main).toHaveAttribute("aria-errormessage", alert.id);
     await element(main).toHaveAccessibleErrorMessage("too few");
@@ -1102,7 +1102,7 @@ describe("Compound / children", async () => {
 
   test("explicit child honours presentational props", async () => {
     const props = $state({ values: ["a"] });
-    const { container } = render(TagsInputFieldEmbedded, {
+    const { container } = await render(TagsInputFieldEmbedded, {
       field: props,
       input: { side: "right" },
     });
@@ -1117,7 +1117,7 @@ describe("Compound / children", async () => {
     const props = $state({
       element: undefined as TagsInputFieldElement,
     });
-    const { container } = render(TagsInputFieldEmbedded, { field: props });
+    const { container } = await render(TagsInputFieldEmbedded, { field: props });
     const main = container.querySelector("input") as HTMLInputElement;
 
     await tick();
@@ -1132,7 +1132,7 @@ describe("Compound / children", async () => {
       constraints: [({ values }: { values: string[] }) => (values.length >= 2 ? "max" : null)],
       variant: VARIANT.NEUTRAL,
     });
-    const { container } = render(TagsInputField, props);
+    const { container } = await render(TagsInputField, props);
     const main = container.querySelector("input") as HTMLInputElement;
 
     await userEvent.type(main, "c");
@@ -1146,7 +1146,7 @@ describe("Compound / children", async () => {
 
 describe("accessibility (axe)", () => {
   test("default render has no violations", async () => {
-    const { container } = render(TagsInputField, { label });
+    const { container } = await render(TagsInputField, { label });
 
     expect(await axe.run(container)).toHaveNoViolations();
   });
@@ -1158,7 +1158,7 @@ describe("accessibility (axe)", () => {
       variant: VARIANT.NEUTRAL,
       validations: [({ value }: { value: string[] }) => (value.length === 0 ? msg : "")],
     });
-    const { container } = render(TagsInputField, props);
+    const { container } = await render(TagsInputField, props);
     const main = container.querySelector("input") as HTMLInputElement;
 
     main.dispatchEvent(new Event("invalid", { cancelable: true }));

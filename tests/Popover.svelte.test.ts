@@ -10,7 +10,7 @@ import PopoverMenu from "./fixtures/PopoverMenu.svelte";
 import type { AxeMatchers } from "vitest-axe/matchers";
 
 declare module "vitest" {
-  interface Assertion<T = any> extends AxeMatchers {}
+  interface Assertion<R, T> extends AxeMatchers {}
 }
 
 const content = "Panel content";
@@ -68,7 +68,7 @@ afterEach(() => {
 
 describe("Popover structure, a11y, and positioning", () => {
   test("renders trigger, panel, snippets, and a11y wiring", async () => {
-    const { container } = render(Popover, { label: "Open", children });
+    const { container } = await render(Popover, { label: "Open", children });
     const button = trigger(container);
     const pop = panel(container);
     expect(button.isConnected).toBe(true);
@@ -80,15 +80,15 @@ describe("Popover structure, a11y, and positioning", () => {
     await expect.element(button).toHaveAttribute("aria-haspopup", "true");
     await expect.element(button).toHaveAttribute("type", "button");
     await expect.element(pop).not.toHaveAttribute("role");
-    const snippet = render(Popover, { label, children, variant: VARIANT.ACTIVE, open: true });
+    const snippet = await render(Popover, { label, children, variant: VARIANT.ACTIVE, open: true });
     await flush();
     expect(snippet.container.querySelector("[data-testid='label']")?.textContent).toBe(`open-${VARIANT.ACTIVE}`);
     for (const ariaRole of ["menu", "listbox", "dialog"] as const) {
-      const roles = render(Popover, { label: "Open", children, ariaRole });
+      const roles = await render(Popover, { label: "Open", children, ariaRole });
       await expect.element(trigger(roles.container)).toHaveAttribute("aria-haspopup", ariaRole);
       await expect.element(panel(roles.container)).toHaveAttribute("role", ariaRole);
     }
-    const manual = render(Popover, { label: "Open", children, manual: true });
+    const manual = await render(Popover, { label: "Open", children, manual: true });
     await expect.element(panel(manual.container)).toHaveAttribute("popover", "manual");
   });
 
@@ -113,7 +113,7 @@ describe("Popover structure, a11y, and positioning", () => {
       offset: 8,
       matchWidth: true,
     });
-    const { container } = render(Popover, props as any);
+    const { container } = await render(Popover, props as any);
     const button = trigger(container);
     const pop = panel(container);
     await expect.element(button).toHaveClass("pop", PARTS.LABEL, VARIANT.ACTIVE, "mine");
@@ -140,19 +140,19 @@ describe("Popover structure, a11y, and positioning", () => {
     expect(pop.getAttribute("style")).toContain("min-width: anchor-size(width)");
     expect(pop.getAttribute("style")).toContain("position-try-fallbacks: flip-block, flip-inline");
     expect(pop.getAttribute("style")).toContain("overflow: visible");
-    const fixed = render(Popover, { label: "Open", children, position: "right", align: "end", autoFlip: false });
+    const fixed = await render(Popover, { label: "Open", children, position: "right", align: "end", autoFlip: false });
     expect(panel(fixed.container).getAttribute("style")).toContain("position-area: right span-top");
     expect(panel(fixed.container).getAttribute("style")).not.toContain("position-try-fallbacks");
     expect(panel(fixed.container).getAttribute("style")).not.toContain("min-width: anchor-size(width)");
     expect(panel(fixed.container).getAttribute("style")).not.toContain("overflow");
-    const defaults = render(Popover, { label: "Open", children });
+    const defaults = await render(Popover, { label: "Open", children });
     expect(trigger(defaults.container).getAttribute("style")).toContain("anchor-name: --svs-popover");
     expect(panel(defaults.container).getAttribute("style")).toContain("position-area: span-right bottom");
     expect(panel(defaults.container).getAttribute("style")).toContain("position-try-fallbacks: flip-block, flip-inline");
-    const left = render(Popover, { label: "Open", children, position: "left", align: "start", offset: 8 });
+    const left = await render(Popover, { label: "Open", children, position: "left", align: "start", offset: 8 });
     expect(panel(left.container).getAttribute("style")).toContain("position-area: left span-bottom");
     expect(panel(left.container).getAttribute("style")).toContain("margin-right: 8px");
-    const none = render(Popover, { label: "Open", children, offset: 0 });
+    const none = await render(Popover, { label: "Open", children, offset: 0 });
     expect(panel(none.container).getAttribute("style")).not.toContain("margin-");
   });
 
@@ -161,7 +161,7 @@ describe("Popover structure, a11y, and positioning", () => {
     const onfocusin = vi.fn();
     const onpointerleave = vi.fn();
     const onfocusout = vi.fn();
-    const { container } = render(Popover, { label: "Open", children, onpointerenter, onfocusin, onpointerleave, onfocusout } as any);
+    const { container } = await render(Popover, { label: "Open", children, onpointerenter, onfocusin, onpointerleave, onfocusout } as any);
     const button = trigger(container);
     await pointerEnter(button);
     await focusIn(button);
@@ -176,13 +176,13 @@ describe("Popover structure, a11y, and positioning", () => {
 
 describe("Popover open synchronization and menu context", () => {
   test("opens and closes through the real Popover API", async () => {
-    const initial = render(PopoverMenu, { open: true });
+    const initial = await render(PopoverMenu, { open: true });
     const initialPanel = panel(initial.container);
     await flush();
     expect(initialPanel.matches(":popover-open")).toBe(true);
     await expect.element(trigger(initial.container)).toHaveAttribute("aria-expanded", "true");
     const props = $state({ open: false });
-    const { container } = render(PopoverMenu, props);
+    const { container } = await render(PopoverMenu, props);
     const pop = panel(container);
     const opened = new Promise<void>((resolve) => pop.addEventListener("toggle", () => resolve(), { once: true }));
     props.open = true;
@@ -200,7 +200,7 @@ describe("Popover open synchronization and menu context", () => {
 
   test("synchronizes native ToggleEvent state without re-entering the real API", async () => {
     const props = $state({ open: false });
-    const { container } = render(PopoverMenu, props);
+    const { container } = await render(PopoverMenu, props);
     const pop = panel(container);
     toggle(pop, "open");
     await flush();
@@ -215,11 +215,11 @@ describe("Popover open synchronization and menu context", () => {
   });
 
   test("provides nested menu theme, focus, and close-on-item-activation", async () => {
-    const themed = render(PopoverMenu, { open: true, variant: VARIANT.ACTIVE, styling: "ctx" });
+    const themed = await render(PopoverMenu, { open: true, variant: VARIANT.ACTIVE, styling: "ctx" });
     await flush();
     await expect.element(menu(themed.container)).toHaveClass("ctx", PARTS.WHOLE, VARIANT.ACTIVE);
     const props = $state({ open: false, onselect: vi.fn() });
-    const { container } = render(PopoverMenu, props);
+    const { container } = await render(PopoverMenu, props);
     props.open = true;
     await flush();
     const cut = item(container, "Cut");
@@ -236,7 +236,7 @@ describe("Popover hover behavior", () => {
   test("opens on pointer/focus and stays open until leaving both trigger and panel", async () => {
     setHover(true);
     const props = $state({ open: false, hover: true });
-    const { container } = render(PopoverMenu, props);
+    const { container } = await render(PopoverMenu, props);
     const button = trigger(container);
     const pop = panel(container);
     await pointerEnter(button);
@@ -258,7 +258,7 @@ describe("Popover hover behavior", () => {
     const onpointerleave = vi.fn();
     const onfocusout = vi.fn();
     const props = $state({ label: "Open", children, hover: true, open: false, onpointerenter, onfocusin, onpointerleave, onfocusout });
-    const { container } = render(Popover, props as any);
+    const { container } = await render(Popover, props as any);
     const button = trigger(container);
     await pointerEnter(button);
     expect(props.open).toBe(true);
@@ -273,7 +273,7 @@ describe("Popover hover behavior", () => {
     expect(props.open).toBe(false);
     expect(onfocusout).toHaveBeenCalledTimes(1);
     const disabled = $state({ open: false });
-    const disabledRender = render(PopoverMenu, disabled);
+    const disabledRender = await render(PopoverMenu, disabled);
     await pointerEnter(trigger(disabledRender.container));
     expect(disabled.open).toBe(false);
   });
@@ -285,7 +285,7 @@ describe("Popover hover behavior", () => {
     const onpointerleave = vi.fn();
     const onfocusout = vi.fn();
     const props = $state({ label: "Open", children, hover: true, open: false, onpointerenter, onfocusin, onpointerleave, onfocusout });
-    const { container } = render(Popover, props as any);
+    const { container } = await render(Popover, props as any);
     const button = trigger(container);
     await pointerEnter(button);
     await focusIn(button);
@@ -297,7 +297,7 @@ describe("Popover hover behavior", () => {
     expect(onpointerleave).toHaveBeenCalledTimes(1);
     expect(onfocusout).toHaveBeenCalledTimes(1);
     const menuProps = $state({ open: false, hover: true });
-    const menuRender = render(PopoverMenu, menuProps);
+    const menuRender = await render(PopoverMenu, menuProps);
     const pop = panel(menuRender.container);
     toggle(pop, "open");
     await flush();
@@ -313,13 +313,13 @@ describe("Popover hover behavior", () => {
 
 describe("accessibility (axe)", () => {
   test("closed render has no violations", async () => {
-    const { container } = render(Popover, { label: "Open", children });
+    const { container } = await render(Popover, { label: "Open", children });
 
     expect(await axe.run(container)).toHaveNoViolations();
   });
 
   test("open render has no violations", async () => {
-    const { container } = render(Popover, { label: "Open", children, open: true });
+    const { container } = await render(Popover, { label: "Open", children, open: true });
     await flush();
 
     expect(await axe.run(container)).toHaveNoViolations();

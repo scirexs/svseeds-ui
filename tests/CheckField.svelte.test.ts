@@ -9,7 +9,7 @@ import CheckFieldBindable from "./fixtures/CheckFieldBindable.svelte";
 import type { AxeMatchers } from "vitest-axe/matchers";
 
 declare module "vitest" {
-  interface Assertion<T = any> extends AxeMatchers {}
+  interface Assertion<R, T> extends AxeMatchers {}
 }
 
 const label = "label_text";
@@ -32,8 +32,8 @@ const byText = (node: ParentNode, text: string) => {
   const found = Array.from(node.querySelectorAll("*")).filter((el) => el.textContent?.includes(text));
   return (found.find((el) => !Array.from(el.children).some((child) => child.textContent?.includes(text))) ?? found[0]) as HTMLElement;
 };
-const render = (component: any, props?: any) => {
-  const result = svRender(component, props);
+const render = async (component: any, props?: any) => {
+  const result = await svRender(component, props);
   const { container } = result;
   return {
     ...result,
@@ -91,9 +91,9 @@ const adesc = (el: Element, value: string) => txt(referenced(el, "aria-described
 describe("Switching existence of elements", () => {
   const attachfn = () => {};
 
-  test("w/ options only", () => {
+  test("w/ options only", async () => {
     const props = { options };
-    const { getAllByRole } = render(CheckField, props);
+    const { getAllByRole } = await render(CheckField, props);
     const whole = getAllByRole("group")[0] as HTMLDivElement;
     const checkboxes = getAllByRole("checkbox") as HTMLInputElement[];
     expect(whole.children).toHaveLength(1);
@@ -104,9 +104,9 @@ describe("Switching existence of elements", () => {
     });
   });
 
-  test("w/ options and multiple=false (radio)", () => {
+  test("w/ options and multiple=false (radio)", async () => {
     const props = { options, multiple: false };
-    const { getAllByRole } = render(CheckField, props);
+    const { getAllByRole } = await render(CheckField, props);
     const whole = getAllByRole("group")[0] as HTMLDivElement;
     const radios = getAllByRole("radio") as HTMLInputElement[];
     expect(whole.children).toHaveLength(1);
@@ -118,9 +118,9 @@ describe("Switching existence of elements", () => {
     });
   });
 
-  test("w/ label", () => {
+  test("w/ label", async () => {
     const props = { options, label };
-    const { getAllByRole, getByText } = render(CheckField, props);
+    const { getAllByRole, getByText } = await render(CheckField, props);
     const whole = getAllByRole("group")[0] as HTMLDivElement;
     const lbl = getByText(label);
     attr(whole, "aria-labelledby");
@@ -129,9 +129,9 @@ describe("Switching existence of elements", () => {
     expect(whole.lastElementChild?.tagName).toBe("DIV");
   });
 
-  test("w/ label, extra", () => {
+  test("w/ label, extra", async () => {
     const props = { options, label, extra };
-    const { getAllByRole, getByText } = render(CheckField, props);
+    const { getAllByRole, getByText } = await render(CheckField, props);
     const whole = getAllByRole("group")[0] as HTMLDivElement;
     const lbl = getByText(label);
     within(lbl).getByText(extra);
@@ -140,10 +140,10 @@ describe("Switching existence of elements", () => {
     expect(whole.lastElementChild?.tagName).toBe("DIV");
   });
 
-  test("w/ label, extra, aux", () => {
+  test("w/ label, extra, aux", async () => {
     const aux = vi.fn().mockImplementation(auxfn);
     const props = { options, label, extra, aux };
-    const { getAllByRole, getByTestId, getByText } = render(CheckField, props);
+    const { getAllByRole, getByTestId, getByText } = await render(CheckField, props);
     const whole = getAllByRole("group")[0] as HTMLDivElement;
     const lbl = getByText(label);
     const auxsp = getByTestId(auxid);
@@ -154,9 +154,9 @@ describe("Switching existence of elements", () => {
     expect(aux).toHaveBeenCalled();
   });
 
-  test("w/ bottom", () => {
+  test("w/ bottom", async () => {
     const props = { options, bottom };
-    const { getAllByRole } = render(CheckField, props);
+    const { getAllByRole } = await render(CheckField, props);
     const whole = getAllByRole("group")[0] as HTMLDivElement;
     const btm = whole.lastElementChild as HTMLDivElement;
     const middle = whole.querySelector(`[role="group"]`) as HTMLDivElement;
@@ -165,9 +165,9 @@ describe("Switching existence of elements", () => {
     expect(whole.lastElementChild).toBe(btm);
     adesc(middle, bottom);
   });
-  test("w/ reserved bottom", () => {
+  test("w/ reserved bottom", async () => {
     const props = { options, reserve: true };
-    const { getAllByRole } = render(CheckField, props);
+    const { getAllByRole } = await render(CheckField, props);
     const whole = getAllByRole("group")[0] as HTMLDivElement;
     const middle = getAllByRole("group")[1] as HTMLDivElement;
     const btm = whole.lastElementChild as HTMLDivElement;
@@ -178,9 +178,9 @@ describe("Switching existence of elements", () => {
     noattr(middle, "aria-describedby");
   });
 
-  test("w/ bottom and multiple=false", () => {
+  test("w/ bottom and multiple=false", async () => {
     const props = { options, bottom, multiple: false };
-    const { getAllByRole } = render(CheckField, props);
+    const { getAllByRole } = await render(CheckField, props);
     const whole = getAllByRole("group")[0] as HTMLDivElement;
     const btm = whole.lastElementChild as HTMLDivElement;
     const middle = whole.querySelector(`[role="radiogroup"]`) as HTMLDivElement;
@@ -190,9 +190,9 @@ describe("Switching existence of elements", () => {
     adesc(middle, bottom);
   });
 
-  test("w/ bottom of attach input", () => {
+  test("w/ bottom of attach input", async () => {
     const props = { options, bottom, attach: attachfn };
-    const { getAllByRole } = render(CheckField, props);
+    const { getAllByRole } = await render(CheckField, props);
     const whole = getAllByRole("group")[0] as HTMLDivElement;
     const btm = whole.lastElementChild as HTMLDivElement;
     const middle = whole.querySelector(`[role="group"]`) as HTMLDivElement;
@@ -202,17 +202,17 @@ describe("Switching existence of elements", () => {
     adesc(middle, bottom);
   });
 
-  test("w/ blank string", () => {
+  test("w/ blank string", async () => {
     const props = { options, label: " ", bottom: " " };
-    const { getAllByRole } = render(CheckField, props);
+    const { getAllByRole } = await render(CheckField, props);
     const whole = getAllByRole("group")[0] as HTMLDivElement;
     expect(whole.children).toHaveLength(1);
     expect(whole.firstElementChild?.tagName).toBe("DIV");
   });
 
-  test("w/ bottom below middle", () => {
+  test("w/ bottom below middle", async () => {
     const props = { options, bottom };
-    const { getAllByRole } = render(CheckField, props);
+    const { getAllByRole } = await render(CheckField, props);
     const whole = getAllByRole("group")[0] as HTMLDivElement;
     const btm = whole.lastElementChild as HTMLDivElement;
     const middle = whole.querySelector(`[role="group"]`) as HTMLDivElement;
@@ -221,8 +221,8 @@ describe("Switching existence of elements", () => {
     expect(whole.lastElementChild).toBe(btm);
   });
 
-  test("w/ empty options", () => {
-    const { queryByRole } = render(CheckField, { options: new Map() });
+  test("w/ empty options", async () => {
+    const { queryByRole } = await render(CheckField, { options: new Map() });
     expect(queryByRole("group")).toBeNull();
   });
 
@@ -233,7 +233,7 @@ describe("Switching existence of elements", () => {
       initialValues: ["option1", "option3"],
       onchange,
     });
-    const { getAllByRole, getByTestId, rerender } = render(CheckFieldBindable, props);
+    const { getAllByRole, getByTestId, rerender } = await render(CheckFieldBindable, props);
 
     await tick();
     txt(getByTestId("elements"), "3");
@@ -265,7 +265,7 @@ describe("Specify attrs & state transition & event handlers", () => {
 
   test("reserved bottom stays mounted across error transition", async () => {
     const props = $state({ options, reserve: true, variant: VARIANT.NEUTRAL, validations, values: [] });
-    const { getAllByRole, getByRole } = render(CheckField, props);
+    const { getAllByRole, getByRole } = await render(CheckField, props);
     const whole = getAllByRole("group")[0] as HTMLDivElement;
     const middle = getAllByRole("group")[1] as HTMLDivElement;
     const checkboxes = getAllByRole("checkbox") as HTMLInputElement[];
@@ -284,27 +284,27 @@ describe("Specify attrs & state transition & event handlers", () => {
     txt(btm, "");
   });
 
-  test("w/ default values", () => {
+  test("w/ default values", async () => {
     const values = ["option1", "option3"];
     const props = { options, values };
-    const { getAllByRole } = render(CheckField, props);
+    const { getAllByRole } = await render(CheckField, props);
     const checkboxes = getAllByRole("checkbox") as HTMLInputElement[];
     checked(checkboxes[0]);
     notChecked(checkboxes[1]);
     checked(checkboxes[2]);
   });
 
-  test("w/ default values for radio", () => {
+  test("w/ default values for radio", async () => {
     const values = ["option2"];
     const props = { options, values, multiple: false };
-    const { getAllByRole } = render(CheckField, props);
+    const { getAllByRole } = await render(CheckField, props);
     const radios = getAllByRole("radio") as HTMLInputElement[];
     notChecked(radios[0]);
     checked(radios[1]);
     notChecked(radios[2]);
   });
 
-  test("w/ specify ignored attrs", () => {
+  test("w/ specify ignored attrs", async () => {
     const props = {
       options,
       value: "v",
@@ -313,7 +313,7 @@ describe("Specify attrs & state transition & event handlers", () => {
       name: "custom_name",
       onchange: vi.fn(),
     } as any;
-    const { getAllByRole } = render(CheckField, props);
+    const { getAllByRole } = await render(CheckField, props);
     const checkboxes = getAllByRole("checkbox") as HTMLInputElement[];
     checkboxes.forEach((checkbox) => {
       noattr(checkbox, "value", "v"); // per-option value wins
@@ -323,14 +323,14 @@ describe("Specify attrs & state transition & event handlers", () => {
     });
   });
 
-  test("w/ specify major attrs", () => {
+  test("w/ specify major attrs", async () => {
     const props = {
       options,
       required: true,
       disabled: true,
       "data-testid": "test-input",
     };
-    const { getAllByTestId } = render(CheckField, props);
+    const { getAllByTestId } = await render(CheckField, props);
     const checkboxes = getAllByTestId("test-input") as HTMLInputElement[];
     checkboxes.forEach((checkbox) => {
       attr(checkbox, "required");
@@ -346,7 +346,7 @@ describe("Specify attrs & state transition & event handlers", () => {
       validations: [mockValidation],
       values: [],
     });
-    const { getAllByRole, getByRole } = render(CheckField, props);
+    const { getAllByRole, getByRole } = await render(CheckField, props);
     const checkboxes = getAllByRole("checkbox") as HTMLInputElement[];
 
     // Initially neutral
@@ -382,7 +382,7 @@ describe("Specify attrs & state transition & event handlers", () => {
       validations: [max1],
       values: [],
     });
-    const { getAllByRole, getByRole, queryByRole } = render(CheckField, props);
+    const { getAllByRole, getByRole, queryByRole } = await render(CheckField, props);
     const checkboxes = getAllByRole("checkbox") as HTMLInputElement[];
 
     await userEvent.click(checkboxes[0]);
@@ -416,7 +416,7 @@ describe("Specify attrs & state transition & event handlers", () => {
       validations: [noOption2],
       values: [],
     });
-    const { getAllByRole, getByRole } = render(CheckField, props);
+    const { getAllByRole, getByRole } = await render(CheckField, props);
     const radios = getAllByRole("radio") as HTMLInputElement[];
     const middle = getByRole("radiogroup") as HTMLDivElement;
 
@@ -444,7 +444,7 @@ describe("Specify attrs & state transition & event handlers", () => {
       validations: [max1],
       values: ["option1", "option2"],
     });
-    const { getAllByRole, queryByRole } = render(CheckField, props);
+    const { getAllByRole, queryByRole } = await render(CheckField, props);
     const checkboxes = getAllByRole("checkbox") as HTMLInputElement[];
 
     expect(props.variant).toBe(VARIANT.NEUTRAL);
@@ -464,7 +464,7 @@ describe("Specify attrs & state transition & event handlers", () => {
       validations: [mockValidation],
       values: [],
     });
-    const { getAllByRole, getByRole } = render(CheckField, props);
+    const { getAllByRole, getByRole } = await render(CheckField, props);
     const radios = getAllByRole("radio") as HTMLInputElement[];
     const middle = getByRole("radiogroup") as HTMLDivElement;
 
@@ -493,7 +493,7 @@ describe("Specify attrs & state transition & event handlers", () => {
       constraints: [({ values }: { values: string[] }) => (values.length >= 1 ? "max" : null)],
       values: [] as string[],
     });
-    const { getAllByRole, getByRole } = render(CheckField, props);
+    const { getAllByRole, getByRole } = await render(CheckField, props);
     const checkboxes = getAllByRole("checkbox") as HTMLInputElement[];
 
     await userEvent.click(checkboxes[0]);
@@ -518,7 +518,7 @@ describe("Specify attrs & state transition & event handlers", () => {
       constraints: [({ value }: { value: string }) => (value === "option2" ? "no opt2" : null)],
       values: [] as string[],
     });
-    const { getAllByRole, getByRole } = render(CheckField, props);
+    const { getAllByRole, getByRole } = await render(CheckField, props);
     const checkboxes = getAllByRole("checkbox") as HTMLInputElement[];
 
     await userEvent.click(checkboxes[1]);
@@ -538,7 +538,7 @@ describe("Specify attrs & state transition & event handlers", () => {
       validations: [() => null],
       values: [] as string[],
     });
-    const { getAllByRole, queryByRole } = render(CheckField, props);
+    const { getAllByRole, queryByRole } = await render(CheckField, props);
     const checkboxes = getAllByRole("checkbox") as HTMLInputElement[];
 
     await userEvent.click(checkboxes[0]);
@@ -554,7 +554,7 @@ describe("Specify attrs & state transition & event handlers", () => {
       required: true,
       values: [],
     });
-    const { getAllByRole, getByRole } = render(CheckField, props);
+    const { getAllByRole, getByRole } = await render(CheckField, props);
     const checkboxes = getAllByRole("checkbox") as HTMLInputElement[];
 
     await fireEvent.invalid(checkboxes[0]);
@@ -565,7 +565,7 @@ describe("Specify attrs & state transition & event handlers", () => {
   });
   test("recovers to active when values are set after an invalid submit", async () => {
     const props = $state({ options, values: [] as string[], variant: VARIANT.NEUTRAL, required: true, name: "check-name" });
-    const { getAllByRole } = render(CheckField, props);
+    const { getAllByRole } = await render(CheckField, props);
     const checkboxes = getAllByRole("checkbox") as HTMLInputElement[];
 
     await fireEvent.invalid(checkboxes[0]);
@@ -584,7 +584,7 @@ describe("Specify attrs & state transition & event handlers", () => {
       required: true,
       values: [],
     });
-    const { getAllByRole } = render(CheckField, props);
+    const { getAllByRole } = await render(CheckField, props);
     const checkboxes = getAllByRole("checkbox") as HTMLInputElement[];
 
     checkboxes.forEach((checkbox) => {
@@ -609,7 +609,7 @@ describe("Specify attrs & state transition & event handlers", () => {
       required: true,
       values: [],
     });
-    const { getAllByRole } = render(CheckField, props);
+    const { getAllByRole } = await render(CheckField, props);
     const radios = getAllByRole("radio") as HTMLInputElement[];
 
     radios.forEach((radio) => {
@@ -623,13 +623,13 @@ describe("Specify attrs & state transition & event handlers", () => {
     });
   });
 
-  test("satisfied checkbox required is not spread statically", () => {
+  test("satisfied checkbox required is not spread statically", async () => {
     const props = {
       options,
       required: true,
       values: ["option1"],
     };
-    const { getAllByRole } = render(CheckField, props);
+    const { getAllByRole } = await render(CheckField, props);
     const checkboxes = getAllByRole("checkbox") as HTMLInputElement[];
 
     checkboxes.forEach((checkbox) => {
@@ -646,7 +646,7 @@ describe("Specify attrs & state transition & event handlers", () => {
       required: true,
       values: [],
     });
-    const { getAllByRole, getByRole } = render(CheckField, props);
+    const { getAllByRole, getByRole } = await render(CheckField, props);
     const checkboxes = getAllByRole("checkbox") as HTMLInputElement[];
 
     await fireEvent.invalid(checkboxes[0]);
@@ -668,7 +668,7 @@ describe("Specify attrs & state transition & event handlers", () => {
       required: true,
       values: [],
     });
-    const { getAllByRole } = render(CheckField, props);
+    const { getAllByRole } = await render(CheckField, props);
     const checkboxes = getAllByRole("checkbox") as HTMLInputElement[];
 
     await fireEvent.invalid(checkboxes[0]);
@@ -689,7 +689,7 @@ describe("Specify attrs & state transition & event handlers", () => {
       required: true,
       values: [],
     });
-    const { getAllByRole } = render(CheckField, props);
+    const { getAllByRole } = await render(CheckField, props);
     const checkboxes = getAllByRole("checkbox") as HTMLInputElement[];
     const ev = new Event("invalid", { cancelable: true });
     const preventDefault = vi.spyOn(ev, "preventDefault");
@@ -706,7 +706,7 @@ describe("Specify attrs & state transition & event handlers", () => {
       options,
       values: [],
     });
-    const { getAllByRole } = render(CheckField, props);
+    const { getAllByRole } = await render(CheckField, props);
     const checkboxes = getAllByRole("checkbox") as HTMLInputElement[];
 
     await userEvent.click(checkboxes[0]);
@@ -719,28 +719,28 @@ describe("Specify attrs & state transition & event handlers", () => {
     expect(props.values).toEqual(["option3"]);
   });
 
-  test("elements binding is populated", () => {
+  test("elements binding is populated", async () => {
     const props = $state({
       options,
       elements: [] as HTMLInputElement[],
     });
 
-    render(CheckField, props);
+    await render(CheckField, props);
     expect(props.elements).toHaveLength(options.size);
     props.elements.forEach((element) => {
       expect(element).toBeInstanceOf(HTMLInputElement);
     });
   });
 
-  test("attach is applied to each input", () => {
+  test("attach is applied to each input", async () => {
     const attach = vi.fn();
-    render(CheckField, { options, attach });
+    await render(CheckField, { options, attach });
     expect(attach).toHaveBeenCalledTimes(options.size);
   });
 
   test("name is shared across the group", async () => {
     const defaultProps = $state({ options, values: [] });
-    const { getAllByRole, unmount } = render(CheckField, defaultProps);
+    const { getAllByRole, unmount } = await render(CheckField, defaultProps);
     const checkboxes = getAllByRole("checkbox") as HTMLInputElement[];
     const generatedName = checkboxes[0].name;
 
@@ -751,7 +751,7 @@ describe("Specify attrs & state transition & event handlers", () => {
     unmount();
 
     const radioProps = $state({ options, multiple: false, name: "custom_name", values: [] });
-    const { getAllByRole: getAllRadioByRole } = render(CheckField, radioProps);
+    const { getAllByRole: getAllRadioByRole } = await render(CheckField, radioProps);
     const radios = getAllRadioByRole("radio") as HTMLInputElement[];
 
     radios.forEach((radio) => {
@@ -776,7 +776,7 @@ describe("Specify attrs & state transition & event handlers", () => {
       validations,
       values: [],
     });
-    const { getByTestId, getByText, getAllByRole } = render(CheckField, props);
+    const { getByTestId, getByText, getAllByRole } = await render(CheckField, props);
     const groups = getAllByRole("group");
     const whole = groups[0] as HTMLDivElement;
     const lbl = getByText(label);
@@ -833,7 +833,7 @@ describe("Specify attrs & state transition & event handlers", () => {
       styling: clsid,
       values: [],
     });
-    const { getByTestId, getByText, getAllByRole } = render(CheckField, props);
+    const { getByTestId, getByText, getAllByRole } = await render(CheckField, props);
     const groups = getAllByRole("group");
     const whole = groups[0] as HTMLDivElement;
     const lbl = getByText(label);
@@ -894,7 +894,7 @@ describe("Specify attrs & state transition & event handlers", () => {
       styling,
       values: [],
     });
-    const { getByTestId, getByText, getAllByRole } = render(CheckField, props);
+    const { getByTestId, getByText, getAllByRole } = await render(CheckField, props);
     const groups = getAllByRole("group");
     const whole = groups[0] as HTMLDivElement;
     const lbl = getByText(label);
@@ -936,9 +936,9 @@ describe("Specify attrs & state transition & event handlers", () => {
     has(btm, dynObj.base, dynObj.inactive);
   });
 
-  test("individual checkbox label styling", () => {
+  test("individual checkbox label styling", async () => {
     const props = { options, values: ["option1"] };
-    const { getAllByRole } = render(CheckField, props);
+    const { getAllByRole } = await render(CheckField, props);
     const checkboxes = getAllByRole("checkbox") as HTMLInputElement[];
     const labels = checkboxes.map((cb) => cb.parentElement);
 
@@ -961,7 +961,7 @@ describe("Specify attrs & state transition & event handlers", () => {
 
 describe("accessibility (axe)", () => {
   test("default render has no violations", async () => {
-    const { container } = render(CheckField, { options, label });
+    const { container } = await render(CheckField, { options, label });
 
     expect(await axe.run(container)).toHaveNoViolations();
   });
@@ -976,7 +976,7 @@ describe("accessibility (axe)", () => {
       validations: [({ value }: { value: string[] }) => (value.length === 0 ? msg : "")],
       values: [] as string[],
     });
-    const { container, getAllByRole } = render(CheckField, props);
+    const { container, getAllByRole } = await render(CheckField, props);
     const checkboxes = getAllByRole("checkbox") as HTMLInputElement[];
 
     await fireEvent.invalid(checkboxes[0]);

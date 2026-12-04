@@ -71,3 +71,4 @@
 {"schema":1,"task":"20260715_ikm5wb","type":"fix","error":null,"causes":[],"note":"Implementation and review passed on the first attempt with no findings; feedback promoted Sortable pointer-capture target knowledge without any rework-driving issue."}
 {"schema":1,"task":"20261107_da6muq","type":"fix","error":null,"causes":[],"note":""}
 {"schema":1,"task":"20261204_ys6ozb","type":"fix","error":null,"causes":[],"note":""}
+{"schema":1,"task":"20261204_en7mmb","type":"build","error":null,"causes":[],"note":""}

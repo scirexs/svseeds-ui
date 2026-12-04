@@ -115,8 +115,7 @@ Components (43 `.svelte` files in `src/lib/_svseeds/`), grouped by role:
   package assets in `dist/`, then removes the two generated source files after
   the build.
 - `src/app.html` — SvelteKit shell (dev/check only; not published).
-- `tests/` — Vitest specs: `*.svelte.test.ts` (unit) and `*.svelte.sim.test.ts`
-  (browser/interaction simulation), with fixtures.
+- `tests/` — Vitest specs: `*.svelte.test.ts` (browser specs, real Chromium) and `*.svelte.sim.test.ts` (jsdom simulation), with fixtures under `tests/fixtures/`.
 - `.ws/` — workspace docs (architecture, decisions, knowledge, policy, tasks);
   see `.ws/README.md`.
 - `.ref/` — reference material, incl. the canonical concept docs under
@@ -156,8 +155,12 @@ redirects users to npm — see the generated `mod.ts`):
 
 ## Build / Test / Toolchain
 
-- **Runtime/PM**: Bun. Framework: Svelte 5 (peer `^5.29`) + SvelteKit
-  (adapter-auto) + Vite; TypeScript in strict mode.
+- **Runtime/PM**: Bun. Framework: Svelte 5 (peer `^5.29`) + SvelteKit 3
+  (dev toolchain only — `svelte-kit sync` type generation; adapter-auto) + Vite 8;
+  TypeScript 6 in strict mode (held below 7 until SvelteKit / `@sveltejs/package` /
+  `svelte-check` accept it). Svelte/Kit options live in `vite.config.ts` via the
+  `sveltekit()` plugin — there is no `svelte.config.js`; `tsconfig.json` extends
+  `$app/tsconfig`. See `.ws/decision/025-sveltekit3-template-aligned-toolchain.md`.
 - **Build**: `bun run build` → `src/script/prep.ts` (regenerate `index.ts` +
   `dep.json`) → `@sveltejs/package` → `src/script/post.ts` (assemble `dist/`
   as the publish directory: cleaned `package.json`, generated `jsr.json` +
@@ -166,8 +169,11 @@ redirects users to npm — see the generated `mod.ts`):
   `_core.js` is the unminified output emitted by `@sveltejs/package`; no Terser
   step runs. CI publishes npm and JSR from `dist/`, and release versions are
   single-sourced from the root `package.json`.
-- **Test**: `bun run test` (`vitest --run ./tests`); unit specs run under jsdom,
-  `*.sim.test.ts` run in a real browser via Playwright/Chromium.
+- **Test**: `bun run test` (`vitest --run ./tests`), Vitest 5 with two projects in
+  `vite.config.ts`: `client` — `*.svelte.test.ts` in real Chromium via
+  `@vitest/browser-playwright` (`vitest-browser-svelte`, async `render`) — and
+  `simulation` — `*.svelte.sim.test.ts`, `_core.test.ts`, `prep.test.ts` under jsdom
+  (`@testing-library/svelte`). Failure artifacts go to `.vitest/`.
 - **Type/lint**: `bun run check` (`svelte-kit sync` + `svelte-check`);
   `bun run fmt` (Prettier + prettier-plugin-svelte).
 - Targeted runs: `bunx vitest --run tests/<Component>.svelte.test.ts`.

@@ -9,7 +9,7 @@ import { PARTS, VARIANT } from "#svs/core";
 import type { AxeMatchers } from "vitest-axe/matchers";
 
 declare module "vitest" {
-  interface Assertion<T = any> extends AxeMatchers {}
+  interface Assertion<R, T> extends AxeMatchers {}
 }
 
 const byText = (node: ParentNode, text: string) =>
@@ -41,7 +41,7 @@ describe("Switching existence of elements", () => {
   const attachfn = () => {};
 
   test("minimum props (options only)", async () => {
-    const { container } = render(SelectField, { options });
+    const { container } = await render(SelectField, { options });
     const whole = container.querySelector('[role="group"]') as HTMLDivElement;
     const main = container.querySelector("select") as HTMLSelectElement;
     expect(whole.children).toHaveLength(1);
@@ -58,7 +58,7 @@ describe("Switching existence of elements", () => {
       ["val1", "Text 1"],
       ["val2", "Text 2"],
     ]);
-    const { container } = render(SelectField, { options: mapOptions });
+    const { container } = await render(SelectField, { options: mapOptions });
     const main = container.querySelector("select") as HTMLSelectElement;
     expect(main.children).toHaveLength(3);
     const placeholder = main.children[0] as HTMLOptionElement;
@@ -73,7 +73,7 @@ describe("Switching existence of elements", () => {
   });
   test("w/ label", async () => {
     const props = { options, label };
-    const { container } = render(SelectField, props);
+    const { container } = await render(SelectField, props);
     const whole = container.querySelector('[role="group"]') as HTMLDivElement;
     const main = container.querySelector("select") as HTMLSelectElement;
     const lbl = container.querySelector("label") as HTMLLabelElement;
@@ -86,7 +86,7 @@ describe("Switching existence of elements", () => {
   test("w/ label of attach select", async () => {
     const attach = vi.fn().mockImplementation(attachfn);
     const props = { options, label, attach };
-    const { container } = render(SelectField, props);
+    const { container } = await render(SelectField, props);
     const whole = container.querySelector('[role="group"]') as HTMLDivElement;
     const main = container.querySelector("select") as HTMLSelectElement;
     const lbl = container.querySelector("label") as HTMLLabelElement;
@@ -99,7 +99,7 @@ describe("Switching existence of elements", () => {
   });
   test("w/ extra, w/o label", async () => {
     const props = { options, extra };
-    const { container } = render(SelectField, props);
+    const { container } = await render(SelectField, props);
     const whole = container.querySelector('[role="group"]') as HTMLDivElement;
     const main = container.querySelector("select") as HTMLSelectElement;
     expect(whole.children).toHaveLength(1);
@@ -108,7 +108,7 @@ describe("Switching existence of elements", () => {
   });
   test("w/ label, extra", async () => {
     const props = { options, label, extra };
-    const { container } = render(SelectField, props);
+    const { container } = await render(SelectField, props);
     const whole = container.querySelector('[role="group"]') as HTMLDivElement;
     const main = container.querySelector("select") as HTMLSelectElement;
     const lbl = container.querySelector("label") as HTMLLabelElement;
@@ -121,7 +121,7 @@ describe("Switching existence of elements", () => {
   test("w/ label, extra, aux", async () => {
     const aux = vi.fn().mockImplementation(auxfn);
     const props = { options, label, extra, aux };
-    const { container } = render(SelectField, props);
+    const { container } = await render(SelectField, props);
     const whole = container.querySelector('[role="group"]') as HTMLDivElement;
     const main = container.querySelector("select") as HTMLSelectElement;
     const lbl = container.querySelector("label") as HTMLLabelElement;
@@ -136,7 +136,7 @@ describe("Switching existence of elements", () => {
   test("w/ left", async () => {
     const left = vi.fn().mockImplementation(leftfn);
     const props = { options, left };
-    const { container } = render(SelectField, props);
+    const { container } = await render(SelectField, props);
     const whole = container.querySelector('[role="group"]') as HTMLDivElement;
     const main = container.querySelector("select") as HTMLSelectElement;
     const leftsp = container.querySelector(`[data-testid="${leftid}"]`) as HTMLElement;
@@ -148,7 +148,7 @@ describe("Switching existence of elements", () => {
   test("w/ right", async () => {
     const right = vi.fn().mockImplementation(rightfn);
     const props = { options, right };
-    const { container } = render(SelectField, props);
+    const { container } = await render(SelectField, props);
     const whole = container.querySelector('[role="group"]') as HTMLDivElement;
     const main = container.querySelector("select") as HTMLSelectElement;
     const rightsp = container.querySelector(`[data-testid="${rightid}"]`) as HTMLElement;
@@ -159,7 +159,7 @@ describe("Switching existence of elements", () => {
   });
   test("w/ bottom", async () => {
     const props = { options, bottom };
-    const { container } = render(SelectField, props);
+    const { container } = await render(SelectField, props);
     const whole = container.querySelector('[role="group"]') as HTMLDivElement;
     const main = container.querySelector("select") as HTMLSelectElement;
     const btm = whole.lastElementChild as HTMLDivElement;
@@ -170,19 +170,19 @@ describe("Switching existence of elements", () => {
   });
   test("w/ reserved bottom", async () => {
     const props = { options, reserve: true };
-    const { container } = render(SelectField, props);
+    const { container } = await render(SelectField, props);
     const whole = container.querySelector('[role="group"]') as HTMLDivElement;
     const main = container.querySelector("select") as HTMLSelectElement;
     const btm = whole.lastElementChild as HTMLDivElement;
     await expect.element(btm).toHaveClass("svs-select-field", PARTS.BOTTOM);
-    await expect.element(btm).toHaveTextContent("");
+    await expect.element(btm).toMatchTextContent("");
     expect(whole.children).toHaveLength(2);
     expect(whole.firstElementChild).toBe(main.parentElement);
     await expect.element(main).not.toHaveAttribute("aria-describedby");
   });
   test("w/ bottom of attach select", async () => {
     const props = { options, bottom, attach: attachfn };
-    const { container } = render(SelectField, props);
+    const { container } = await render(SelectField, props);
     const whole = container.querySelector('[role="group"]') as HTMLDivElement;
     const main = container.querySelector("select") as HTMLSelectElement;
     const btm = whole.lastElementChild as HTMLDivElement;
@@ -193,7 +193,7 @@ describe("Switching existence of elements", () => {
   });
   test("w/ blank string", async () => {
     const props = { options, label: " ", bottom: " " };
-    const { container } = render(SelectField, props);
+    const { container } = await render(SelectField, props);
     const whole = container.querySelector('[role="group"]') as HTMLDivElement;
     const main = container.querySelector("select") as HTMLSelectElement;
     expect(whole.children).toHaveLength(1);
@@ -201,7 +201,7 @@ describe("Switching existence of elements", () => {
   });
   test("w/ bottom", async () => {
     const props = { options, bottom };
-    const { container } = render(SelectField, props);
+    const { container } = await render(SelectField, props);
     const whole = container.querySelector('[role="group"]') as HTMLDivElement;
     const main = container.querySelector("select") as HTMLSelectElement;
     const btm = whole.lastElementChild as HTMLDivElement;
@@ -224,28 +224,28 @@ describe("Specify attrs & state transition & event handlers", () => {
 
   test("reserved bottom stays mounted across error transition", async () => {
     const props = $state({ options, reserve: true, value: "val2", variant: VARIANT.NEUTRAL, validations });
-    const { container } = render(SelectField, props);
+    const { container } = await render(SelectField, props);
     const whole = container.querySelector('[role="group"]') as HTMLDivElement;
     const main = container.querySelector("select") as HTMLSelectElement;
     const btm = whole.lastElementChild as HTMLDivElement;
     await expect.element(btm).toHaveClass(seed, PARTS.BOTTOM);
-    await expect.element(btm).toHaveTextContent("");
+    await expect.element(btm).toMatchTextContent("");
     await expect.element(main).not.toHaveAttribute("aria-describedby");
 
     await userEvent.selectOptions(main, "val1");
     expect(container.querySelector('[role="alert"]')).toBe(btm);
-    await expect.element(btm).toHaveTextContent(errmsg);
+    await expect.element(btm).toMatchTextContent(errmsg);
 
     await userEvent.selectOptions(main, "val2");
     expect(whole.lastElementChild).toBe(btm);
     await expect.element(btm).not.toHaveAttribute("role");
-    await expect.element(btm).toHaveTextContent("");
+    await expect.element(btm).toMatchTextContent("");
   });
 
   test("w/ default value", async () => {
     const value = "val2";
     const props = { options, value };
-    const { container } = render(SelectField, props);
+    const { container } = await render(SelectField, props);
     const main = container.querySelector("select") as HTMLSelectElement;
     await expect.element(main).toHaveValue(value);
     const selectedOption = main.querySelector("option[selected]") as HTMLOptionElement;
@@ -255,13 +255,13 @@ describe("Specify attrs & state transition & event handlers", () => {
   test("w/ specify id", async () => {
     const id = "id_foo";
     const props = { options, id };
-    const { container } = render(SelectField, props);
+    const { container } = await render(SelectField, props);
     const main = container.querySelector("select") as HTMLSelectElement;
     await expect.element(main).toHaveAttribute("id", id);
   });
   test("class merged onto select control", async () => {
     const props = { options, class: "merged-class" } as any;
-    const { container } = render(SelectField, props);
+    const { container } = await render(SelectField, props);
     const main = container.querySelector("select") as HTMLSelectElement;
     const root = container.querySelector('[role="group"]') as HTMLElement;
     await expect.element(main).toHaveClass("merged-class"); // merged onto the control (same as ...rest)
@@ -269,7 +269,7 @@ describe("Specify attrs & state transition & event handlers", () => {
   });
   test("w/ specify major attrs", async () => {
     const props = { options, name: "select-name", required: true, disabled: true };
-    const { container } = render(SelectField, props);
+    const { container } = await render(SelectField, props);
     const main = container.querySelector("select") as HTMLSelectElement;
     await expect.element(main).toHaveAttribute("name", "select-name");
     await expect.element(main).toHaveAttribute("required");
@@ -283,7 +283,7 @@ describe("Specify attrs & state transition & event handlers", () => {
       variant: VARIANT.NEUTRAL,
       validations,
     });
-    const { container } = render(SelectField, props);
+    const { container } = await render(SelectField, props);
     const main = container.querySelector("select") as HTMLSelectElement;
 
     expect(props.variant).toBe(VARIANT.NEUTRAL);
@@ -302,7 +302,7 @@ describe("Specify attrs & state transition & event handlers", () => {
       variant: VARIANT.NEUTRAL,
       validations,
     });
-    render(SelectField, props);
+    await render(SelectField, props);
 
     expect(props.variant).toBe(VARIANT.NEUTRAL);
 
@@ -312,14 +312,14 @@ describe("Specify attrs & state transition & event handlers", () => {
     expect(props.variant).toBe(VARIANT.NEUTRAL);
   });
   test("renders with an empty options map", async () => {
-    const { container } = render(SelectField, { options: new SvelteMap<string, string>(), value: "x" });
+    const { container } = await render(SelectField, { options: new SvelteMap<string, string>(), value: "x" });
     const whole = container.querySelector('[role="group"]') as HTMLDivElement;
     const main = container.querySelector("select") as HTMLSelectElement;
     await expect.element(whole).toBeInTheDocument();
     expect(main.children).toHaveLength(0);
   });
   test("placeholder injects a leading empty option with text", async () => {
-    const { container } = render(SelectField, { options, placeholder: "Select..." });
+    const { container } = await render(SelectField, { options, placeholder: "Select..." });
     const main = container.querySelector("select") as HTMLSelectElement;
     expect(main.children).toHaveLength(3);
     const first = main.children[0] as HTMLOptionElement;
@@ -334,7 +334,7 @@ describe("Specify attrs & state transition & event handlers", () => {
       variant: VARIANT.NEUTRAL,
       validations,
     });
-    const { container } = render(SelectField, props);
+    const { container } = await render(SelectField, props);
     const main = container.querySelector("select") as HTMLSelectElement;
 
     await userEvent.selectOptions(main, "val1");
@@ -350,7 +350,7 @@ describe("Specify attrs & state transition & event handlers", () => {
       options,
       variant: VARIANT.NEUTRAL,
     });
-    const { container } = render(SelectField, props);
+    const { container } = await render(SelectField, props);
     const main = container.querySelector("select") as HTMLSelectElement;
 
     expect(main.children).toHaveLength(3);
@@ -366,7 +366,7 @@ describe("Specify attrs & state transition & event handlers", () => {
       ["", "Choose"],
       ["val1", "Option 1"],
     ]);
-    const { container } = render(SelectField, { options: optionsWithEmpty, placeholder: "Select..." });
+    const { container } = await render(SelectField, { options: optionsWithEmpty, placeholder: "Select..." });
     const main = container.querySelector("select") as HTMLSelectElement;
     expect(main.children).toHaveLength(2);
     expect((main.children[0] as HTMLOptionElement).value).toBe("");
@@ -377,7 +377,7 @@ describe("Specify attrs & state transition & event handlers", () => {
       options,
       placeholder: "",
     });
-    const { container } = render(SelectField, props);
+    const { container } = await render(SelectField, props);
     const main = container.querySelector("select") as HTMLSelectElement;
 
     expect(main.children).toHaveLength(3);
@@ -400,7 +400,7 @@ describe("Specify attrs & state transition & event handlers", () => {
       variant: VARIANT.NEUTRAL,
       validations: [mockValidation],
     });
-    const { container } = render(SelectField, props);
+    const { container } = await render(SelectField, props);
     const main = container.querySelector("select") as HTMLSelectElement;
 
     expect(props.variant).toBe(VARIANT.NEUTRAL);
@@ -429,7 +429,7 @@ describe("Specify attrs & state transition & event handlers", () => {
       variant: VARIANT.NEUTRAL,
       required: true,
     });
-    const { container } = render(SelectField, props);
+    const { container } = await render(SelectField, props);
     const main = container.querySelector("select") as HTMLSelectElement;
     main.dispatchEvent(new Event("invalid", { cancelable: true }));
     await tick();
@@ -444,7 +444,7 @@ describe("Specify attrs & state transition & event handlers", () => {
       ["val1", "Option 1"],
     ]);
     const props = $state({ options: optionsWithEmpty, value: "", variant: VARIANT.NEUTRAL, required: true, name: "select-name" });
-    const { container } = render(SelectField, props);
+    const { container } = await render(SelectField, props);
     const main = container.querySelector("select") as HTMLSelectElement;
 
     main.dispatchEvent(new Event("invalid", { cancelable: true }));
@@ -464,7 +464,7 @@ describe("Specify attrs & state transition & event handlers", () => {
       validations: [({ value }: { value: string }) => (value === "" ? "required" : "")],
       required: true,
     });
-    const { container } = render(SelectField, props);
+    const { container } = await render(SelectField, props);
     const main = container.querySelector("select") as HTMLSelectElement;
     main.dispatchEvent(new Event("invalid", { cancelable: true }));
     await tick();
@@ -479,7 +479,7 @@ describe("Specify attrs & state transition & event handlers", () => {
       variant: VARIANT.NEUTRAL,
       validations: [() => null],
     });
-    const { container } = render(SelectField, props);
+    const { container } = await render(SelectField, props);
     const main = container.querySelector("select") as HTMLSelectElement;
 
     await userEvent.selectOptions(main, "val2");
@@ -496,7 +496,7 @@ describe("Specify attrs & state transition & event handlers", () => {
       oninvalid,
       required: true,
     });
-    const { container } = render(SelectField, props);
+    const { container } = await render(SelectField, props);
     const main = container.querySelector("select") as HTMLSelectElement;
 
     main.dispatchEvent(new Event("invalid", { cancelable: true }));
@@ -519,7 +519,7 @@ describe("Specify attrs & state transition & event handlers", () => {
       variant: VARIANT.NEUTRAL,
       validations,
     });
-    const { container } = render(SelectField, props);
+    const { container } = await render(SelectField, props);
     const whole = container.querySelector('[role="group"]') as HTMLDivElement;
     const lbl = container.querySelector("label") as HTMLLabelElement;
     const ext = byText(lbl, extra) as HTMLElement;
@@ -583,7 +583,7 @@ describe("Specify attrs & state transition & event handlers", () => {
       validations,
       styling: clsid,
     });
-    const { container } = render(SelectField, props);
+    const { container } = await render(SelectField, props);
     const whole = container.querySelector('[role="group"]') as HTMLDivElement;
     const lbl = container.querySelector("label") as HTMLLabelElement;
     const ext = byText(lbl, extra) as HTMLElement;
@@ -664,7 +664,7 @@ describe("Specify attrs & state transition & event handlers", () => {
       validations,
       styling,
     });
-    const { container } = render(SelectField, props);
+    const { container } = await render(SelectField, props);
     const whole = container.querySelector('[role="group"]') as HTMLDivElement;
     const lbl = container.querySelector("label") as HTMLLabelElement;
     const ext = byText(lbl, extra) as HTMLElement;
@@ -723,7 +723,7 @@ describe("accessibility (axe)", () => {
   ]);
 
   test("default render has no violations", async () => {
-    const { container } = render(SelectField, { options: auditOptions, label });
+    const { container } = await render(SelectField, { options: auditOptions, label });
 
     expect(await axe.run(container)).toHaveNoViolations();
   });
@@ -737,7 +737,7 @@ describe("accessibility (axe)", () => {
       variant: VARIANT.NEUTRAL,
       validations: [({ value }: { value: string }) => (value === "val1" ? msg : "")],
     });
-    const { container } = render(SelectField, props);
+    const { container } = await render(SelectField, props);
     const main = container.querySelector("select") as HTMLSelectElement;
 
     await userEvent.selectOptions(main, "val1");

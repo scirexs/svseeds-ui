@@ -9,7 +9,7 @@ import FileInputDragProbe from "./fixtures/FileInputDragProbe.svelte";
 import type { AxeMatchers } from "vitest-axe/matchers";
 
 declare module "vitest" {
-  interface Assertion<T = any> extends AxeMatchers {}
+  interface Assertion<R, T> extends AxeMatchers {}
 }
 
 function mkFile(name: string, type = "", size = 10): File {
@@ -53,7 +53,7 @@ describe("_FileInput rendering", () => {
     const children = createRawSnippet((files: () => File[], dragover: () => boolean, variant: () => string) => ({
       render: () => `<span data-testid="probe">${files().length}:${dragover()}:${variant()}</span>`,
     }));
-    const { container, getByTestId } = render(FileInput, {
+    const { container, getByTestId } = await render(FileInput, {
       class: "x",
       multiple: true,
       accept: ".png",
@@ -79,18 +79,18 @@ describe("_FileInput rendering", () => {
     expect([...middle.classList]).toEqual(expect.arrayContaining(["svs-file-input", PARTS.MIDDLE]));
     expect(input.getAttribute("style")).toContain("clip-path: inset(50%)");
     expect(input.getAttribute("style")).not.toContain("pointer-events");
-    await expect.element(getByTestId("probe")).toHaveTextContent(`0:false:${VARIANT.NEUTRAL}`);
+    await expect.element(getByTestId("probe")).toMatchTextContent(`0:false:${VARIANT.NEUTRAL}`);
   });
 
-  test("root is not exposed as a button (no role/tabindex/keydown control)", () => {
-    const { container } = render(FileInput, { children: zone });
+  test("root is not exposed as a button (no role/tabindex/keydown control)", async () => {
+    const { container } = await render(FileInput, { children: zone });
     const root = container.firstElementChild as HTMLDivElement;
     expect(root.hasAttribute("role")).toBe(false);
     expect(root.hasAttribute("tabindex")).toBe(false);
   });
 
   test("root key presses do not proxy activation to the native input", async () => {
-    const { container } = render(FileInput, { children: zone });
+    const { container } = await render(FileInput, { children: zone });
     const root = container.firstElementChild as HTMLDivElement;
     const input = container.querySelector("input") as HTMLInputElement;
     const click = vi.spyOn(input, "click");
@@ -103,8 +103,8 @@ describe("_FileInput rendering", () => {
     expect(click).not.toHaveBeenCalled();
   });
 
-  test("cancelling the picker does not throw (native files resync hook)", () => {
-    const { container } = render(FileInput, { children: zone });
+  test("cancelling the picker does not throw (native files resync hook)", async () => {
+    const { container } = await render(FileInput, { children: zone });
     const input = container.querySelector("input") as HTMLInputElement;
     input.dispatchEvent(new Event("cancel"));
     expect(input.isConnected).toBe(true);
@@ -123,7 +123,7 @@ describe("_FileInput self-validation", () => {
       droppable: true,
       children: zone,
     });
-    const { container } = render(FileInput, { props });
+    const { container } = await render(FileInput, { props });
     const input = container.querySelector("input") as HTMLInputElement;
     const good = mkFile("a.png", "image/png");
     const txt = mkFile("a.txt", "text/plain");
@@ -151,7 +151,7 @@ describe("_FileInput self-validation", () => {
 
   test("single mode replaces, and rejectBy resets after accepted add", async () => {
     const props = $state({ files: [] as File[], rejectBy: [] as FileRejectReason[], accept: ".png", children: zone });
-    const { container } = render(FileInput, { props });
+    const { container } = await render(FileInput, { props });
     const input = container.querySelector("input") as HTMLInputElement;
     const f1 = mkFile("one.png", "image/png");
     const f2 = mkFile("two.png", "image/png");
@@ -182,7 +182,7 @@ describe("_FileInput events and context", () => {
       events: { onadd },
       children: zone,
     });
-    const { container } = render(FileInput, { props });
+    const { container } = await render(FileInput, { props });
     const input = container.querySelector("input") as HTMLInputElement;
 
     await setFiles(input, [keep, veto, rejected]);
@@ -208,7 +208,7 @@ describe("_FileInput events and context", () => {
       events: { onadd },
       children: zone,
     });
-    const { container } = render(FileInput, { props });
+    const { container } = await render(FileInput, { props });
     const input = container.querySelector("input") as HTMLInputElement;
 
     await setFiles(input, [first, second]);
@@ -229,7 +229,7 @@ describe("_FileInput events and context", () => {
       events: { onadd },
       children: zone,
     });
-    const { container } = render(FileInput, { props });
+    const { container } = await render(FileInput, { props });
     const input = container.querySelector("input") as HTMLInputElement;
 
     await setFiles(input, [first, second]);
@@ -249,7 +249,7 @@ describe("_FileInput events and context", () => {
       events: { onadd },
       children: zone,
     });
-    const { container } = render(FileInput, { props });
+    const { container } = await render(FileInput, { props });
     const input = container.querySelector("input") as HTMLInputElement;
 
     await setFiles(input, [next]);
@@ -269,7 +269,7 @@ describe("_FileInput events and context", () => {
       events: { onadd },
       children: zone,
     });
-    const { container } = render(FileInput, { props });
+    const { container } = await render(FileInput, { props });
     const input = container.querySelector("input") as HTMLInputElement;
 
     await setFiles(input, [incoming]);
@@ -289,7 +289,7 @@ describe("_FileInput events and context", () => {
       events: { onadd },
       children: zone,
     });
-    const { container } = render(FileInput, { props });
+    const { container } = await render(FileInput, { props });
     const input = container.querySelector("input") as HTMLInputElement;
 
     await setFiles(input, [rejected]);
@@ -304,7 +304,7 @@ describe("_FileInput events and context", () => {
     const rejected = mkFile("bad.txt", "text/plain");
     const onadd = vi.fn();
     const props = $state({ files: [] as File[], rejectBy: [] as FileRejectReason[], accept: ".png", events: { onadd }, children: zone });
-    const { container } = render(FileInput, { props });
+    const { container } = await render(FileInput, { props });
     const input = container.querySelector("input") as HTMLInputElement;
 
     await setFiles(input, [rejected]);
@@ -341,7 +341,7 @@ describe("_FileInput events and context", () => {
       id: "ctx-id",
       describedby: "desc",
     });
-    const { container, getByTestId } = render(FileInputCtxProvider, {
+    const { container, getByTestId } = await render(FileInputCtxProvider, {
       state,
       hooks: { events: { onadd: () => [keep, propVeto] }, onchange: ctxChange, oninvalid: ctxInvalid },
       input: {
@@ -356,7 +356,7 @@ describe("_FileInput events and context", () => {
     const input = container.querySelector("input") as HTMLInputElement;
 
     await tick();
-    await expect.element(getByTestId("ctx-probe")).toHaveTextContent("ctx.png:active");
+    await expect.element(getByTestId("ctx-probe")).toMatchTextContent("ctx.png:active");
     expect(state.element).toBe(input);
     expect(input.getAttribute("id")).toBe("ctx-id");
     expect(input.getAttribute("aria-describedby")).toBe("desc");
@@ -393,7 +393,7 @@ describe("_FileInput events and context", () => {
       },
     }));
     const props = $state({ files: [a, b] as File[], multiple: true, events: { onremove }, children: zone, aux });
-    const { getByTestId } = render(FileInput, { props });
+    const { getByTestId } = await render(FileInput, { props });
 
     await getByTestId("remove").click();
 
@@ -423,7 +423,7 @@ describe("_FileInput events and context", () => {
       },
     }));
     const props = $state({ files: [a, b] as File[], multiple: true, events: { onremove }, children: zone, aux });
-    const { getByTestId } = render(FileInput, { props });
+    const { getByTestId } = await render(FileInput, { props });
 
     await getByTestId("remove").click();
 
@@ -453,7 +453,7 @@ describe("_FileInput events and context", () => {
       },
     }));
     const props = $state({ files: [a, b] as File[], multiple: true, events: { onremove }, children: zone, aux });
-    const { getByTestId } = render(FileInput, { props });
+    const { getByTestId } = await render(FileInput, { props });
 
     await getByTestId("remove").click();
 
@@ -492,7 +492,7 @@ describe("_FileInput events and context", () => {
       id: undefined as string | undefined,
       describedby: undefined as string | undefined,
     });
-    const { getByTestId } = render(FileInputCtxProvider, {
+    const { getByTestId } = await render(FileInputCtxProvider, {
       state,
       hooks: { events: { onremove: ctxOnremove } },
       input: { multiple: true, events: { onremove: ownOnremove }, children: zone, aux },
@@ -509,13 +509,13 @@ describe("_FileInput events and context", () => {
 describe("_FileInput drop zone and a11y", () => {
   test("drag state is exposed and drop runs the add pipeline", async () => {
     const props = $state({ files: [] as File[], rejectBy: [] as FileRejectReason[], accept: ".png", multiple: true });
-    const { container, getByTestId } = render(FileInputDragProbe, props);
+    const { container, getByTestId } = await render(FileInputDragProbe, props);
     const label = container.querySelector(`label.${PARTS.MIDDLE}`) as HTMLLabelElement;
 
     await fireDrag(label, "dragenter");
     await tick();
     expect(label.getAttribute("data-dragover")).toBe("true");
-    await expect.element(getByTestId("drag")).toHaveTextContent("true");
+    await expect.element(getByTestId("drag")).toMatchTextContent("true");
 
     await fireDrag(label, "dragleave");
     expect(label.hasAttribute("data-dragover")).toBe(false);
@@ -529,7 +529,7 @@ describe("_FileInput drop zone and a11y", () => {
 
   test("drag and drop are ignored when droppable is absent or false", async () => {
     const absent = $state({ files: [] as File[], rejectBy: [] as FileRejectReason[], accept: ".png", multiple: true, children: zone });
-    const absentView = render(FileInput, absent);
+    const absentView = await render(FileInput, absent);
     const absentLabel = absentView.container.querySelector(`label.${PARTS.MIDDLE}`) as HTMLLabelElement;
 
     await fireDrag(absentLabel, "dragenter");
@@ -547,7 +547,7 @@ describe("_FileInput drop zone and a11y", () => {
       droppable: false,
       children: zone,
     });
-    const explicitView = render(FileInput, explicit);
+    const explicitView = await render(FileInput, explicit);
     const explicitLabel = explicitView.container.querySelector(`label.${PARTS.MIDDLE}`) as HTMLLabelElement;
 
     await fireDrag(explicitLabel, "dragenter");
@@ -560,7 +560,7 @@ describe("_FileInput drop zone and a11y", () => {
 
   test("disabled drop is a no-op and visible click opens the picker once", async () => {
     const props = $state({ files: [] as File[], droppable: true, disabled: true, children: zone });
-    const { container } = render(FileInput, props);
+    const { container } = await render(FileInput, props);
     const label = container.querySelector(`label.${PARTS.MIDDLE}`) as HTMLLabelElement;
     const disabledInput = container.querySelector("input") as HTMLInputElement;
     const disabledClick = vi.fn();
@@ -572,7 +572,7 @@ describe("_FileInput drop zone and a11y", () => {
     await tick();
     expect(disabledClick).not.toHaveBeenCalled();
 
-    const active = render(FileInput, { droppable: true, children: zone });
+    const active = await render(FileInput, { droppable: true, children: zone });
     await tick();
     const liveInput = active.container.querySelector("input") as HTMLInputElement;
     const liveMiddle = active.container.querySelector(`label.${PARTS.MIDDLE}`) as HTMLLabelElement;
@@ -595,17 +595,17 @@ describe("_FileInput drop zone and a11y", () => {
         },
       };
     });
-    const { container, getByTestId } = render(FileInput, { droppable: true, variant: VARIANT.NEUTRAL, children: probe });
+    const { container, getByTestId } = await render(FileInput, { droppable: true, variant: VARIANT.NEUTRAL, children: probe });
     const label = container.querySelector(`label.${PARTS.MIDDLE}`) as HTMLLabelElement;
 
     await fireDrag(label, "dragenter");
     await tick();
-    await expect.element(getByTestId("variant")).toHaveTextContent(`0:true:${VARIANT.ACTIVE}`);
+    await expect.element(getByTestId("variant")).toMatchTextContent(`0:true:${VARIANT.ACTIVE}`);
     expect([...label.classList]).toEqual(expect.arrayContaining([VARIANT.ACTIVE]));
 
     await fireDrag(label, "dragleave");
     await tick();
-    await expect.element(getByTestId("variant")).toHaveTextContent(`0:false:${VARIANT.NEUTRAL}`);
+    await expect.element(getByTestId("variant")).toMatchTextContent(`0:false:${VARIANT.NEUTRAL}`);
     expect([...label.classList]).toEqual(expect.arrayContaining([VARIANT.NEUTRAL]));
   });
 
@@ -631,7 +631,7 @@ describe("_FileInput drop zone and a11y", () => {
       };
     });
     const props = $state({ files: [a, b] as File[], multiple: true, children: zone, aux });
-    const { container, getByTestId } = render(FileInput, { props });
+    const { container, getByTestId } = await render(FileInput, { props });
     const root = container.firstElementChild as HTMLDivElement;
     const label = container.querySelector(`label.${PARTS.MIDDLE}`) as HTMLLabelElement;
     const auxEl = container.querySelector(`.${PARTS.AUX}`) as HTMLDivElement;
@@ -646,16 +646,16 @@ describe("_FileInput drop zone and a11y", () => {
     expect(names([...(input.files ?? [])])).toEqual(["b.png"]);
   });
 
-  test("aux renders after the label", () => {
+  test("aux renders after the label", async () => {
     const aux = createRawSnippet(() => ({ render: () => "<span>aux</span>" }));
-    const { container } = render(FileInput, { children: zone, aux });
+    const { container } = await render(FileInput, { children: zone, aux });
     const items = [...(container.firstElementChild as HTMLDivElement).children];
     expect([...items[0].classList]).toEqual(expect.arrayContaining([PARTS.MIDDLE]));
     expect([...items[1].classList]).toEqual(expect.arrayContaining([PARTS.AUX]));
   });
 
-  test("standalone and context a11y attributes are wired", () => {
-    const plain = render(FileInput, { "aria-describedby": "desc", "aria-invalid": "true", children: zone });
+  test("standalone and context a11y attributes are wired", async () => {
+    const plain = await render(FileInput, { "aria-describedby": "desc", "aria-invalid": "true", children: zone });
     const input = plain.container.querySelector("input") as HTMLInputElement;
     expect(input.getAttribute("aria-describedby")).toBe("desc");
     expect(input.getAttribute("aria-invalid")).toBe("true");
@@ -669,7 +669,7 @@ describe("_FileInput drop zone and a11y", () => {
       id: undefined,
       describedby: "ctx-desc",
     });
-    const ctx = render(FileInputCtxProvider, { state });
+    const ctx = await render(FileInputCtxProvider, { state });
     const ctxInput = ctx.container.querySelector("input") as HTMLInputElement;
     expect(ctxInput.getAttribute("aria-describedby")).toBe("ctx-desc");
     expect(ctxInput.getAttribute("aria-invalid")).toBe("true");
@@ -678,7 +678,7 @@ describe("_FileInput drop zone and a11y", () => {
 
   test("syncing external files does not throw and input click resets value", async () => {
     const props = $state({ files: [] as File[], children: zone });
-    const { container } = render(FileInput, props);
+    const { container } = await render(FileInput, props);
     const input = container.querySelector("input") as HTMLInputElement;
     const file = mkFile("a.png", "image/png");
     props.files = [file];
@@ -694,14 +694,14 @@ describe("_FileInput drop zone and a11y", () => {
 
 describe("accessibility (axe)", () => {
   test("default render has no violations", async () => {
-    const { container } = render(FileInput, { children: zone });
+    const { container } = await render(FileInput, { children: zone });
 
     expect(await axe.run(container)).toHaveNoViolations();
   });
 
   test("selected file state has no violations", async () => {
     const props = $state({ files: [] as File[], children: zone });
-    const { container } = render(FileInput, props);
+    const { container } = await render(FileInput, props);
     const input = container.querySelector("input") as HTMLInputElement;
 
     await setFiles(input, [mkFile("a.png", "image/png")]);

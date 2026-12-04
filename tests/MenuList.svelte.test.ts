@@ -12,7 +12,7 @@ import MenuListWithOpenSubmenu from "./fixtures/MenuListWithOpenSubmenu.svelte";
 import type { AxeMatchers } from "vitest-axe/matchers";
 
 declare module "vitest" {
-  interface Assertion<T = any> extends AxeMatchers {}
+  interface Assertion<R, T> extends AxeMatchers {}
 }
 
 const children = createRawSnippet<[string]>((variant) => ({ render: () => `<span>Child ${variant()}</span>` }));
@@ -36,7 +36,7 @@ afterEach(() => {
 
 describe("MenuList rendering and semantics", () => {
   test("renders menu semantics with vertical orientation by default", async () => {
-    const { container } = render(MenuList, { children });
+    const { container } = await render(MenuList, { children });
     const menu = root(container);
 
     await expect.element(menu).toHaveAttribute("role", "menu");
@@ -45,12 +45,12 @@ describe("MenuList rendering and semantics", () => {
   });
 
   test("supports horizontal orientation", async () => {
-    const { container } = render(MenuList, { children, orientation: "horizontal" });
+    const { container } = await render(MenuList, { children, orientation: "horizontal" });
     await expect.element(root(container)).toHaveAttribute("aria-orientation", "horizontal");
   });
 
   test("component-owned role, tabindex, and aria-orientation cannot be overridden", async () => {
-    const { container } = render(MenuList, { children, role: "listbox", tabindex: 0, "aria-orientation": "horizontal" } as any);
+    const { container } = await render(MenuList, { children, role: "listbox", tabindex: 0, "aria-orientation": "horizontal" } as any);
     const menu = root(container);
 
     await expect.element(menu).toHaveAttribute("role", "menu");
@@ -59,7 +59,7 @@ describe("MenuList rendering and semantics", () => {
   });
 
   test("forwards rest attributes", async () => {
-    const { container } = render(MenuList, { children, "aria-label": "Actions", "data-id": "x" });
+    const { container } = await render(MenuList, { children, "aria-label": "Actions", "data-id": "x" });
     const menu = root(container);
 
     await expect.element(menu).toHaveAttribute("aria-label", "Actions");
@@ -67,7 +67,7 @@ describe("MenuList rendering and semantics", () => {
   });
 
   test("preserves caller aria-labelledby when no container label is supplied", async () => {
-    const { container } = render(MenuList, { children, "aria-labelledby": "external-label" });
+    const { container } = await render(MenuList, { children, "aria-labelledby": "external-label" });
 
     await expect.element(root(container)).toHaveAttribute("aria-labelledby", "external-label");
   });
@@ -75,25 +75,25 @@ describe("MenuList rendering and semantics", () => {
 
 describe("MenuList variant and styling", () => {
   test("applies default and custom classes", async () => {
-    const normal = render(MenuList, { children });
+    const normal = await render(MenuList, { children });
     await expect.element(root(normal.container)).toHaveClass("svs-menu-list", PARTS.WHOLE, VARIANT.NEUTRAL);
     normal.unmount();
 
-    const active = render(MenuList, { children, variant: VARIANT.ACTIVE, styling: "custom-list" });
+    const active = await render(MenuList, { children, variant: VARIANT.ACTIVE, styling: "custom-list" });
     const menu = root(active.container);
     await expect.element(menu).toHaveClass("custom-list", PARTS.WHOLE, VARIANT.ACTIVE);
     expect(menu.classList.contains("svs-menu-list")).toBe(false);
   });
 
   test("inherits variant and styling from container context", async () => {
-    const { container } = render(MenuListCtxProvider, { variant: VARIANT.ACTIVE, styling: "ctx" });
+    const { container } = await render(MenuListCtxProvider, { variant: VARIANT.ACTIVE, styling: "ctx" });
 
     await expect.element(root(container)).toHaveClass("ctx", PARTS.WHOLE, VARIANT.ACTIVE);
     await expect.element(items(container)[0]).toHaveClass("ctx", PARTS.WHOLE, VARIANT.ACTIVE);
   });
 
   test("with a container, local styling wins but container variant still wins", async () => {
-    const { container } = render(MenuListCtxProvider, {
+    const { container } = await render(MenuListCtxProvider, {
       variant: VARIANT.ACTIVE,
       styling: "ctx",
       listVariant: VARIANT.INACTIVE,
@@ -110,7 +110,7 @@ describe("MenuList variant and styling", () => {
 describe("MenuList data mode", () => {
   test("renders menuitems and separators in order", async () => {
     const data: MenuItemData[] = [{ label: "A" }, { separator: true }, { label: "B", disabled: true }];
-    const { container } = render(MenuList, { items: data });
+    const { container } = await render(MenuList, { items: data });
     const rows = [...root(container).children];
 
     expect(container.querySelectorAll('[role="menuitem"]')).toHaveLength(2);
@@ -119,19 +119,19 @@ describe("MenuList data mode", () => {
     await expect.element(rows[2] as HTMLElement).toHaveAttribute("aria-disabled", "true");
   });
 
-  test("children win over items", () => {
+  test("children win over items", async () => {
     const data: MenuItemData[] = [{ label: "A" }];
-    const { container } = render(MenuList, { children, items: data });
+    const { container } = await render(MenuList, { children, items: data });
 
     expect(byText(container, "Child neutral")).toBeTruthy();
     expect(byText(container, "A")).toBeUndefined();
     expect(root(container).querySelectorAll('[role="menuitem"]')).toHaveLength(0);
   });
 
-  test("string and snippet labels render with effective variant", () => {
+  test("string and snippet labels render with effective variant", async () => {
     const label = createRawSnippet<[string]>((variant) => ({ render: () => `<span>Snippet ${variant()}</span>` }));
     const data: MenuItemData[] = [{ label: "A" }, { label }];
-    const { container } = render(MenuListCtxProvider, { useItems: true, items: data, variant: VARIANT.ACTIVE });
+    const { container } = await render(MenuListCtxProvider, { useItems: true, items: data, variant: VARIANT.ACTIVE });
 
     expect(byText(container, "A")).toBeTruthy();
     expect(byText(container, "Snippet active")).toBeTruthy();
@@ -141,7 +141,7 @@ describe("MenuList data mode", () => {
     const onselect = vi.fn();
     const data: MenuItemData[] = [{ label: "A", onselect }];
     const props = $state({ useItems: true, items: data, closed: 0 });
-    const { container } = render(MenuListCtxProvider, props);
+    const { container } = await render(MenuListCtxProvider, props);
 
     await userEvent.click(itemByText(container, "A"));
 
@@ -153,7 +153,7 @@ describe("MenuList data mode", () => {
 describe("MenuList navigation", () => {
   test("focuses first enabled item when container opens", async () => {
     const props = $state({ open: false });
-    const { container, rerender } = render(MenuListCtxProvider, props);
+    const { container, rerender } = await render(MenuListCtxProvider, props);
 
     props.open = true;
     await rerender(props);
@@ -162,7 +162,7 @@ describe("MenuList navigation", () => {
   });
 
   test("ArrowDown and ArrowUp wrap among enabled items", async () => {
-    const { container } = render(MenuListCtxProvider, { open: true });
+    const { container } = await render(MenuListCtxProvider, { open: true });
     await expect.element(itemByText(container, "Cut")).toHaveFocus();
 
     await key(root(container), { key: "ArrowDown" });
@@ -179,7 +179,7 @@ describe("MenuList navigation", () => {
   });
 
   test("Home and End jump to edges", async () => {
-    const { container } = render(MenuListCtxProvider, { open: true });
+    const { container } = await render(MenuListCtxProvider, { open: true });
     await expect.element(itemByText(container, "Cut")).toHaveFocus();
 
     await key(root(container), { key: "End" });
@@ -190,7 +190,7 @@ describe("MenuList navigation", () => {
   });
 
   test("horizontal orientation uses ArrowRight and ArrowLeft", async () => {
-    const { container } = render(MenuListCtxProvider, { open: true, orientation: "horizontal" });
+    const { container } = await render(MenuListCtxProvider, { open: true, orientation: "horizontal" });
     await expect.element(itemByText(container, "Cut")).toHaveFocus();
 
     await key(root(container), { key: "ArrowRight" });
@@ -204,7 +204,7 @@ describe("MenuList navigation", () => {
   });
 
   test("navigation keys prevent default", async () => {
-    const { container } = render(MenuListCtxProvider, { open: true });
+    const { container } = await render(MenuListCtxProvider, { open: true });
     await expect.element(itemByText(container, "Cut")).toHaveFocus();
 
     for (const name of ["ArrowDown", "ArrowUp", "Home", "End"]) {
@@ -214,7 +214,7 @@ describe("MenuList navigation", () => {
   });
 
   test("horizontal navigation keys prevent default", async () => {
-    const { container } = render(MenuListCtxProvider, { open: true, orientation: "horizontal" });
+    const { container } = await render(MenuListCtxProvider, { open: true, orientation: "horizontal" });
     await expect.element(itemByText(container, "Cut")).toHaveFocus();
 
     for (const name of ["ArrowRight", "ArrowLeft", "Home", "End"]) {
@@ -224,7 +224,7 @@ describe("MenuList navigation", () => {
   });
 
   test("discovers menuitems nested inside a MenuGroup for navigation", async () => {
-    const { container } = render(MenuListGroupedItems, { open: true });
+    const { container } = await render(MenuListGroupedItems, { open: true });
     await expect.element(itemByText(container, "Cut")).toHaveFocus();
 
     await key(root(container), { key: "ArrowDown" });
@@ -240,7 +240,7 @@ describe("MenuList navigation", () => {
 
   test("Tab prevents default and closes through container context", async () => {
     const props = $state({ open: true, closed: 0 });
-    const { container } = render(MenuListCtxProvider, props);
+    const { container } = await render(MenuListCtxProvider, props);
     await expect.element(itemByText(container, "Cut")).toHaveFocus();
 
     const ev = await key(root(container), { key: "Tab" });
@@ -250,7 +250,7 @@ describe("MenuList navigation", () => {
   });
 
   test("typeahead matches prefixes without waiting for reset", async () => {
-    const { container } = render(MenuListCtxProvider, { open: true });
+    const { container } = await render(MenuListCtxProvider, { open: true });
     await expect.element(itemByText(container, "Cut")).toHaveFocus();
 
     await key(root(container), { key: "c" });
@@ -261,7 +261,7 @@ describe("MenuList navigation", () => {
   });
 
   test("Space is not consumed by typeahead", async () => {
-    const { container } = render(MenuListCtxProvider, { open: true });
+    const { container } = await render(MenuListCtxProvider, { open: true });
     await expect.element(itemByText(container, "Cut")).toHaveFocus();
 
     const ev = await key(root(container), { key: " " });
@@ -270,7 +270,7 @@ describe("MenuList navigation", () => {
   });
 
   test("navigation and typeahead stay scoped to the outer level when a submenu is open", async () => {
-    const { container } = render(MenuListWithOpenSubmenu);
+    const { container } = await render(MenuListWithOpenSubmenu);
     const menu = root(container);
     await tick();
     itemByText(container, "Zulu").focus();
@@ -290,7 +290,7 @@ describe("MenuList navigation", () => {
   });
 
   test("keydown events from a submenu stay scoped to the submenu level", async () => {
-    const { container } = render(MenuListWithOpenSubmenu);
+    const { container } = await render(MenuListWithOpenSubmenu);
     await tick();
     itemByText(container, "Inner One").focus();
 
@@ -304,7 +304,7 @@ describe("MenuList navigation", () => {
   });
 
   test("ArrowDown from a focused disabled item lands on the following enabled item", async () => {
-    const { container } = render(MenuListCtxProvider, { open: true });
+    const { container } = await render(MenuListCtxProvider, { open: true });
     await expect.element(itemByText(container, "Cut")).toHaveFocus();
     itemByText(container, "Paste").focus();
 
@@ -314,7 +314,7 @@ describe("MenuList navigation", () => {
   });
 
   test("ArrowUp from the menu root lands on the last enabled item", async () => {
-    const { container } = render(MenuListCtxProvider);
+    const { container } = await render(MenuListCtxProvider);
     root(container).focus();
 
     await key(root(container), { key: "ArrowUp" });
@@ -330,7 +330,7 @@ describe("MenuList attach and element", () => {
       attached = node;
     });
     const props = $state({ children, element: undefined as HTMLDivElement | undefined, attach });
-    const { container } = render(MenuList, props);
+    const { container } = await render(MenuList, props);
 
     await tick();
     expect(attached).toBe(root(container));
@@ -341,13 +341,13 @@ describe("MenuList attach and element", () => {
 
 describe("accessibility (axe)", () => {
   test("vertical composed menu has no violations", async () => {
-    const { container } = render(MenuListCtxProvider);
+    const { container } = await render(MenuListCtxProvider);
 
     expect(await axe.run(container)).toHaveNoViolations();
   });
 
   test("horizontal composed menu has no violations", async () => {
-    const { container } = render(MenuListCtxProvider, { orientation: "horizontal" });
+    const { container } = await render(MenuListCtxProvider, { orientation: "horizontal" });
 
     expect(await axe.run(container)).toHaveNoViolations();
   });

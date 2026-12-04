@@ -9,7 +9,7 @@ import ContextMenuItems from "./fixtures/ContextMenuItems.svelte";
 import type { AxeMatchers } from "vitest-axe/matchers";
 
 declare module "vitest" {
-  interface Assertion<T = any> extends AxeMatchers {}
+  interface Assertion<R, T> extends AxeMatchers {}
 }
 
 const childrenContent = "Menu Item";
@@ -30,8 +30,8 @@ const style = (el: HTMLElement, text: string) => expect(el.getAttribute("style")
 const notStyle = (el: HTMLElement, text: string) => expect(el.getAttribute("style") ?? "").not.toContain(text);
 const byText = (container: HTMLElement, text: string) =>
   Array.from(container.querySelectorAll("*")).find((el) => el.textContent?.trim() === text) as HTMLElement;
-const render = (component: Parameters<typeof browserRender>[0], props?: Parameters<typeof browserRender>[1]) => {
-  const screen = browserRender(component, props);
+const render = async (component: Parameters<typeof browserRender>[0], props?: Parameters<typeof browserRender>[1]) => {
+  const screen = await browserRender(component, props);
   return {
     ...screen,
     getByText: (text: string) => byText(screen.container, text),
@@ -87,8 +87,8 @@ afterEach(() => {
 });
 
 describe("ContextMenu rendering and visibility", () => {
-  test("renders with children snippet and is initially hidden", () => {
-    const { container, getByText } = render(ContextMenu, { children: childrenSnippet });
+  test("renders with children snippet and is initially hidden", async () => {
+    const { container, getByText } = await render(ContextMenu, { children: childrenSnippet });
     const wrapper = root(container);
 
     expect(wrapper?.isConnected).toBe(true);
@@ -97,32 +97,32 @@ describe("ContextMenu rendering and visibility", () => {
     style(wrapper, "z-index: -9999");
   });
 
-  test("shows when open prop is true", () => {
-    const { container } = render(ContextMenu, { children: childrenSnippet, open: true });
+  test("shows when open prop is true", async () => {
+    const { container } = await render(ContextMenu, { children: childrenSnippet, open: true });
     const wrapper = root(container);
 
     style(wrapper, "visibility: visible");
     notStyle(wrapper, "z-index: -9999");
   });
 
-  test("applies default, custom variant, and styling classes", () => {
-    const normal = render(ContextMenu, { children: childrenSnippet });
+  test("applies default, custom variant, and styling classes", async () => {
+    const normal = await render(ContextMenu, { children: childrenSnippet });
     has(root(normal.container), "svs-context-menu", PARTS.WHOLE, VARIANT.NEUTRAL);
     normal.unmount();
 
-    const active = render(ContextMenu, { children: childrenSnippet, variant: VARIANT.ACTIVE });
+    const active = await render(ContextMenu, { children: childrenSnippet, variant: VARIANT.ACTIVE });
     has(root(active.container), "svs-context-menu", PARTS.WHOLE, VARIANT.ACTIVE);
     active.unmount();
 
-    const styled = render(ContextMenu, { children: childrenSnippet, styling: "custom-styling" });
+    const styled = await render(ContextMenu, { children: childrenSnippet, styling: "custom-styling" });
     has(root(styled.container), "custom-styling", PARTS.WHOLE, VARIANT.NEUTRAL);
     lacks(root(styled.container), "svs-context-menu");
   });
 });
 
 describe("ContextMenu semantics", () => {
-  test("menu semantics live on MenuList, not the wrapper", () => {
-    const { container } = render(ContextMenuItems, { open: true });
+  test("menu semantics live on MenuList, not the wrapper", async () => {
+    const { container } = await render(ContextMenuItems, { open: true });
     const wrapper = root(container);
     const list = menu(container);
 
@@ -132,8 +132,8 @@ describe("ContextMenu semantics", () => {
     expect(wrapper.hasAttribute("role")).toBe(false);
   });
 
-  test("forwards rest attributes to wrapper without owning role", () => {
-    const { container } = render(ContextMenu, {
+  test("forwards rest attributes to wrapper without owning role", async () => {
+    const { container } = await render(ContextMenu, {
       children: childrenSnippet,
       open: true,
       "aria-label": "Actions",
@@ -145,8 +145,8 @@ describe("ContextMenu semantics", () => {
     expect(wrapper.getAttribute("role")).toBe("presentation");
   });
 
-  test("container forwards context variant and styling to MenuList", () => {
-    const { container } = render(ContextMenuItems, { open: true, variant: VARIANT.ACTIVE, styling: "ctx" });
+  test("container forwards context variant and styling to MenuList", async () => {
+    const { container } = await render(ContextMenuItems, { open: true, variant: VARIANT.ACTIVE, styling: "ctx" });
     has(menu(container), "ctx", PARTS.WHOLE, VARIANT.ACTIVE);
   });
 });
@@ -154,7 +154,7 @@ describe("ContextMenu semantics", () => {
 describe("ContextMenu event handling", () => {
   test("shows on right click", async () => {
     const props = $state({ children: childrenSnippet, open: false });
-    const { container } = render(ContextMenu, { props });
+    const { container } = await render(ContextMenu, { props });
     const wrapper = root(container);
 
     expect(props.open).toBe(false);
@@ -168,7 +168,7 @@ describe("ContextMenu event handling", () => {
 
   test("hides on document click", async () => {
     const props = $state({ children: childrenSnippet, open: true });
-    const { container } = render(ContextMenu, { props });
+    const { container } = await render(ContextMenu, { props });
 
     await clickDocument();
 
@@ -178,7 +178,7 @@ describe("ContextMenu event handling", () => {
 
   test("prevents default on right click", async () => {
     const props = $state({ children: childrenSnippet, open: false });
-    render(ContextMenu, { props });
+    await render(ContextMenu, { props });
     const event = await contextmenu();
 
     expect(event.defaultPrevented).toBe(true);
@@ -187,12 +187,12 @@ describe("ContextMenu event handling", () => {
 
   test("lock blocks opening and closing", async () => {
     const closed = $state({ children: childrenSnippet, open: false, lock: true });
-    render(ContextMenu, closed);
+    await render(ContextMenu, closed);
     await openMenu();
     expect(closed.open).toBe(false);
 
     const opened = $state({ children: childrenSnippet, open: true, lock: true });
-    render(ContextMenu, opened);
+    await render(ContextMenu, opened);
     await clickDocument();
     await keyDocument("Escape");
     expect(opened.open).toBe(true);
@@ -200,7 +200,7 @@ describe("ContextMenu event handling", () => {
 
   test("opens on touch long-press at the press point", async () => {
     const props = $state({ children: childrenSnippet, open: false });
-    const { container } = render(ContextMenu, props);
+    const { container } = await render(ContextMenu, props);
     const wrapper = root(container);
 
     await pointer(document, "pointerdown", { clientX: 320, clientY: 180 });
@@ -212,7 +212,7 @@ describe("ContextMenu event handling", () => {
 
   test("does not start long-press from non-touch or non-primary pointerdown", async () => {
     const props = $state({ children: childrenSnippet, open: false });
-    render(ContextMenu, props);
+    await render(ContextMenu, props);
 
     await pointer(document, "pointerdown", { pointerType: "mouse", clientX: 10, clientY: 20 });
     await pointer(document, "pointerdown", { isPrimary: false, clientX: 30, clientY: 40 });
@@ -223,7 +223,7 @@ describe("ContextMenu event handling", () => {
 
   test("cancels pending long-press on pointerup and movement beyond the threshold", async () => {
     const props = $state({ children: childrenSnippet, open: false });
-    const { container } = render(ContextMenu, props);
+    const { container } = await render(ContextMenu, props);
     const wrapper = root(container);
 
     await pointer(document, "pointerdown", { clientX: 100, clientY: 100 });
@@ -246,7 +246,7 @@ describe("ContextMenu event handling", () => {
 
   test("lock is rechecked when the long-press timer fires", async () => {
     const props = $state({ children: childrenSnippet, open: false, lock: false });
-    render(ContextMenu, props);
+    await render(ContextMenu, props);
 
     await pointer(document, "pointerdown", { clientX: 100, clientY: 100 });
     props.lock = true;
@@ -257,7 +257,7 @@ describe("ContextMenu event handling", () => {
 
   test("native contextmenu during touch press opens once and cancels the fallback timer", async () => {
     const props = $state({ children: childrenSnippet, open: false });
-    const { container } = render(ContextMenu, props);
+    const { container } = await render(ContextMenu, props);
     const wrapper = root(container);
 
     await pointer(document, "pointerdown", { clientX: 10, clientY: 20 });
@@ -275,7 +275,7 @@ describe("ContextMenu event handling", () => {
 
   test("swallows only the trailing click from a touch-opened menu", async () => {
     const props = $state({ children: childrenSnippet, open: false });
-    const { container } = render(ContextMenu, props);
+    const { container } = await render(ContextMenu, props);
 
     await pointer(document, "pointerdown", { clientX: 100, clientY: 100 });
     await waitFor(() => expect(props.open).toBe(true), { timeout: 1200 });
@@ -298,7 +298,7 @@ describe("ContextMenu with target", () => {
   test("opens on contextmenu on the target", async () => {
     const target = appendTarget();
     const props = $state({ children: childrenSnippet, open: false, target });
-    const { container } = render(ContextMenu, { props });
+    const { container } = await render(ContextMenu, { props });
 
     await openMenu(target);
 
@@ -309,7 +309,7 @@ describe("ContextMenu with target", () => {
   test("does not open on document contextmenu outside the target and closes if open", async () => {
     const target = appendTarget();
     const props = $state({ children: childrenSnippet, open: true, target });
-    render(ContextMenu, { props });
+    await render(ContextMenu, { props });
 
     await openMenu();
 
@@ -319,7 +319,7 @@ describe("ContextMenu with target", () => {
   test("contextmenu on target does not also trigger the document hide", async () => {
     const target = appendTarget();
     const props = $state({ children: childrenSnippet, open: false, target });
-    render(ContextMenu, { props });
+    await render(ContextMenu, { props });
 
     await openMenu(target);
 
@@ -334,7 +334,7 @@ describe("ContextMenu with target", () => {
       open: false,
       target: undefined as HTMLElement | undefined,
     });
-    const { container, rerender } = render(ContextMenu, { props });
+    const { container, rerender } = await render(ContextMenu, { props });
     const wrapper = root(container);
 
     props.target = oldTarget;
@@ -359,7 +359,7 @@ describe("ContextMenu with target", () => {
   test("target long-press swallows the trailing click and allows the next outside tap to close", async () => {
     const target = appendTarget();
     const props = $state({ children: childrenSnippet, open: false, target });
-    const { container } = render(ContextMenu, { props });
+    const { container } = await render(ContextMenu, { props });
 
     await pointer(target, "pointerdown", { clientX: 100, clientY: 100 });
     await waitFor(() => expect(props.open).toBe(true), { timeout: 1200 });
@@ -382,7 +382,7 @@ describe("ContextMenu focus and keyboard", () => {
   test("opening focuses first enabled item and Escape restores focus", async () => {
     const target = appendTarget();
     const props = $state({ open: false });
-    render(ContextMenuItems, props);
+    await render(ContextMenuItems, props);
     target.focus();
 
     await openMenu();
@@ -398,7 +398,7 @@ describe("ContextMenu focus and keyboard", () => {
   test("outside click closes and restores focus", async () => {
     const target = appendTarget();
     const props = $state({ open: false });
-    render(ContextMenuItems, props);
+    await render(ContextMenuItems, props);
     target.focus();
 
     await openMenu();
@@ -412,7 +412,7 @@ describe("ContextMenu focus and keyboard", () => {
   test("Tab from inside closes, restores focus, and prevents default", async () => {
     const target = appendTarget();
     const props = $state({ open: false });
-    render(ContextMenuItems, props);
+    await render(ContextMenuItems, props);
     target.focus();
 
     await openMenu();
@@ -428,7 +428,7 @@ describe("ContextMenu focus and keyboard", () => {
   test("lock keeps an already-open menu open without moving focus on hide paths", async () => {
     const target = appendTarget();
     const props = $state({ open: false, lock: true });
-    render(ContextMenuItems, props);
+    await render(ContextMenuItems, props);
     target.focus();
 
     await openMenu();
@@ -445,7 +445,7 @@ describe("ContextMenu activation", () => {
     const target = appendTarget();
     const onselect = vi.fn();
     const props = $state({ open: false, onselect });
-    const { getByText } = render(ContextMenuItems, props);
+    const { getByText } = await render(ContextMenuItems, props);
     target.focus();
 
     await openMenu();
@@ -460,7 +460,7 @@ describe("ContextMenu activation", () => {
   test("clicking disabled item does not select or close", async () => {
     const onselect = vi.fn();
     const props = $state({ open: false, onselect });
-    const { getByText } = render(ContextMenuItems, props);
+    const { getByText } = await render(ContextMenuItems, props);
 
     await openMenu();
     getByText("Paste").click();
@@ -474,7 +474,7 @@ describe("ContextMenu activation", () => {
 describe("ContextMenu positioning and attributes", () => {
   test("positions at cursor location", async () => {
     const props = $state({ children: childrenSnippet, open: false });
-    const { container } = render(ContextMenu, props);
+    const { container } = await render(ContextMenu, props);
     const wrapper = root(container);
 
     await contextmenu(document, { clientX: 300, clientY: 400 });
@@ -490,7 +490,7 @@ describe("ContextMenu positioning and attributes", () => {
       class: "extra-class",
       style: "left: 999px",
     });
-    const { container } = render(ContextMenu, props);
+    const { container } = await render(ContextMenu, props);
     const wrapper = root(container);
 
     await contextmenu();
@@ -502,7 +502,7 @@ describe("ContextMenu positioning and attributes", () => {
     notStyle(wrapper, "left: 999px");
   });
 
-  test("runs attach and element binding works", () => {
+  test("runs attach and element binding works", async () => {
     let attached: HTMLDivElement | undefined;
     const attach = vi.fn((node: HTMLDivElement) => {
       attached = node;
@@ -512,7 +512,7 @@ describe("ContextMenu positioning and attributes", () => {
       element: undefined as HTMLDivElement | undefined,
       attach,
     });
-    const { container } = render(ContextMenu, props);
+    const { container } = await render(ContextMenu, props);
     const wrapper = root(container);
 
     expect(attached).toBe(wrapper);
@@ -527,7 +527,7 @@ describe("ContextMenu positioning and attributes", () => {
       styling,
       variant: VARIANT.NEUTRAL as string,
     });
-    const { container, rerender } = render(ContextMenu, props);
+    const { container, rerender } = await render(ContextMenu, props);
     const wrapper = root(container);
 
     has(wrapper, "menu-base", "menu-neutral");
@@ -541,13 +541,13 @@ describe("ContextMenu positioning and attributes", () => {
 
 describe("accessibility (axe)", () => {
   test("closed render has no violations", async () => {
-    const { container } = render(ContextMenuItems);
+    const { container } = await render(ContextMenuItems);
 
     expect(await axe.run(container)).toHaveNoViolations();
   });
 
   test("open render has no violations", async () => {
-    const { container } = render(ContextMenuItems, { open: true });
+    const { container } = await render(ContextMenuItems, { open: true });
     await tick();
 
     expect(await axe.run(container)).toHaveNoViolations();

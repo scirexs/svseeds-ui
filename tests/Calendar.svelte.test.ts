@@ -11,7 +11,7 @@ import type { CalendarCtl, DayCtx } from "#svs/Calendar.svelte";
 import type { AxeMatchers } from "vitest-axe/matchers";
 
 declare module "vitest" {
-  interface Assertion<T = any> extends AxeMatchers {}
+  interface Assertion<R, T> extends AxeMatchers {}
 }
 
 const date = (year: number, month: number, day: number) => Temporal.PlainDate.from({ year, month, day });
@@ -75,51 +75,51 @@ beforeEach(() => {
 });
 
 describe("_Calendar grid model", () => {
-  test("renders the correct day count and weekday alignment for a known month", () => {
-    const screen = render(Calendar, { display: ym(2026, 6), firstDayOfWeek: 0 });
+  test("renders the correct day count and weekday alignment for a known month", async () => {
+    const screen = await render(Calendar, { display: ym(2026, 6), firstDayOfWeek: 0 });
     expect(cells(screen.container).filter((b) => !b.hasAttribute("data-outside"))).toHaveLength(30);
     expect(rows(screen.container)[0].children[1].textContent?.trim()).toBe("1");
   });
 
-  test("firstDayOfWeek shifts the leading offset", () => {
-    const screen = render(Calendar, { display: ym(2026, 6), firstDayOfWeek: 1 });
+  test("firstDayOfWeek shifts the leading offset", async () => {
+    const screen = await render(Calendar, { display: ym(2026, 6), firstDayOfWeek: 1 });
     const headers = Array.from(screen.container.querySelectorAll('[role="columnheader"]'));
     expect(headers[0].getAttribute("data-weekday")).toBe("1");
     expect(rows(screen.container)[0].children[0].textContent?.trim()).toBe("1");
   });
 
-  test("outsideDays=false renders empty placeholders, not adjacent-month numbers", () => {
-    const screen = render(Calendar, { display: ym(2026, 6), outsideDays: false });
+  test("outsideDays=false renders empty placeholders, not adjacent-month numbers", async () => {
+    const screen = await render(Calendar, { display: ym(2026, 6), outsideDays: false });
     expect(cells(screen.container).some((b) => b.hasAttribute("data-outside"))).toBe(false);
     expect(rows(screen.container)[0].children).toHaveLength(7);
   });
 
-  test("outsideDays=true renders adjacent-month days with data-outside", () => {
-    const screen = render(Calendar, { display: ym(2026, 6), outsideDays: true });
+  test("outsideDays=true renders adjacent-month days with data-outside", async () => {
+    const screen = await render(Calendar, { display: ym(2026, 6), outsideDays: true });
     expect(cells(screen.container).some((b) => b.hasAttribute("data-outside"))).toBe(true);
   });
 
-  test("fixedWeeks=true always renders 6 rows", () => {
-    const screen = render(Calendar, { display: ym(2026, 2), fixedWeeks: true });
+  test("fixedWeeks=true always renders 6 rows", async () => {
+    const screen = await render(Calendar, { display: ym(2026, 2), fixedWeeks: true });
     expect(rows(screen.container)).toHaveLength(6);
   });
 });
 
 describe("_Calendar paging and picking", () => {
   test("prev/next change display by one month, not value", async () => {
-    const screen = render(CalendarBindable, { display: ym(2026, 6), value: date(2026, 6, 15) });
+    const screen = await render(CalendarBindable, { display: ym(2026, 6), value: date(2026, 6, 15) });
     (screen.container.querySelector(`.${PARTS.RIGHT}`) as HTMLButtonElement).click();
     await tick();
-    await expect.element(screen.getByTestId("display")).toHaveTextContent("2026-7");
-    await expect.element(screen.getByTestId("value")).toHaveTextContent("2026-6-15");
+    await expect.element(screen.getByTestId("display")).toMatchTextContent("2026-7");
+    await expect.element(screen.getByTestId("value")).toMatchTextContent("2026-6-15");
   });
 
   test("clicking label toggles picking and mounts MonthPicker", async () => {
-    const screen = render(CalendarBindable, { display: ym(2026, 6) });
+    const screen = await render(CalendarBindable, { display: ym(2026, 6) });
     const label = screen.container.querySelector(`.${PARTS.LABEL}`) as HTMLButtonElement;
     label.click();
     await tick();
-    await expect.element(screen.getByTestId("picking")).toHaveTextContent("true");
+    await expect.element(screen.getByTestId("picking")).toMatchTextContent("true");
     expect(screen.container.querySelector('[role="grid"]')).toBeNull();
     expect(screen.container.querySelector("select")).toBeTruthy();
     expect(label.getAttribute("aria-expanded")).toBe("true");
@@ -129,7 +129,7 @@ describe("_Calendar paging and picking", () => {
   });
 
   test("selecting in the embedded MonthPicker updates display, not value", async () => {
-    const screen = render(CalendarBindable, {
+    const screen = await render(CalendarBindable, {
       display: ym(2026, 6),
       value: date(2026, 6, 15),
       min: date(2020, 1, 1),
@@ -140,14 +140,14 @@ describe("_Calendar paging and picking", () => {
     const selects = Array.from(screen.container.querySelectorAll("select")) as HTMLSelectElement[];
     await setWheel(selects[0], "2027");
     await setWheel(selects[1], "9");
-    await expect.element(screen.getByTestId("display")).toHaveTextContent("2027-9");
-    await expect.element(screen.getByTestId("value")).toHaveTextContent("2026-6-15");
+    await expect.element(screen.getByTestId("display")).toMatchTextContent("2027-9");
+    await expect.element(screen.getByTestId("value")).toMatchTextContent("2026-6-15");
   });
 });
 
 describe("_Calendar children slot", () => {
   test("children render in the picking slot instead of the default MonthPicker", async () => {
-    const screen = render(Calendar, { display: ym(2026, 6), children: snippet0("calendar-child", "child") });
+    const screen = await render(Calendar, { display: ym(2026, 6), children: snippet0("calendar-child", "child") });
     (screen.container.querySelector(`.${PARTS.LABEL}`) as HTMLButtonElement).click();
     await tick();
     await expect.element(screen.getByTestId("calendar-child")).toBeVisible();
@@ -156,7 +156,7 @@ describe("_Calendar children slot", () => {
   });
 
   test("children win over the monthPicker bag", async () => {
-    const screen = render(Calendar, {
+    const screen = await render(Calendar, {
       display: ym(2026, 6),
       children: snippet0("calendar-child", "child"),
       monthPicker: { year: { styling: { whole: "bag-year" } } },
@@ -169,7 +169,7 @@ describe("_Calendar children slot", () => {
   });
 
   test("declarative MonthPicker child reflects display/min/max/variant and updates display", async () => {
-    const screen = render(CalendarMonthPickerChild, {
+    const screen = await render(CalendarMonthPickerChild, {
       display: ym(2026, 6),
       min: date(2024, 3, 1),
       max: date(2028, 7, 31),
@@ -186,11 +186,11 @@ describe("_Calendar children slot", () => {
     await setWheel(wheels[0], "2027");
     await setWheel(wheels[1], "9");
 
-    await expect.element(screen.getByTestId("display")).toHaveTextContent("2027-9");
+    await expect.element(screen.getByTestId("display")).toMatchTextContent("2027-9");
   });
 
   test("default no-children picking path still self-wires the internal MonthPicker", async () => {
-    const screen = render(CalendarBindable, {
+    const screen = await render(CalendarBindable, {
       display: ym(2026, 6),
       min: date(2020, 1, 1),
       max: date(2030, 12, 31),
@@ -198,13 +198,13 @@ describe("_Calendar children slot", () => {
     (screen.container.querySelector(`.${PARTS.LABEL}`) as HTMLButtonElement).click();
     await tick();
     await setWheel(selects(screen.container)[1], "10");
-    await expect.element(screen.getByTestId("display")).toHaveTextContent("2026-10");
+    await expect.element(screen.getByTestId("display")).toMatchTextContent("2026-10");
   });
 });
 
 describe("_Calendar context", () => {
   test("embedded Calendar reads context values and writes selection back through context", async () => {
-    const screen = render(CalendarCtxProvider, {
+    const screen = await render(CalendarCtxProvider, {
       value: date(2026, 6, 15),
       display: ym(2026, 6),
       min: date(2026, 6, 10),
@@ -228,87 +228,87 @@ describe("_Calendar context", () => {
     dayButton(screen.container, 16).click();
     await tick();
 
-    await expect.element(screen.getByTestId("ctx-value")).toHaveTextContent("2026-06-16");
-    await expect.element(screen.getByTestId("own-value")).toHaveTextContent("2026-06-10");
+    await expect.element(screen.getByTestId("ctx-value")).toMatchTextContent("2026-06-16");
+    await expect.element(screen.getByTestId("own-value")).toMatchTextContent("2026-06-10");
   });
 });
 
 describe("_Calendar selection and constraints", () => {
   test("clicking an enabled day sets value", async () => {
-    const screen = render(CalendarBindable, { display: ym(2026, 6) });
+    const screen = await render(CalendarBindable, { display: ym(2026, 6) });
     dayButton(screen.container, 15).click();
     await tick();
-    await expect.element(screen.getByTestId("value")).toHaveTextContent("2026-6-15");
+    await expect.element(screen.getByTestId("value")).toMatchTextContent("2026-6-15");
   });
 
   test("clicking a disabled day is a no-op", async () => {
-    const screen = render(CalendarBindable, { display: ym(2026, 6), min: date(2026, 6, 10) });
+    const screen = await render(CalendarBindable, { display: ym(2026, 6), min: date(2026, 6, 10) });
     const button = dayButton(screen.container, 5);
     button.click();
     await tick();
-    await expect.element(screen.getByTestId("value")).toHaveTextContent("");
+    await expect.element(screen.getByTestId("value")).toMatchTextContent("");
     expect(button.hasAttribute("data-disabled")).toBe(true);
     expect(button.getAttribute("aria-disabled")).toBe("true");
   });
 
   test("isDisabled predicate disables matching days", async () => {
-    const screen = render(CalendarBindable, { display: ym(2026, 6), isDisabled: (d: Temporal.PlainDate) => d.day % 2 === 0 });
+    const screen = await render(CalendarBindable, { display: ym(2026, 6), isDisabled: (d: Temporal.PlainDate) => d.day % 2 === 0 });
     const button = dayButton(screen.container, 10);
     button.click();
     await tick();
-    await expect.element(screen.getByTestId("value")).toHaveTextContent("");
+    await expect.element(screen.getByTestId("value")).toMatchTextContent("");
     expect(button.hasAttribute("data-disabled")).toBe(true);
   });
 
   test("clicking an outside day selects it and navigates display", async () => {
-    const screen = render(CalendarBindable, { display: ym(2026, 6), outsideDays: true });
+    const screen = await render(CalendarBindable, { display: ym(2026, 6), outsideDays: true });
     const outside = cells(screen.container).find((b) => b.hasAttribute("data-outside") && b.textContent?.trim() === "1")!;
     outside.click();
     await tick();
-    await expect.element(screen.getByTestId("value")).toHaveTextContent("2026-7-1");
-    await expect.element(screen.getByTestId("display")).toHaveTextContent("2026-7");
+    await expect.element(screen.getByTestId("value")).toMatchTextContent("2026-7-1");
+    await expect.element(screen.getByTestId("display")).toMatchTextContent("2026-7");
   });
 
   test("setToday selects today when selectable and only navigates when disabled", async () => {
     const today = Temporal.Now.plainDateISO();
-    const screen = render(CalendarBindable, { display: ym(2026, 6), bottom: bottomSnippet });
+    const screen = await render(CalendarBindable, { display: ym(2026, 6), bottom: bottomSnippet });
     await screen.getByTestId("today").click();
-    await expect.element(screen.getByTestId("display")).toHaveTextContent(`${today.year}-${today.month}`);
-    await expect.element(screen.getByTestId("value")).toHaveTextContent(`${today.year}-${today.month}-${today.day}`);
+    await expect.element(screen.getByTestId("display")).toMatchTextContent(`${today.year}-${today.month}`);
+    await expect.element(screen.getByTestId("value")).toMatchTextContent(`${today.year}-${today.month}-${today.day}`);
     screen.unmount();
 
-    const blocked = render(CalendarBindable, { display: ym(2026, 6), min: today.add({ days: 1 }), bottom: bottomSnippet });
+    const blocked = await render(CalendarBindable, { display: ym(2026, 6), min: today.add({ days: 1 }), bottom: bottomSnippet });
     await blocked.getByTestId("today").click();
-    await expect.element(blocked.getByTestId("display")).toHaveTextContent(`${today.year}-${today.month}`);
-    await expect.element(blocked.getByTestId("value")).toHaveTextContent("");
+    await expect.element(blocked.getByTestId("display")).toMatchTextContent(`${today.year}-${today.month}`);
+    await expect.element(blocked.getByTestId("value")).toMatchTextContent("");
   });
 
   test("setToday closes the embedded MonthPicker", async () => {
     const today = Temporal.Now.plainDateISO();
-    const screen = render(CalendarBindable, { display: ym(2026, 6), picking: true, bottom: bottomSnippet });
+    const screen = await render(CalendarBindable, { display: ym(2026, 6), picking: true, bottom: bottomSnippet });
 
     await screen.getByTestId("today").click();
 
-    await expect.element(screen.getByTestId("picking")).toHaveTextContent("false");
-    await expect.element(screen.getByTestId("display")).toHaveTextContent(`${today.year}-${today.month}`);
+    await expect.element(screen.getByTestId("picking")).toMatchTextContent("false");
+    await expect.element(screen.getByTestId("display")).toMatchTextContent(`${today.year}-${today.month}`);
     expect(screen.container.querySelector('[role="grid"]')).toBeTruthy();
   });
 
   test("setToday moves roving tabindex to today when it selects", async () => {
     const today = Temporal.Now.plainDateISO();
     const other = today.with({ day: today.day === 1 ? 2 : 1 });
-    const screen = render(CalendarBindable, { display: today.toPlainYearMonth(), value: other, bottom: bottomSnippet });
+    const screen = await render(CalendarBindable, { display: today.toPlainYearMonth(), value: other, bottom: bottomSnippet });
 
     await screen.getByTestId("today").click();
 
-    await expect.element(screen.getByTestId("value")).toHaveTextContent(`${today.year}-${today.month}-${today.day}`);
+    await expect.element(screen.getByTestId("value")).toMatchTextContent(`${today.year}-${today.month}-${today.day}`);
     expect(screen.container.querySelector('[tabindex="0"]')?.textContent?.trim()).toBe(String(today.day));
   });
 
   test("setToday leaves roving tabindex unchanged when today is disabled", async () => {
     const today = Temporal.Now.plainDateISO();
     const other = today.with({ day: today.day === 1 ? 2 : 1 });
-    const screen = render(CalendarBindable, {
+    const screen = await render(CalendarBindable, {
       display: today.toPlainYearMonth(),
       value: other,
       min: today.add({ days: 1 }),
@@ -317,29 +317,29 @@ describe("_Calendar selection and constraints", () => {
 
     await screen.getByTestId("today").click();
 
-    await expect.element(screen.getByTestId("value")).toHaveTextContent(`${other.year}-${other.month}-${other.day}`);
+    await expect.element(screen.getByTestId("value")).toMatchTextContent(`${other.year}-${other.month}-${other.day}`);
     expect(screen.container.querySelector('[tabindex="0"]')?.textContent?.trim()).toBe(String(other.day));
   });
 
   test("bottom clear resets value to undefined", async () => {
-    const screen = render(CalendarBindable, { display: ym(2026, 6), value: date(2026, 6, 15), bottom: bottomSnippet });
+    const screen = await render(CalendarBindable, { display: ym(2026, 6), value: date(2026, 6, 15), bottom: bottomSnippet });
 
     await screen.getByTestId("clear").click();
 
-    await expect.element(screen.getByTestId("value")).toHaveTextContent("");
+    await expect.element(screen.getByTestId("value")).toMatchTextContent("");
   });
 });
 
 describe("_Calendar keyboard and aria", () => {
-  test("exactly one gridcell is tabindex=0", () => {
-    const screen = render(Calendar, { display: ym(2026, 6), value: date(2026, 6, 15) });
+  test("exactly one gridcell is tabindex=0", async () => {
+    const screen = await render(Calendar, { display: ym(2026, 6), value: date(2026, 6, 15) });
     const focusable = screen.container.querySelectorAll('[role="gridcell"][tabindex="0"]');
     expect(focusable).toHaveLength(1);
     expect(focusable[0].textContent?.trim()).toBe("15");
   });
 
   test("arrow keys move focus by 1 and 7 days", async () => {
-    const screen = render(Calendar, { display: ym(2026, 6), value: date(2026, 6, 15) });
+    const screen = await render(Calendar, { display: ym(2026, 6), value: date(2026, 6, 15) });
     dayButton(screen.container, 15).focus();
     await pressKey(grid(screen.container), "ArrowRight");
     expect(screen.container.querySelector('[tabindex="0"]')?.textContent?.trim()).toBe("16");
@@ -348,7 +348,7 @@ describe("_Calendar keyboard and aria", () => {
   });
 
   test("arrow keys start from the currently focused day cell", async () => {
-    const screen = render(Calendar, { display: ym(2026, 6) });
+    const screen = await render(Calendar, { display: ym(2026, 6) });
     const day10 = dayButton(screen.container, 10);
     day10.focus();
 
@@ -360,43 +360,43 @@ describe("_Calendar keyboard and aria", () => {
   });
 
   test("arrow across month boundary updates display", async () => {
-    const screen = render(CalendarBindable, { display: ym(2026, 6), value: date(2026, 6, 1) });
+    const screen = await render(CalendarBindable, { display: ym(2026, 6), value: date(2026, 6, 1) });
     dayButton(screen.container, 1).focus();
     await pressKey(grid(screen.container), "ArrowLeft");
-    await expect.element(screen.getByTestId("display")).toHaveTextContent("2026-5");
+    await expect.element(screen.getByTestId("display")).toMatchTextContent("2026-5");
     expect(screen.container.querySelector('[tabindex="0"]')?.textContent?.trim()).toBe("31");
   });
 
   test("PageUp/PageDown change month and Shift variants change year", async () => {
-    const screen = render(CalendarBindable, { display: ym(2026, 6), value: date(2026, 6, 15) });
+    const screen = await render(CalendarBindable, { display: ym(2026, 6), value: date(2026, 6, 15) });
     await pressKey(grid(screen.container), "PageUp");
-    await expect.element(screen.getByTestId("display")).toHaveTextContent("2026-5");
+    await expect.element(screen.getByTestId("display")).toMatchTextContent("2026-5");
     await pressKey(grid(screen.container), "PageDown", { shiftKey: true });
-    await expect.element(screen.getByTestId("display")).toHaveTextContent("2027-5");
+    await expect.element(screen.getByTestId("display")).toMatchTextContent("2027-5");
   });
 
   test("Enter and Space select the focused day", async () => {
-    const screen = render(CalendarBindable, { display: ym(2026, 6) });
+    const screen = await render(CalendarBindable, { display: ym(2026, 6) });
     const day10 = dayButton(screen.container, 10);
     day10.focus();
 
     await pressKey(day10, "Enter");
 
-    await expect.element(screen.getByTestId("value")).toHaveTextContent("2026-6-10");
+    await expect.element(screen.getByTestId("value")).toMatchTextContent("2026-6-10");
   });
 
   test("click selection moves roving tabindex to the selected day", async () => {
-    const screen = render(CalendarBindable, { display: ym(2026, 6) });
+    const screen = await render(CalendarBindable, { display: ym(2026, 6) });
     dayButton(screen.container, 15).click();
     await tick();
 
-    await expect.element(screen.getByTestId("value")).toHaveTextContent("2026-6-15");
+    await expect.element(screen.getByTestId("value")).toMatchTextContent("2026-6-15");
     expect(screen.container.querySelector('[tabindex="0"]')?.textContent?.trim()).toBe("15");
   });
 
   test("navigating to a shorter month keeps focus on current rendered cells", async () => {
     const props = $state({ display: ym(2026, 8), value: date(2026, 8, 31) });
-    const screen = render(CalendarBindable, props);
+    const screen = await render(CalendarBindable, props);
 
     expect(cells(screen.container)).toHaveLength(31);
 
@@ -413,9 +413,9 @@ describe("_Calendar keyboard and aria", () => {
     expect(document.activeElement?.textContent?.trim()).toBe("2");
   });
 
-  test("grid roles and aria attributes are present", () => {
+  test("grid roles and aria attributes are present", async () => {
     const today = Temporal.Now.plainDateISO();
-    const screen = render(Calendar, { display: today.toPlainYearMonth(), value: today, min: today.add({ days: 1 }) });
+    const screen = await render(Calendar, { display: today.toPlainYearMonth(), value: today, min: today.add({ days: 1 }) });
     const root = screen.container.querySelector("[data-svs-calendar]") as HTMLElement;
     const main = grid(screen.container);
     expect(root.getAttribute("role")).toBe("group");
@@ -436,28 +436,28 @@ describe("_Calendar keyboard and aria", () => {
 });
 
 describe("_Calendar rendering variants and snippets", () => {
-  test("selected day cell is active and has data-selected", () => {
-    const screen = render(Calendar, { display: ym(2026, 6), value: date(2026, 6, 15) });
+  test("selected day cell is active and has data-selected", async () => {
+    const screen = await render(Calendar, { display: ym(2026, 6), value: date(2026, 6, 15) });
     const button = dayButton(screen.container, 15);
     expect(button.className).toContain(VARIANT.ACTIVE);
     expect(button.hasAttribute("data-selected")).toBe(true);
   });
 
-  test("disabled day cell is inactive and disabled wins over selected", () => {
-    const screen = render(Calendar, { display: ym(2026, 6), value: date(2026, 6, 15), min: date(2026, 6, 20) });
+  test("disabled day cell is inactive and disabled wins over selected", async () => {
+    const screen = await render(Calendar, { display: ym(2026, 6), value: date(2026, 6, 15), min: date(2026, 6, 20) });
     const button = dayButton(screen.container, 15);
     expect(button.className).toContain(VARIANT.INACTIVE);
     expect(button.hasAttribute("data-selected")).toBe(true);
     expect(button.hasAttribute("data-disabled")).toBe(true);
   });
 
-  test("plain day cell is neutral", () => {
-    const screen = render(Calendar, { display: ym(2026, 6) });
+  test("plain day cell is neutral", async () => {
+    const screen = await render(Calendar, { display: ym(2026, 6) });
     expect(dayButton(screen.container, 15).className).toContain(VARIANT.NEUTRAL);
   });
 
-  test("every day cell and weekday header carries data-weekday", () => {
-    const screen = render(Calendar, { display: ym(2026, 6) });
+  test("every day cell and weekday header carries data-weekday", async () => {
+    const screen = await render(Calendar, { display: ym(2026, 6) });
     expect(Array.from(screen.container.querySelectorAll('[role="columnheader"]')).every((x) => x.hasAttribute("data-weekday"))).toBe(true);
     expect(cells(screen.container).every((x) => x.hasAttribute("data-weekday"))).toBe(true);
     expect(screen.container.querySelectorAll(`.${PARTS.EXTRA}[data-weekday="0"]`).length).toBeGreaterThan(1);
@@ -467,7 +467,7 @@ describe("_Calendar rendering variants and snippets", () => {
     const weekdaySnippet = createRawSnippet((weekday: () => number) => ({
       render: () => `<span data-testid="weekday-${weekday()}">w${weekday()}</span>`,
     }));
-    const screen = render(CalendarBindable, {
+    const screen = await render(CalendarBindable, {
       display: ym(2026, 6),
       label: labelSnippet,
       left: snippet0("left", "<"),
@@ -476,21 +476,21 @@ describe("_Calendar rendering variants and snippets", () => {
       day: daySnippet,
       bottom: bottomSnippet,
     });
-    await expect.element(screen.getByTestId("label-snippet")).toHaveTextContent("2026-6-false");
+    await expect.element(screen.getByTestId("label-snippet")).toMatchTextContent("2026-6-false");
     await expect.element(screen.getByTestId("left")).toBeVisible();
     await expect.element(screen.getByTestId("right")).toBeVisible();
     await expect.element(screen.getByTestId("weekday-0")).toBeVisible();
     await expect.element(screen.getByTestId("day-1")).toBeVisible();
     await expect.element(screen.getByTestId("today")).toBeVisible();
-    await expect.element(screen.getByTestId("bottom-picking")).toHaveTextContent("false");
+    await expect.element(screen.getByTestId("bottom-picking")).toMatchTextContent("false");
     (screen.container.querySelector(`.${PARTS.LABEL}`) as HTMLButtonElement).click();
     await tick();
-    await expect.element(screen.getByTestId("label-snippet")).toHaveTextContent("2026-6-true");
-    await expect.element(screen.getByTestId("bottom-picking")).toHaveTextContent("true");
+    await expect.element(screen.getByTestId("label-snippet")).toMatchTextContent("2026-6-true");
+    await expect.element(screen.getByTestId("bottom-picking")).toMatchTextContent("true");
   });
 
   test("toggling picking swaps grid and MonthPicker without a transition prop", async () => {
-    const screen = render(Calendar, { display: ym(2026, 6) });
+    const screen = await render(Calendar, { display: ym(2026, 6) });
     (screen.container.querySelector(`.${PARTS.LABEL}`) as HTMLButtonElement).click();
     await tick();
     expect(screen.container.querySelector('[role="grid"]')).toBeNull();
@@ -499,7 +499,7 @@ describe("_Calendar rendering variants and snippets", () => {
 
   test("transition fn is invoked on toggle", async () => {
     const fn = vi.fn(() => ({}));
-    const screen = render(Calendar, { display: ym(2026, 6), transition: { fn } });
+    const screen = await render(Calendar, { display: ym(2026, 6), transition: { fn } });
     (screen.container.querySelector(`.${PARTS.LABEL}`) as HTMLButtonElement).click();
     await tick();
     expect(fn).toHaveBeenCalled();
@@ -507,7 +507,7 @@ describe("_Calendar rendering variants and snippets", () => {
 
   test("pageTransition fn is invoked with dir on visible month changes", async () => {
     const fn = vi.fn((_node: HTMLElement, _params: unknown) => ({ duration: 0 }));
-    const screen = render(CalendarBindable, {
+    const screen = await render(CalendarBindable, {
       display: ym(2026, 6),
       outsideDays: true,
       pageTransition: { fn, params: { marker: "page" } },
@@ -526,7 +526,7 @@ describe("_Calendar rendering variants and snippets", () => {
 
   test("pageTransition split runs in/out per grid, never both", async () => {
     const fn = vi.fn((_node: HTMLElement, _params: unknown) => ({ duration: 0 }));
-    const screen = render(CalendarBindable, { display: ym(2026, 6), pageTransition: { fn } });
+    const screen = await render(CalendarBindable, { display: ym(2026, 6), pageTransition: { fn } });
     fn.mockClear();
 
     (screen.container.querySelector(`.${PARTS.RIGHT}`) as HTMLButtonElement).click();
@@ -540,7 +540,7 @@ describe("_Calendar rendering variants and snippets", () => {
   test("pageTransition covers keyboard, date-select, and external display month changes", async () => {
     const fn = vi.fn((_node: HTMLElement, _params: unknown) => ({ duration: 0 }));
     const props = $state({ display: ym(2026, 6), outsideDays: true, pageTransition: { fn } });
-    const screen = render(CalendarBindable, props);
+    const screen = await render(CalendarBindable, props);
     fn.mockClear();
 
     dayButton(screen.container, 1).focus();
@@ -562,7 +562,7 @@ describe("_Calendar rendering variants and snippets", () => {
 
   test("pageTransition does not run for MonthPicker-originated month changes", async () => {
     const fn = vi.fn((_node: HTMLElement, _params: unknown) => ({ duration: 0 }));
-    const screen = render(CalendarBindable, {
+    const screen = await render(CalendarBindable, {
       display: ym(2026, 6),
       min: date(2020, 1, 1),
       max: date(2030, 12, 31),
@@ -578,19 +578,19 @@ describe("_Calendar rendering variants and snippets", () => {
     await tick();
 
     expect(fn).not.toHaveBeenCalled();
-    await expect.element(screen.getByTestId("display")).toHaveTextContent("2026-9");
+    await expect.element(screen.getByTestId("display")).toMatchTextContent("2026-9");
   });
 });
 
 describe("accessibility (axe)", () => {
   test("audits the default grid", async () => {
-    const { container } = render(Calendar, { display: ym(2026, 6) });
+    const { container } = await render(Calendar, { display: ym(2026, 6) });
 
     expect(await axe.run(container)).toHaveNoViolations();
   });
 
   test("audits a selected constrained day", async () => {
-    const { container } = render(Calendar, { display: ym(2026, 6), value: date(2026, 6, 15), min: date(2026, 6, 20) });
+    const { container } = await render(Calendar, { display: ym(2026, 6), value: date(2026, 6, 15), min: date(2026, 6, 20) });
 
     expect(await axe.run(container)).toHaveNoViolations();
   });

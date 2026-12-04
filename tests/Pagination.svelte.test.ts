@@ -9,13 +9,13 @@ import PaginationEmbedded from "./fixtures/PaginationEmbedded.svelte";
 import type { AxeMatchers } from "vitest-axe/matchers";
 
 declare module "vitest" {
-  interface Assertion<T = any> extends AxeMatchers {}
+  interface Assertion<R, T> extends AxeMatchers {}
 }
 
 const byRole = (container: HTMLElement | ParentNode, role: string) =>
   Array.from(container.querySelectorAll(`[role="${role}"]`)) as HTMLElement[];
-const render = (component: any, props?: any) => {
-  const result = svRender(component, props);
+const render = async (component: any, props?: any) => {
+  const result = await svRender(component, props);
   const { container } = result;
   return {
     ...result,
@@ -46,8 +46,8 @@ const val = (el: HTMLInputElement, value: string) => expect(el.value).toBe(value
 const optionText = (items: HTMLElement[]) => items.map((item) => item.textContent);
 
 describe("Pagination rendering", () => {
-  test("renders with bounds and shows the current page in ComboBox", () => {
-    const { container, getByRole, getButton } = render(Pagination, { min: 1, max: 10, value: 5 });
+  test("renders with bounds and shows the current page in ComboBox", async () => {
+    const { container, getByRole, getButton } = await render(Pagination, { min: 1, max: 10, value: 5 });
     const nav = container.querySelector("nav") as HTMLElement;
     const combobox = getByRole("combobox") as HTMLInputElement;
 
@@ -60,15 +60,15 @@ describe("Pagination rendering", () => {
     attr(getButton("Last page"), "aria-disabled", "false");
   });
 
-  test("overrides the nav aria-label", () => {
-    const { container } = render(Pagination, { ariaLabel: "Results pages" });
+  test("overrides the nav aria-label", async () => {
+    const { container } = await render(Pagination, { ariaLabel: "Results pages" });
     const nav = container.querySelector("nav") as HTMLElement;
 
     attr(nav, "aria-label", "Results pages");
   });
 
-  test("overrides button labels by subset and preserves unset defaults", () => {
-    const { getButton } = render(Pagination, { buttonLabels: { left: "Go back", right: "Go forward" } });
+  test("overrides button labels by subset and preserves unset defaults", async () => {
+    const { getButton } = await render(Pagination, { buttonLabels: { left: "Go back", right: "Go forward" } });
 
     expect(getButton("First page")).toBeTruthy();
     expect(getButton("Go back")).toBeTruthy();
@@ -76,8 +76,8 @@ describe("Pagination rendering", () => {
     expect(getButton("Last page")).toBeTruthy();
   });
 
-  test("merges caller class and forwards nav attributes", () => {
-    const { container } = render(Pagination, { class: "pager", id: "main-pages" });
+  test("merges caller class and forwards nav attributes", async () => {
+    const { container } = await render(Pagination, { class: "pager", id: "main-pages" });
     const nav = container.querySelector("nav") as HTMLElement;
 
     has(nav, "svs-pagination", PARTS.WHOLE, VARIANT.NEUTRAL, "pager");
@@ -86,7 +86,7 @@ describe("Pagination rendering", () => {
 
   test("buttons move value and stay focusable no-ops at bounds", async () => {
     const props = $state({ min: 1, max: 3, value: 2 });
-    const { getByRole, getButton } = render(Pagination, props);
+    const { getByRole, getButton } = await render(Pagination, props);
     const combobox = getByRole("combobox") as HTMLInputElement;
     const first = getButton("First page");
     const prev = getButton("Previous page");
@@ -120,7 +120,7 @@ describe("Pagination rendering", () => {
 describe("Pagination value and options", () => {
   test("clamps out-of-range value and clamps again when bounds change", async () => {
     const props = $state({ min: 1, max: 10, value: 50 });
-    const { getByRole, rerender } = render(Pagination, props);
+    const { getByRole, rerender } = await render(Pagination, props);
     const combobox = getByRole("combobox") as HTMLInputElement;
 
     await tick();
@@ -135,21 +135,21 @@ describe("Pagination value and options", () => {
     val(combobox, "6");
   });
 
-  test("uses the default magnitude-thinned shortcut list", () => {
-    const { getAllByRole } = render(Pagination, { min: 1, max: 100, value: 50 });
+  test("uses the default magnitude-thinned shortcut list", async () => {
+    const { getAllByRole } = await render(Pagination, { min: 1, max: 100, value: 50 });
 
     expect(optionText(getAllByRole("option"))).toEqual(["1", "20", "40", "48", "49", "50", "51", "52", "60", "80", "100"]);
   });
 
-  test("replaces shortcut options with explicit options", () => {
-    const { getAllByRole } = render(Pagination, { min: 1, max: 10, value: 4, options: [2, 4, 6] });
+  test("replaces shortcut options with explicit options", async () => {
+    const { getAllByRole } = await render(Pagination, { min: 1, max: 10, value: 4, options: [2, 4, 6] });
 
     expect(optionText(getAllByRole("option"))).toEqual(["2", "4", "6"]);
   });
 
   test("binds value and commits typed pages", async () => {
     const props = $state({ min: 1, max: 10, value: 5 });
-    const { getByRole } = render(Pagination, props);
+    const { getByRole } = await render(Pagination, props);
     const combobox = getByRole("combobox") as HTMLInputElement;
 
     await userEvent.click(combobox);
@@ -168,7 +168,7 @@ describe("Pagination value and options", () => {
 
   test("commits option selection", async () => {
     const props = $state({ min: 1, max: 10, value: 5, options: [3, 8] });
-    const { getByRole, getAllByRole } = render(Pagination, props);
+    const { getByRole, getAllByRole } = await render(Pagination, props);
     const combobox = getByRole("combobox") as HTMLInputElement;
 
     await userEvent.click(combobox);
@@ -189,7 +189,7 @@ describe("Pagination onchange", () => {
       value: 5,
       onchange: (event: Event) => calls.push({ event, value: props.value }),
     });
-    const { getButton } = render(Pagination, props);
+    const { getButton } = await render(Pagination, props);
 
     await fireEvent.click(getButton("Previous page"));
     await fireEvent.click(getButton("First page"));
@@ -212,7 +212,7 @@ describe("Pagination onchange", () => {
       value: 5,
       onchange: (event: Event) => calls.push({ event, value: props.value }),
     });
-    const { getByRole } = render(Pagination, props);
+    const { getByRole } = await render(Pagination, props);
     const combobox = getByRole("combobox") as HTMLInputElement;
 
     await userEvent.click(combobox);
@@ -229,11 +229,11 @@ describe("Pagination onchange", () => {
 
   test("does not fire for at-bound nav button clicks", async () => {
     const calls: Event[] = [];
-    const low = render(Pagination, { min: 1, max: 2, value: 1, onchange: (event: Event) => calls.push(event) });
+    const low = await render(Pagination, { min: 1, max: 2, value: 1, onchange: (event: Event) => calls.push(event) });
     await fireEvent.click(low.getButton("First page"));
     await fireEvent.click(low.getButton("Previous page"));
 
-    const high = render(Pagination, { min: 1, max: 2, value: 2, onchange: (event: Event) => calls.push(event) });
+    const high = await render(Pagination, { min: 1, max: 2, value: 2, onchange: (event: Event) => calls.push(event) });
     await fireEvent.click(high.getButton("Next page"));
     await fireEvent.click(high.getButton("Last page"));
 
@@ -243,7 +243,7 @@ describe("Pagination onchange", () => {
   test("does not fire for unchanged or invalid ComboBox commits", async () => {
     const calls: Event[] = [];
     const props = $state({ min: 1, max: 10, value: 5, onchange: (event: Event) => calls.push(event) });
-    const { getByRole } = render(Pagination, props);
+    const { getByRole } = await render(Pagination, props);
     const combobox = getByRole("combobox") as HTMLInputElement;
 
     await userEvent.click(combobox);
@@ -264,7 +264,7 @@ describe("Pagination onchange", () => {
   test("does not fire for programmatic value changes or bound clamping", async () => {
     const programmaticCalls: Event[] = [];
     const onchange = (event: Event) => programmaticCalls.push(event);
-    const { getByRole, rerender } = render(Pagination, { min: 1, max: 10, value: 5, onchange });
+    const { getByRole, rerender } = await render(Pagination, { min: 1, max: 10, value: 5, onchange });
     const combobox = getByRole("combobox") as HTMLInputElement;
 
     await rerender({ min: 1, max: 10, value: 6, onchange });
@@ -274,7 +274,7 @@ describe("Pagination onchange", () => {
 
     const clampCalls: Event[] = [];
     const props = $state({ min: 1, max: 10, value: 50, onchange: (event: Event) => clampCalls.push(event) });
-    const clamping = render(Pagination, props);
+    const clamping = await render(Pagination, props);
     const clampingCombobox = clamping.getByRole("combobox") as HTMLInputElement;
 
     await tick();
@@ -292,8 +292,8 @@ describe("Pagination onchange", () => {
 });
 
 describe("Pagination ComboBox composition", () => {
-  test("forwards the comboBox bag in generated-child mode", () => {
-    const { getByRole } = render(Pagination, { min: 1, max: 10, value: 3, comboBox: { placeholder: "Page" } });
+  test("forwards the comboBox bag in generated-child mode", async () => {
+    const { getByRole } = await render(Pagination, { min: 1, max: 10, value: 3, comboBox: { placeholder: "Page" } });
     const combobox = getByRole("combobox") as HTMLInputElement;
 
     attr(combobox, "placeholder", "Page");
@@ -301,7 +301,7 @@ describe("Pagination ComboBox composition", () => {
 
   test("caller-written ComboBox self-wires through context and ignores comboBox", async () => {
     const paging = $state({ min: 1, max: 10, value: 5, comboBox: { placeholder: "Ignored" } });
-    const { getByRole, getButton } = render(PaginationEmbedded, { paging, input: { placeholder: "Child" } });
+    const { getByRole, getButton } = await render(PaginationEmbedded, { paging, input: { placeholder: "Child" } });
     const combobox = getByRole("combobox") as HTMLInputElement;
 
     attr(combobox, "placeholder", "Child");
@@ -314,13 +314,13 @@ describe("Pagination ComboBox composition", () => {
 
 describe("accessibility (axe)", () => {
   test("audits the default pagination", async () => {
-    const { container } = render(Pagination, { min: 1, max: 10, value: 5, comboBox: { "aria-label": "Page" } });
+    const { container } = await render(Pagination, { min: 1, max: 10, value: 5, comboBox: { "aria-label": "Page" } });
 
     expect(await axe.run(container)).toHaveNoViolations();
   });
 
   test("audits pagination with the listbox open", async () => {
-    const { container, getByRole } = render(Pagination, { min: 1, max: 10, value: 5, comboBox: { "aria-label": "Page" } });
+    const { container, getByRole } = await render(Pagination, { min: 1, max: 10, value: 5, comboBox: { "aria-label": "Page" } });
     const combobox = getByRole("combobox") as HTMLInputElement;
 
     await userEvent.click(combobox);

@@ -8,7 +8,7 @@ import { PARTS, VARIANT } from "#svs/core";
 import type { AxeMatchers } from "vitest-axe/matchers";
 
 declare module "vitest" {
-  interface Assertion<T = any> extends AxeMatchers {}
+  interface Assertion<R, T> extends AxeMatchers {}
 }
 
 const placeholder = "Press a key combination...";
@@ -34,7 +34,7 @@ const wheel = async (el: HTMLInputElement, init: WheelEventInit) => {
 
 describe("Basic rendering and props", () => {
   test("no props", async () => {
-    const { container } = render(HotkeyCapture);
+    const { container } = await render(HotkeyCapture);
     const el = input(container);
     expect(container.contains(el)).toBe(true);
     await expect.element(el).toHaveAttribute("type", "text");
@@ -42,18 +42,18 @@ describe("Basic rendering and props", () => {
     await expect.element(el).toHaveValue("");
   });
 
-  test("with placeholder", () => {
-    const { container } = render(HotkeyCapture, { placeholder });
+  test("with placeholder", async () => {
+    const { container } = await render(HotkeyCapture, { placeholder });
     expect(container.querySelector(`input[placeholder="${placeholder}"]`)).toBeTruthy();
   });
 
   test("with default value", async () => {
-    const { container } = render(HotkeyCapture, { value: "Ctrl Space" });
+    const { container } = await render(HotkeyCapture, { value: "Ctrl Space" });
     await expect.element(input(container)).toHaveValue("Ctrl Space");
   });
 
   test("disabled state", async () => {
-    const { container } = render(HotkeyCapture, { disabled: true });
+    const { container } = await render(HotkeyCapture, { disabled: true });
     await expect.element(input(container)).toBeDisabled();
   });
 });
@@ -61,7 +61,7 @@ describe("Basic rendering and props", () => {
 describe("Active state and focus management", () => {
   test("becomes active on focus", async () => {
     const props = $state({ active: false });
-    const { container } = render(HotkeyCapture, props);
+    const { container } = await render(HotkeyCapture, props);
     const el = input(container);
 
     expect(props.active).toBe(false);
@@ -71,7 +71,7 @@ describe("Active state and focus management", () => {
 
   test("becomes inactive on blur", async () => {
     const props = $state({ active: true });
-    const { container } = render(HotkeyCapture, props);
+    const { container } = await render(HotkeyCapture, props);
     const el = input(container);
 
     expect(props.active).toBe(true);
@@ -82,7 +82,7 @@ describe("Active state and focus management", () => {
 
   test("programmatic active change focuses/blurs element", async () => {
     const props = $state({ active: false });
-    const { container } = render(HotkeyCapture, props);
+    const { container } = await render(HotkeyCapture, props);
     const el = input(container);
 
     expect(document.activeElement).not.toBe(el);
@@ -97,7 +97,7 @@ describe("Active state and focus management", () => {
   });
 
   test("initial active focuses element", async () => {
-    const { container } = render(HotkeyCapture, { active: true });
+    const { container } = await render(HotkeyCapture, { active: true });
     const el = input(container);
 
     await tick();
@@ -106,7 +106,7 @@ describe("Active state and focus management", () => {
 
   test("disabled prevents focus", async () => {
     const props = $state({ disabled: true, active: false });
-    const { container } = render(HotkeyCapture, props);
+    const { container } = await render(HotkeyCapture, props);
     const el = input(container);
 
     el.focus();
@@ -120,7 +120,7 @@ describe("Capture callback (oncapture)", () => {
   test("key without modifier", async () => {
     const oncapture = vi.fn();
     const props = $state({ value: "", active: true, oncapture });
-    const { container } = render(HotkeyCapture, props);
+    const { container } = await render(HotkeyCapture, props);
     const el = input(container);
     const event = new KeyboardEvent("keydown", { key: "a", bubbles: true, cancelable: true });
 
@@ -138,7 +138,7 @@ describe("Capture callback (oncapture)", () => {
   test("space key", async () => {
     const oncapture = vi.fn();
     const props = $state({ value: "", active: true, oncapture });
-    const { container } = render(HotkeyCapture, props);
+    const { container } = await render(HotkeyCapture, props);
     const el = input(container);
 
     el.focus();
@@ -150,7 +150,7 @@ describe("Capture callback (oncapture)", () => {
   test("key with multiple modifiers", async () => {
     const oncapture = vi.fn();
     const props = $state({ value: "", active: true, oncapture });
-    const { container } = render(HotkeyCapture, props);
+    const { container } = await render(HotkeyCapture, props);
     const el = input(container);
 
     el.focus();
@@ -164,7 +164,7 @@ describe("Capture callback (oncapture)", () => {
   test("modifier-only key does not fire", async () => {
     const oncapture = vi.fn();
     const props = $state({ value: "", active: true, oncapture });
-    const { container } = render(HotkeyCapture, props);
+    const { container } = await render(HotkeyCapture, props);
     const el = input(container);
 
     el.focus();
@@ -176,7 +176,7 @@ describe("Capture callback (oncapture)", () => {
   test("repeated keydown does not fire", async () => {
     const oncapture = vi.fn();
     const props = $state({ value: "", active: true, oncapture });
-    const { container } = render(HotkeyCapture, props);
+    const { container } = await render(HotkeyCapture, props);
     const el = input(container);
 
     el.focus();
@@ -188,7 +188,7 @@ describe("Capture callback (oncapture)", () => {
   test("composing and unstable keys do not fire", async () => {
     const oncapture = vi.fn();
     const props = $state({ value: "", active: true, oncapture });
-    const { container } = render(HotkeyCapture, props);
+    const { container } = await render(HotkeyCapture, props);
     const el = input(container);
 
     el.focus();
@@ -202,7 +202,7 @@ describe("Capture callback (oncapture)", () => {
   test("not focused and disabled do not fire", async () => {
     const oncapture = vi.fn();
     const props = $state({ value: "", active: false, disabled: false, oncapture });
-    const { container, rerender } = render(HotkeyCapture, props);
+    const { container, rerender } = await render(HotkeyCapture, props);
     const el = input(container);
 
     await key(el, { key: "a" });
@@ -220,7 +220,7 @@ describe("Capture callback (oncapture)", () => {
   test("pointer main button", async () => {
     const oncapture = vi.fn();
     const props = $state({ value: "", active: true, oncapture });
-    const { container } = render(HotkeyCapture, props);
+    const { container } = await render(HotkeyCapture, props);
     const el = input(container);
 
     el.focus();
@@ -234,7 +234,7 @@ describe("Capture callback (oncapture)", () => {
   test("pointer with modifiers", async () => {
     const oncapture = vi.fn();
     const props = $state({ value: "", active: true, oncapture });
-    const { container } = render(HotkeyCapture, props);
+    const { container } = await render(HotkeyCapture, props);
     const el = input(container);
 
     el.focus();
@@ -248,7 +248,7 @@ describe("Capture callback (oncapture)", () => {
   test("wheel up and down", async () => {
     const oncapture = vi.fn();
     const props = $state({ value: "", active: true, oncapture });
-    const { container } = render(HotkeyCapture, props);
+    const { container } = await render(HotkeyCapture, props);
     const el = input(container);
 
     el.focus();
@@ -288,7 +288,7 @@ describe("parseHotkey", () => {
   test("round-trips captured value", async () => {
     const oncapture = vi.fn();
     const props = $state({ value: "", active: true, oncapture });
-    const { container } = render(HotkeyCapture, props);
+    const { container } = await render(HotkeyCapture, props);
     const el = input(container);
 
     el.focus();
@@ -308,7 +308,7 @@ describe("parseHotkey", () => {
 describe("Keyboard event handling", () => {
   test("captures simple key", async () => {
     const props = $state({ value: "", active: true });
-    const { container } = render(HotkeyCapture, props);
+    const { container } = await render(HotkeyCapture, props);
     const el = input(container);
 
     el.focus();
@@ -318,7 +318,7 @@ describe("Keyboard event handling", () => {
 
   test("captures space key as SPACE", async () => {
     const props = $state({ value: "", active: true });
-    const { container } = render(HotkeyCapture, props);
+    const { container } = await render(HotkeyCapture, props);
     const el = input(container);
 
     el.focus();
@@ -328,7 +328,7 @@ describe("Keyboard event handling", () => {
 
   test("captures key with single modifier", async () => {
     const props = $state({ value: "", active: true });
-    const { container } = render(HotkeyCapture, props);
+    const { container } = await render(HotkeyCapture, props);
     const el = input(container);
 
     el.focus();
@@ -338,7 +338,7 @@ describe("Keyboard event handling", () => {
 
   test("captures key with multiple modifiers", async () => {
     const props = $state({ value: "", active: true });
-    const { container } = render(HotkeyCapture, props);
+    const { container } = await render(HotkeyCapture, props);
     const el = input(container);
 
     el.focus();
@@ -348,7 +348,7 @@ describe("Keyboard event handling", () => {
 
   test("captures key with meta modifier", async () => {
     const props = $state({ value: "", active: true });
-    const { container } = render(HotkeyCapture, props);
+    const { container } = await render(HotkeyCapture, props);
     const el = input(container);
 
     el.focus();
@@ -358,7 +358,7 @@ describe("Keyboard event handling", () => {
 
   test("ignores modifier keys alone", async () => {
     const props = $state({ value: "", active: true });
-    const { container } = render(HotkeyCapture, props);
+    const { container } = await render(HotkeyCapture, props);
     const el = input(container);
 
     el.focus();
@@ -370,7 +370,7 @@ describe("Keyboard event handling", () => {
 
   test("ignores repeated keydown events", async () => {
     const props = $state({ value: "", active: true });
-    const { container } = render(HotkeyCapture, props);
+    const { container } = await render(HotkeyCapture, props);
     const el = input(container);
 
     el.focus();
@@ -380,7 +380,7 @@ describe("Keyboard event handling", () => {
 
   test("ignores composing and unstable keys", async () => {
     const props = $state({ value: "", active: true });
-    const { container } = render(HotkeyCapture, props);
+    const { container } = await render(HotkeyCapture, props);
     const el = input(container);
 
     el.focus();
@@ -396,7 +396,7 @@ describe("Keyboard event handling", () => {
 
   test("ignores events when not focused", async () => {
     const props = $state({ value: "", active: false });
-    const { container } = render(HotkeyCapture, props);
+    const { container } = await render(HotkeyCapture, props);
 
     await key(input(container), { key: "A" });
     expect(props.value).toBe("");
@@ -404,7 +404,7 @@ describe("Keyboard event handling", () => {
 
   test("ignores events when disabled", async () => {
     const props = $state({ value: "", active: true, disabled: true });
-    const { container } = render(HotkeyCapture, props);
+    const { container } = await render(HotkeyCapture, props);
     const el = input(container);
 
     el.focus();
@@ -416,7 +416,7 @@ describe("Keyboard event handling", () => {
 describe("Pointer event handling", () => {
   test("captures main button click", async () => {
     const props = $state({ value: "", active: true });
-    const { container } = render(HotkeyCapture, props);
+    const { container } = await render(HotkeyCapture, props);
     const el = input(container);
 
     el.focus();
@@ -426,7 +426,7 @@ describe("Pointer event handling", () => {
 
   test("captures wheel button click", async () => {
     const props = $state({ value: "", active: true });
-    const { container } = render(HotkeyCapture, props);
+    const { container } = await render(HotkeyCapture, props);
     const el = input(container);
 
     el.focus();
@@ -436,7 +436,7 @@ describe("Pointer event handling", () => {
 
   test("captures sub button click", async () => {
     const props = $state({ value: "", active: true });
-    const { container } = render(HotkeyCapture, props);
+    const { container } = await render(HotkeyCapture, props);
     const el = input(container);
 
     el.focus();
@@ -446,7 +446,7 @@ describe("Pointer event handling", () => {
 
   test("captures back button click", async () => {
     const props = $state({ value: "", active: true });
-    const { container } = render(HotkeyCapture, props);
+    const { container } = await render(HotkeyCapture, props);
     const el = input(container);
 
     el.focus();
@@ -456,7 +456,7 @@ describe("Pointer event handling", () => {
 
   test("captures forward button click", async () => {
     const props = $state({ value: "", active: true });
-    const { container } = render(HotkeyCapture, props);
+    const { container } = await render(HotkeyCapture, props);
     const el = input(container);
 
     el.focus();
@@ -466,7 +466,7 @@ describe("Pointer event handling", () => {
 
   test("captures pointer with modifiers", async () => {
     const props = $state({ value: "", active: true });
-    const { container } = render(HotkeyCapture, props);
+    const { container } = await render(HotkeyCapture, props);
     const el = input(container);
 
     el.focus();
@@ -476,7 +476,7 @@ describe("Pointer event handling", () => {
 
   test("ignores pointer events when not focused", async () => {
     const props = $state({ value: "", active: false });
-    const { container } = render(HotkeyCapture, props);
+    const { container } = await render(HotkeyCapture, props);
 
     await point(input(container), { button: 0 });
     expect(props.value).toBe("");
@@ -484,7 +484,7 @@ describe("Pointer event handling", () => {
 
   test("ignores pointer events when disabled", async () => {
     const props = $state({ value: "", active: true, disabled: true });
-    const { container } = render(HotkeyCapture, props);
+    const { container } = await render(HotkeyCapture, props);
     const el = input(container);
 
     el.focus();
@@ -497,7 +497,7 @@ describe("Out-of-range pointer button", () => {
   test("does not capture button 5", async () => {
     const oncapture = vi.fn();
     const props = $state({ value: "", active: true, oncapture });
-    const { container } = render(HotkeyCapture, props);
+    const { container } = await render(HotkeyCapture, props);
     const el = input(container);
 
     el.focus();
@@ -510,7 +510,7 @@ describe("Out-of-range pointer button", () => {
   test("does not capture button 6", async () => {
     const oncapture = vi.fn();
     const props = $state({ value: "Ctrl A", active: true, oncapture });
-    const { container } = render(HotkeyCapture, props);
+    const { container } = await render(HotkeyCapture, props);
     const el = input(container);
 
     el.focus();
@@ -524,7 +524,7 @@ describe("Out-of-range pointer button", () => {
 describe("Wheel event handling", () => {
   test("captures wheel up", async () => {
     const props = $state({ value: "", active: true });
-    const { container } = render(HotkeyCapture, props);
+    const { container } = await render(HotkeyCapture, props);
     const el = input(container);
 
     el.focus();
@@ -534,7 +534,7 @@ describe("Wheel event handling", () => {
 
   test("captures wheel down", async () => {
     const props = $state({ value: "", active: true });
-    const { container } = render(HotkeyCapture, props);
+    const { container } = await render(HotkeyCapture, props);
     const el = input(container);
 
     el.focus();
@@ -544,7 +544,7 @@ describe("Wheel event handling", () => {
 
   test("captures wheel with modifiers", async () => {
     const props = $state({ value: "", active: true });
-    const { container } = render(HotkeyCapture, props);
+    const { container } = await render(HotkeyCapture, props);
     const el = input(container);
 
     el.focus();
@@ -554,7 +554,7 @@ describe("Wheel event handling", () => {
 
   test("ignores wheel events when not focused", async () => {
     const props = $state({ value: "", active: false });
-    const { container } = render(HotkeyCapture, props);
+    const { container } = await render(HotkeyCapture, props);
 
     await wheel(input(container), { deltaY: -1 });
     expect(props.value).toBe("");
@@ -562,7 +562,7 @@ describe("Wheel event handling", () => {
 
   test("ignores wheel events when disabled", async () => {
     const props = $state({ value: "", active: true, disabled: true });
-    const { container } = render(HotkeyCapture, props);
+    const { container } = await render(HotkeyCapture, props);
     const el = input(container);
 
     el.focus();
@@ -575,7 +575,7 @@ describe("Horizontal wheel", () => {
   test("does not capture horizontal-only wheel", async () => {
     const oncapture = vi.fn();
     const props = $state({ value: "", active: true, oncapture });
-    const { container } = render(HotkeyCapture, props);
+    const { container } = await render(HotkeyCapture, props);
     const el = input(container);
 
     el.focus();
@@ -585,7 +585,7 @@ describe("Horizontal wheel", () => {
   });
 
   test("does not prevent horizontal-only wheel, but prevents vertical wheel", async () => {
-    const { container } = render(HotkeyCapture, { value: "", active: true });
+    const { container } = await render(HotkeyCapture, { value: "", active: true });
     const el = input(container);
 
     el.focus();
@@ -607,13 +607,13 @@ describe("Status management", () => {
   const preset = "svs-hotkey-capture";
 
   test("default variant is neutral", async () => {
-    const { container } = render(HotkeyCapture);
+    const { container } = await render(HotkeyCapture);
     await expect.element(input(container)).toHaveClass(preset, PARTS.MAIN, VARIANT.NEUTRAL);
   });
 
   test("variant changes to active when focused", async () => {
     const props = $state({ variant: VARIANT.NEUTRAL });
-    const { container } = render(HotkeyCapture, props);
+    const { container } = await render(HotkeyCapture, props);
     const el = input(container);
 
     await userEvent.click(el);
@@ -623,7 +623,7 @@ describe("Status management", () => {
 
   test("variant changes to inactive when disabled", async () => {
     const props = $state({ variant: VARIANT.NEUTRAL, disabled: false });
-    const { container, rerender } = render(HotkeyCapture, props);
+    const { container, rerender } = await render(HotkeyCapture, props);
     const el = input(container);
 
     props.disabled = true;
@@ -635,7 +635,7 @@ describe("Status management", () => {
   test("custom neutral variant is preserved", async () => {
     const customNeutral = "custom-neutral";
     const props = $state({ variant: customNeutral, active: false });
-    const { container } = render(HotkeyCapture, props);
+    const { container } = await render(HotkeyCapture, props);
     const el = input(container);
 
     await expect.element(el).toHaveClass(preset, PARTS.MAIN, customNeutral);
@@ -654,12 +654,12 @@ describe("CSS class and styling", () => {
   const preset = "svs-hotkey-capture";
 
   test("default preset classes", async () => {
-    const { container } = render(HotkeyCapture);
+    const { container } = await render(HotkeyCapture);
     await expect.element(input(container)).toHaveClass(preset, PARTS.MAIN, VARIANT.NEUTRAL);
   });
 
   test("string styling overrides preset", async () => {
-    const { container } = render(HotkeyCapture, { styling: "custom-styling" });
+    const { container } = await render(HotkeyCapture, { styling: "custom-styling" });
     const el = input(container);
     await expect.element(el).toHaveClass("custom-styling", PARTS.MAIN, VARIANT.NEUTRAL);
     expect(el.classList.contains(preset)).toBe(false);
@@ -675,7 +675,7 @@ describe("CSS class and styling", () => {
       },
     };
     const props = $state({ styling, variant: VARIANT.NEUTRAL });
-    const { container } = render(HotkeyCapture, props);
+    const { container } = await render(HotkeyCapture, props);
     const el = input(container);
 
     await expect.element(el).toHaveClass("base-class", "neutral-class");
@@ -690,7 +690,7 @@ describe("Attribute pass-through & attach", () => {
   const preset = "svs-hotkey-capture";
 
   test("passes arbitrary attributes through", async () => {
-    const { container } = render(HotkeyCapture, { name: "hk", id: "my-hk", "data-testid": "x" });
+    const { container } = await render(HotkeyCapture, { name: "hk", id: "my-hk", "data-testid": "x" });
     const el = input(container);
 
     await expect.element(el).toHaveAttribute("name", "hk");
@@ -698,24 +698,24 @@ describe("Attribute pass-through & attach", () => {
     await expect.element(el).toHaveAttribute("data-testid", "x");
   });
 
-  test("passes aria-label through", () => {
-    const { container } = render(HotkeyCapture, { "aria-label": "Shortcut" });
+  test("passes aria-label through", async () => {
+    const { container } = await render(HotkeyCapture, { "aria-label": "Shortcut" });
     expect(container.querySelector('[aria-label="Shortcut"]')).toBeTruthy();
   });
 
   test("merges class with preset classes", async () => {
-    const { container } = render(HotkeyCapture, { class: "extra" });
+    const { container } = await render(HotkeyCapture, { class: "extra" });
     await expect.element(input(container)).toHaveClass(preset, PARTS.MAIN, VARIANT.NEUTRAL, "extra");
   });
 
-  test("placeholder still works via rest", () => {
-    const { container } = render(HotkeyCapture, { placeholder });
+  test("placeholder still works via rest", async () => {
+    const { container } = await render(HotkeyCapture, { placeholder });
     expect(container.querySelector(`input[placeholder="${placeholder}"]`)).toBeTruthy();
   });
 
   test("attach runs", async () => {
     const attach = vi.fn();
-    const { container } = render(HotkeyCapture, { attach });
+    const { container } = await render(HotkeyCapture, { attach });
     const el = input(container);
 
     await tick();
@@ -726,7 +726,7 @@ describe("Attribute pass-through & attach", () => {
   test("component focus handler wins over rest and chains consumer handler", async () => {
     const onfocus = vi.fn();
     const props = $state({ active: false, onfocus });
-    const { container } = render(HotkeyCapture, props);
+    const { container } = await render(HotkeyCapture, props);
     const el = input(container);
 
     el.focus();
@@ -738,7 +738,7 @@ describe("Attribute pass-through & attach", () => {
 
 describe("Event prevention", () => {
   test("prevents default and stops propagation on keydown", async () => {
-    const { container } = render(HotkeyCapture, { value: "", active: true });
+    const { container } = await render(HotkeyCapture, { value: "", active: true });
     const el = input(container);
 
     el.focus();
@@ -753,7 +753,7 @@ describe("Event prevention", () => {
   });
 
   test("prevents default and stops propagation on pointer events", async () => {
-    const { container } = render(HotkeyCapture, { value: "", active: true });
+    const { container } = await render(HotkeyCapture, { value: "", active: true });
     const el = input(container);
 
     el.focus();
@@ -768,7 +768,7 @@ describe("Event prevention", () => {
   });
 
   test("does not prevent context menu when not focused", async () => {
-    const { container } = render(HotkeyCapture);
+    const { container } = await render(HotkeyCapture);
     const el = input(container);
     const event = new MouseEvent("contextmenu", { bubbles: true, cancelable: true });
     const preventDefaultSpy = vi.spyOn(event, "preventDefault");
@@ -781,7 +781,7 @@ describe("Event prevention", () => {
   });
 
   test("prevents context menu when focused", async () => {
-    const { container } = render(HotkeyCapture, { active: true });
+    const { container } = await render(HotkeyCapture, { active: true });
     const el = input(container);
 
     el.focus();
@@ -796,7 +796,7 @@ describe("Event prevention", () => {
   });
 
   test("does not prevent context menu when disabled", async () => {
-    const { container } = render(HotkeyCapture, { active: true, disabled: true });
+    const { container } = await render(HotkeyCapture, { active: true, disabled: true });
     const el = input(container);
 
     el.focus();
@@ -813,13 +813,13 @@ describe("Event prevention", () => {
 
 describe("accessibility (axe)", () => {
   test("audits the default hotkey capture", async () => {
-    const { container } = render(HotkeyCapture, { "aria-label": "Shortcut" });
+    const { container } = await render(HotkeyCapture, { "aria-label": "Shortcut" });
 
     expect(await axe.run(container)).toHaveNoViolations();
   });
 
   test("audits a populated hotkey capture", async () => {
-    const { container } = render(HotkeyCapture, { "aria-label": "Shortcut", value: "Ctrl Space" });
+    const { container } = await render(HotkeyCapture, { "aria-label": "Shortcut", value: "Ctrl Space" });
 
     expect(await axe.run(container)).toHaveNoViolations();
   });

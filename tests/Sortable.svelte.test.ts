@@ -13,7 +13,7 @@ import { PARTS, VARIANT, _fnClass } from "#svs/core";
 import type { AxeMatchers } from "vitest-axe/matchers";
 
 declare module "vitest" {
-  interface Assertion<T = any> extends AxeMatchers {}
+  interface Assertion<R, T> extends AxeMatchers {}
 }
 
 const el = (container: HTMLElement, id: string) => container.querySelector(`[data-testid="${id}"]`) as HTMLElement;
@@ -116,16 +116,16 @@ describe("_Sortable rendering and API", () => {
   });
 
   test("empty items render an empty list", async () => {
-    const { container, getByTestId } = render(SortableBasic, { items: [] });
+    const { container, getByTestId } = await render(SortableBasic, { items: [] });
     const list = container.querySelector("ul");
 
     expect(list).not.toBe(null);
     expect(list?.querySelectorAll("li")).toHaveLength(0);
-    await expect.element(getByTestId("value-readout")).toHaveTextContent("");
+    await expect.element(getByTestId("value-readout")).toMatchTextContent("");
   });
 
   test("items render keyed list elements", async () => {
-    const { container, getByTestId } = render(SortableBasic, { items: ["a", "b"] });
+    const { container, getByTestId } = await render(SortableBasic, { items: ["a", "b"] });
     const list = container.querySelector("ul") as HTMLElement;
     const items = container.querySelectorAll("li[data-svs-key]");
 
@@ -133,13 +133,13 @@ describe("_Sortable rendering and API", () => {
     expect(items).toHaveLength(2);
     expect(items[0].getAttribute("data-svs-key")).toBe("a");
     expect(items[1].getAttribute("data-svs-key")).toBe("b");
-    await expect.element(getByTestId("item-a")).toHaveTextContent("a");
+    await expect.element(getByTestId("item-a")).toMatchTextContent("a");
   });
 
-  test("variant and styling use _fnClass-compatible classes", () => {
+  test("variant and styling use _fnClass-compatible classes", async () => {
     const styling = "custom-sortable";
     const cls = _fnClass("svs-sortable", styling);
-    const { container } = render(SortableBasic, { items: ["a"], styling, variant: VARIANT.ACTIVE });
+    const { container } = await render(SortableBasic, { items: ["a"], styling, variant: VARIANT.ACTIVE });
     const list = container.querySelector("ul");
     const item = container.querySelector("li");
 
@@ -148,29 +148,29 @@ describe("_Sortable rendering and API", () => {
   });
 
   test("ariaLabel names the list", async () => {
-    const { container } = render(SortableBasic, { items: ["a"], ariaLabel: "Backlog" });
+    const { container } = await render(SortableBasic, { items: ["a"], ariaLabel: "Backlog" });
     const list = container.querySelector("ul") as HTMLElement;
 
     await expect.element(list).toHaveAttribute("aria-label", "Backlog");
   });
 
-  test("omits aria-label when ariaLabel is unset", () => {
-    const { container } = render(SortableBasic, { items: ["a"] });
+  test("omits aria-label when ariaLabel is unset", async () => {
+    const { container } = await render(SortableBasic, { items: ["a"] });
     const list = container.querySelector("ul") as HTMLElement;
 
     expect(list.hasAttribute("aria-label")).toBe(false);
   });
 
-  test("item aria-roledescription defaults and can be overridden", () => {
-    const standard = render(SortableBasic, { items: ["a"] });
-    const custom = render(SortableBasic, { items: ["a"], ariaRoleDescription: "Backlog card" });
+  test("item aria-roledescription defaults and can be overridden", async () => {
+    const standard = await render(SortableBasic, { items: ["a"] });
+    const custom = await render(SortableBasic, { items: ["a"], ariaRoleDescription: "Backlog card" });
 
     expect(items(standard.container)[0].getAttribute("aria-roledescription")).toBe("Sortable Item");
     expect(items(custom.container)[0].getAttribute("aria-roledescription")).toBe("Backlog card");
   });
 
   test("passes list attributes and merges caller class", async () => {
-    const { container } = render(SortableBasic, {
+    const { container } = await render(SortableBasic, {
       items: ["a"],
       ariaLabelledby: "sortable-label",
       dataProbe: "list-probe",
@@ -186,13 +186,13 @@ describe("_Sortable rendering and API", () => {
 
   test("standalone renders are isolated", async () => {
     stubReducedMotion();
-    const first = render(SortableBasic, { items: ["a", "b", "c"] });
-    const second = render(SortableBasic, { items: ["x", "y"] });
+    const first = await render(SortableBasic, { items: ["a", "b", "c"] });
+    const second = await render(SortableBasic, { items: ["x", "y"] });
 
     await drag(el(first.container, "item-a"), el(first.container, "item-c"));
 
-    await expect.element(el(first.container, "value-readout")).toHaveTextContent("b,c,a");
-    await expect.element(el(second.container, "value-readout")).toHaveTextContent("x,y");
+    await expect.element(el(first.container, "value-readout")).toMatchTextContent("b,c,a");
+    await expect.element(el(second.container, "value-readout")).toMatchTextContent("x,y");
   });
 });
 
@@ -201,44 +201,44 @@ describe("_Sortable single-list drag", () => {
 
   test("move mode reorders the bound array", async () => {
     const props = $state({ items: ["a", "b", "c"] });
-    const { container } = render(SortableBasic, props);
+    const { container } = await render(SortableBasic, props);
 
     await drag(el(container, "item-a"), el(container, "item-c"));
 
-    await expect.element(el(container, "value-readout")).toHaveTextContent("b,c,a");
+    await expect.element(el(container, "value-readout")).toMatchTextContent("b,c,a");
     expect(props.items).toEqual(["b", "c", "a"]);
   });
 
   test("move mode reorders the bound array backward", async () => {
     const props = $state({ items: ["a", "b", "c"] });
-    const { container } = render(SortableBasic, props);
+    const { container } = await render(SortableBasic, props);
 
     await drag(el(container, "item-c"), el(container, "item-a"));
 
-    await expect.element(el(container, "value-readout")).toHaveTextContent("c,a,b");
+    await expect.element(el(container, "value-readout")).toMatchTextContent("c,a,b");
     expect(props.items).toEqual(["c", "a", "b"]);
   });
 
   test("swap mode exchanges two same-list items", async () => {
-    const { container } = render(SortableBasic, { items: ["a", "b", "c"], mode: "swap" });
+    const { container } = await render(SortableBasic, { items: ["a", "b", "c"], mode: "swap" });
 
     await drag(el(container, "item-a"), el(container, "item-c"));
 
-    await expect.element(el(container, "value-readout")).toHaveTextContent("c,b,a");
+    await expect.element(el(container, "value-readout")).toMatchTextContent("c,b,a");
   });
 
   test("clone mode reorders same-list items without duplicating", async () => {
-    const { container } = render(SortableBasic, { items: ["a", "b", "c"], mode: "clone" });
+    const { container } = await render(SortableBasic, { items: ["a", "b", "c"], mode: "clone" });
 
     await drag(el(container, "item-a"), el(container, "item-c"));
 
-    await expect.element(el(container, "value-readout")).toHaveTextContent("b,c,a");
+    await expect.element(el(container, "value-readout")).toMatchTextContent("b,c,a");
     expect(container.querySelectorAll("li[data-svs-key]")).toHaveLength(3);
   });
 
   test("repeated pointerover on a moving target does not reverse the reorder", async () => {
     const props = $state({ items: ["a", "b", "c"] });
-    const { container } = render(SortableBasic, props);
+    const { container } = await render(SortableBasic, props);
     const origin = el(container, "item-a");
     const target = el(container, "item-c");
 
@@ -253,33 +253,33 @@ describe("_Sortable single-list drag", () => {
     window.dispatchEvent(new PointerEvent("pointerup", { bubbles: true }));
     await tick();
 
-    await expect.element(el(container, "value-readout")).toHaveTextContent("b,c,a");
+    await expect.element(el(container, "value-readout")).toMatchTextContent("b,c,a");
     expect(props.items).toEqual(["b", "c", "a"]);
   });
 
   test("sort=false prevents same-list sorting", async () => {
-    const { container } = render(SortableBasic, { items: ["a", "b", "c"], sort: false });
+    const { container } = await render(SortableBasic, { items: ["a", "b", "c"], sort: false });
 
     await drag(el(container, "item-a"), el(container, "item-c"));
 
-    await expect.element(el(container, "value-readout")).toHaveTextContent("a,b,c");
+    await expect.element(el(container, "value-readout")).toMatchTextContent("a,b,c");
   });
 
   test("draggable=false without a handle does not start a drag", async () => {
-    const { container } = render(SortableBasic, { items: ["a", "b"], draggable: false, noHandle: true });
+    const { container } = await render(SortableBasic, { items: ["a", "b"], draggable: false, noHandle: true });
 
     await drag(el(container, "item-a"), el(container, "item-b"));
 
     expect(container.querySelector('[style*="position: fixed"]')).toBe(null);
-    await expect.element(el(container, "value-readout")).toHaveTextContent("a,b");
+    await expect.element(el(container, "value-readout")).toMatchTextContent("a,b");
   });
 
   test("ending on the origin leaves order unchanged", async () => {
-    const { container } = render(SortableBasic, { items: ["a", "b"] });
+    const { container } = await render(SortableBasic, { items: ["a", "b"] });
 
     await drag(el(container, "item-a"), null);
 
-    await expect.element(el(container, "value-readout")).toHaveTextContent("a,b");
+    await expect.element(el(container, "value-readout")).toMatchTextContent("a,b");
   });
 });
 
@@ -287,7 +287,7 @@ describe("_Sortable drag handles and shadow", () => {
   beforeEach(stubReducedMotion);
 
   test("nested child pointerdown releases capture from that child and keeps pointerover sorting", async () => {
-    const { container } = render(SortableBasic, { items: ["a", "b", "c"], noHandle: true });
+    const { container } = await render(SortableBasic, { items: ["a", "b", "c"], noHandle: true });
     const origin = el(container, "item-a");
     const owner = keyed(container, "a");
     const releaseOrigin = mockReleasePointerCapture(origin);
@@ -303,11 +303,11 @@ describe("_Sortable drag handles and shadow", () => {
     window.dispatchEvent(new PointerEvent("pointerup", { bubbles: true }));
     await tick();
 
-    await expect.element(el(container, "value-readout")).toHaveTextContent("b,c,a");
+    await expect.element(el(container, "value-readout")).toMatchTextContent("b,c,a");
   });
 
   test("handle pointerdown releases capture from the handle when draggable is false", async () => {
-    const { container } = render(SortableHandle, { items: ["a", "b", "c"], draggable: false });
+    const { container } = await render(SortableHandle, { items: ["a", "b", "c"], draggable: false });
     const handle = el(container, "handle-a");
     const owner = keyed(container, "a");
     const releaseHandle = mockReleasePointerCapture(handle);
@@ -323,11 +323,11 @@ describe("_Sortable drag handles and shadow", () => {
     window.dispatchEvent(new PointerEvent("pointerup", { bubbles: true }));
     await tick();
 
-    await expect.element(el(container, "value-readout")).toHaveTextContent("b,a,c");
+    await expect.element(el(container, "value-readout")).toMatchTextContent("b,a,c");
   });
 
   test("dedicated handle starts drag while label does not", async () => {
-    const { container } = render(SortableHandle, { items: ["a", "b"] });
+    const { container } = await render(SortableHandle, { items: ["a", "b"] });
 
     await drag(el(container, "label-a"), null, { up: false });
     expect(container.querySelector('[style*="position: fixed"]')).toBe(null);
@@ -341,7 +341,7 @@ describe("_Sortable drag handles and shadow", () => {
   });
 
   test("default floating preview appears while dragging and is removed on pointerup", async () => {
-    const { container } = render(SortableBasic, { items: ["a", "b"] });
+    const { container } = await render(SortableBasic, { items: ["a", "b"] });
 
     await drag(el(container, "item-a"), null, { up: false });
     expect(container.querySelector('[style*="position: fixed"]')).not.toBe(null);
@@ -352,11 +352,11 @@ describe("_Sortable drag handles and shadow", () => {
   });
 
   test("custom ghost snippet is used for the preview", async () => {
-    const { container, getByTestId } = render(SortableGhost, { items: ["a", "b"] });
+    const { container, getByTestId } = await render(SortableGhost, { items: ["a", "b"] });
 
     await drag(el(container, "item-a"), null, { up: false });
 
-    await expect.element(getByTestId("ghost")).toHaveTextContent("a");
+    await expect.element(getByTestId("ghost")).toMatchTextContent("a");
     window.dispatchEvent(new PointerEvent("pointerup", { bubbles: true }));
     await tick();
   });
@@ -370,11 +370,11 @@ describe("_Sortable generic object items", () => {
     const beta: Card = { id: "b", text: "Beta" };
     const gamma: Card = { id: "c", text: "Gamma" };
     const props = $state({ cards: [alpha, beta, gamma] });
-    const { container } = render(SortableObjects, props);
+    const { container } = await render(SortableObjects, props);
 
     await drag(el(container, "item-a"), el(container, "item-c"));
 
-    await expect.element(el(container, "value-readout")).toHaveTextContent("b,c,a");
+    await expect.element(el(container, "value-readout")).toMatchTextContent("b,c,a");
     expect(props.cards[2]).toStrictEqual(alpha);
     expect(el(container, "item-a").getAttribute("data-text")).toBe("Alpha");
   });
@@ -385,12 +385,12 @@ describe("_Sortable connected lists", () => {
 
   test("move transfers an item between explicit group lists", async () => {
     const props = $state({ a: ["a1", "a2"], b: ["b1", "b2"] });
-    const { container } = render(SortableConnected, props);
+    const { container } = await render(SortableConnected, props);
 
     await drag(el(container, "item-a1"), el(container, "item-b1"));
 
-    await expect.element(el(container, "readout-a")).toHaveTextContent("a2");
-    await expect.element(el(container, "readout-b")).toHaveTextContent("a1,b1,b2");
+    await expect.element(el(container, "readout-a")).toMatchTextContent("a2");
+    await expect.element(el(container, "readout-b")).toMatchTextContent("a1,b1,b2");
     expect(props.a).toEqual(["a2"]);
     expect(props.b).toEqual(["a1", "b1", "b2"]);
   });
@@ -398,7 +398,7 @@ describe("_Sortable connected lists", () => {
   test("pointer cross-list move leaves the active real item only in the target list during drag", async () => {
     stubNormalMotion();
     const props = $state({ a: ["a1", "a2"], b: ["b1", "b2"] });
-    const { container } = render(SortableConnected, props);
+    const { container } = await render(SortableConnected, props);
     const origin = el(container, "item-a1");
     const target = el(container, "item-b1");
 
@@ -422,8 +422,8 @@ describe("_Sortable connected lists", () => {
         node.querySelector<HTMLElement>('[data-testid="item-a1"]')?.dataset.variant === VARIANT.ACTIVE,
     );
 
-    await expect.element(el(container, "readout-a")).toHaveTextContent("a2");
-    await expect.element(el(container, "readout-b")).toHaveTextContent("a1,b1,b2");
+    await expect.element(el(container, "readout-a")).toMatchTextContent("a2");
+    await expect.element(el(container, "readout-b")).toMatchTextContent("a1,b1,b2");
     expect(props.a).toEqual(["a2"]);
     expect(props.b).toEqual(["a1", "b1", "b2"]);
     expect(container.querySelector('[style*="position: fixed"]')).not.toBe(null);
@@ -436,56 +436,56 @@ describe("_Sortable connected lists", () => {
   });
 
   test("clone with object items keeps source and inserts cloned key", async () => {
-    const { container } = render(SortableConnectedObjects);
+    const { container } = await render(SortableConnectedObjects);
 
     await drag(el(container, "item-a"), el(container, "item-b"));
 
-    await expect.element(el(container, "readout-a")).toHaveTextContent("a");
-    await expect.element(el(container, "readout-b")).toHaveTextContent("a*,b");
+    await expect.element(el(container, "readout-a")).toMatchTextContent("a");
+    await expect.element(el(container, "readout-b")).toMatchTextContent("a*,b");
   });
 
   test("swap exchanges items between lists on commit", async () => {
-    const { container } = render(SortableConnected, { mode: "swap", a: ["a1"], b: ["b1"] });
+    const { container } = await render(SortableConnected, { mode: "swap", a: ["a1"], b: ["b1"] });
 
     await drag(el(container, "item-a1"), el(container, "item-b1"));
 
-    await expect.element(el(container, "readout-a")).toHaveTextContent("b1");
-    await expect.element(el(container, "readout-b")).toHaveTextContent("a1");
+    await expect.element(el(container, "readout-a")).toMatchTextContent("b1");
+    await expect.element(el(container, "readout-b")).toMatchTextContent("a1");
   });
 
   test("accept blocks or allows by source id", async () => {
-    const blocked = render(SortableConnected, { acceptB: [] });
+    const blocked = await render(SortableConnected, { acceptB: [] });
     await drag(el(blocked.container, "item-a1"), el(blocked.container, "item-b1"));
-    await expect.element(el(blocked.container, "readout-a")).toHaveTextContent("a1,a2");
-    await expect.element(el(blocked.container, "readout-b")).toHaveTextContent("b1,b2");
+    await expect.element(el(blocked.container, "readout-a")).toMatchTextContent("a1,a2");
+    await expect.element(el(blocked.container, "readout-b")).toMatchTextContent("b1,b2");
     blocked.unmount();
 
-    const allowed = render(SortableConnected, { acceptB: ["a"] });
+    const allowed = await render(SortableConnected, { acceptB: ["a"] });
     await drag(el(allowed.container, "item-a1"), el(allowed.container, "item-b1"));
-    await expect.element(el(allowed.container, "readout-b")).toHaveTextContent("a1,b1,b2");
+    await expect.element(el(allowed.container, "readout-b")).toMatchTextContent("a1,b1,b2");
     allowed.unmount();
 
-    const rejected = render(SortableConnected, { acceptB: ["a"] });
+    const rejected = await render(SortableConnected, { acceptB: ["a"] });
     await drag(el(rejected.container, "item-c1"), el(rejected.container, "item-b1"));
-    await expect.element(el(rejected.container, "readout-c")).toHaveTextContent("c1");
-    await expect.element(el(rejected.container, "readout-b")).toHaveTextContent("b1,b2");
+    await expect.element(el(rejected.container, "readout-c")).toMatchTextContent("c1");
+    await expect.element(el(rejected.container, "readout-b")).toMatchTextContent("b1,b2");
     rejected.unmount();
 
-    const predicate = render(SortableConnected, { acceptB: (fromId: string) => fromId !== "a" });
+    const predicate = await render(SortableConnected, { acceptB: (fromId: string) => fromId !== "a" });
     await drag(el(predicate.container, "item-a1"), el(predicate.container, "item-b1"));
-    await expect.element(el(predicate.container, "readout-b")).toHaveTextContent("b1,b2");
+    await expect.element(el(predicate.container, "readout-b")).toMatchTextContent("b1,b2");
     predicate.unmount();
   });
 
   test("independent explicit groups do not interfere", async () => {
-    const first = render(SortableConnected, { a: ["a1"], b: ["b1"] });
-    const second = render(SortableConnected, { a: ["x1"], b: ["y1"] });
+    const first = await render(SortableConnected, { a: ["a1"], b: ["b1"] });
+    const second = await render(SortableConnected, { a: ["x1"], b: ["y1"] });
 
     await drag(el(first.container, "item-a1"), el(first.container, "item-b1"));
 
-    await expect.element(el(first.container, "readout-b")).toHaveTextContent("a1,b1");
-    await expect.element(el(second.container, "readout-a")).toHaveTextContent("x1");
-    await expect.element(el(second.container, "readout-b")).toHaveTextContent("y1");
+    await expect.element(el(first.container, "readout-b")).toMatchTextContent("a1,b1");
+    await expect.element(el(second.container, "readout-a")).toMatchTextContent("x1");
+    await expect.element(el(second.container, "readout-b")).toMatchTextContent("y1");
   });
 });
 
@@ -493,7 +493,7 @@ describe("_Sortable multiple, confirm, append, and dragging", () => {
   beforeEach(stubReducedMotion);
 
   test("multiple selected followers move with the dragged item", async () => {
-    const { container } = render(SortableConnected, { a: ["a1", "a2", "a3"], b: ["b1"], multiple: true });
+    const { container } = await render(SortableConnected, { a: ["a1", "a2", "a3"], b: ["b1"], multiple: true });
 
     el(container, "item-a1").dispatchEvent(new PointerEvent("pointerdown", { button: 0, buttons: 1, bubbles: true }));
     el(container, "item-a1").dispatchEvent(new PointerEvent("pointerup", { button: 0, buttons: 0, bubbles: true }));
@@ -507,14 +507,14 @@ describe("_Sortable multiple, confirm, append, and dragging", () => {
 
     await drag(el(container, "item-a1"), el(container, "item-b1"));
 
-    await expect.element(el(container, "readout-a")).toHaveTextContent("a3");
-    await expect.element(el(container, "readout-b")).toHaveTextContent("a1,a2,b1");
+    await expect.element(el(container, "readout-a")).toMatchTextContent("a3");
+    await expect.element(el(container, "readout-b")).toMatchTextContent("a1,a2,b1");
     expect(el(container, "item-a1").getAttribute("data-variant")).not.toBe(VARIANT.ACTIVE);
     expect(el(container, "item-a2").getAttribute("data-variant")).not.toBe(VARIANT.ACTIVE);
   });
 
   test("same-list multi-select move relocates the whole selection to the drop target", async () => {
-    const { container } = render(SortableBasic, { items: ["one", "two", "three", "four"], multiple: true });
+    const { container } = await render(SortableBasic, { items: ["one", "two", "three", "four"], multiple: true });
 
     el(container, "item-one").dispatchEvent(new PointerEvent("pointerdown", { button: 0, buttons: 1, bubbles: true }));
     el(container, "item-one").dispatchEvent(new PointerEvent("pointerup", { button: 0, buttons: 0, bubbles: true }));
@@ -523,13 +523,13 @@ describe("_Sortable multiple, confirm, append, and dragging", () => {
 
     await drag(el(container, "item-two"), el(container, "item-four"));
 
-    await expect.element(el(container, "value-readout")).toHaveTextContent("three,four,two,one");
+    await expect.element(el(container, "value-readout")).toMatchTextContent("three,four,two,one");
     expect(el(container, "item-one").getAttribute("data-variant")).not.toBe(VARIANT.ACTIVE);
     expect(el(container, "item-two").getAttribute("data-variant")).not.toBe(VARIANT.ACTIVE);
   });
 
   test("plain click-to-select survives pointerup", async () => {
-    const { container } = render(SortableBasic, { items: ["a", "b"], multiple: true });
+    const { container } = await render(SortableBasic, { items: ["a", "b"], multiple: true });
 
     el(container, "item-a").dispatchEvent(new PointerEvent("pointerdown", { button: 0, buttons: 1, bubbles: true }));
     el(container, "item-a").dispatchEvent(new PointerEvent("pointerup", { button: 0, buttons: 0, bubbles: true }));
@@ -539,7 +539,7 @@ describe("_Sortable multiple, confirm, append, and dragging", () => {
   });
 
   test("pointer cancel preserves multi-select selection", async () => {
-    const { container } = render(SortableBasic, { items: ["a", "b"], multiple: true });
+    const { container } = await render(SortableBasic, { items: ["a", "b"], multiple: true });
 
     el(container, "item-a").dispatchEvent(new PointerEvent("pointerdown", { button: 0, buttons: 1, bubbles: true }));
     el(container, "item-a").dispatchEvent(new PointerEvent("pointerup", { button: 0, buttons: 0, bubbles: true }));
@@ -552,18 +552,18 @@ describe("_Sortable multiple, confirm, append, and dragging", () => {
   });
 
   test("confirm shows a pending highlight before committing", async () => {
-    const { container } = render(SortableBasic, { items: ["a", "b", "c"], confirm: true });
+    const { container } = await render(SortableBasic, { items: ["a", "b", "c"], confirm: true });
 
     await drag(el(container, "item-a"), el(container, "item-c"), { up: false });
 
     await expect.element(el(container, "item-c")).toHaveAttribute("data-variant", VARIANT.ACTIVE);
-    await expect.element(el(container, "value-readout")).toHaveTextContent("a,b,c");
+    await expect.element(el(container, "value-readout")).toMatchTextContent("a,b,c");
     window.dispatchEvent(new PointerEvent("pointerup", { bubbles: true }));
     await tick();
   });
 
   test("appendable and empty list append on group enter", async () => {
-    const appendable = render(SortableConnected, { a: ["a1"], b: ["b1"], appendableB: true });
+    const appendable = await render(SortableConnected, { a: ["a1"], b: ["b1"], appendableB: true });
     const targetList = appendable.container.querySelectorAll("ul")[1] as HTMLUListElement;
 
     await drag(el(appendable.container, "item-a1"), null, { up: false });
@@ -574,10 +574,10 @@ describe("_Sortable multiple, confirm, append, and dragging", () => {
     window.dispatchEvent(new PointerEvent("pointerup", { bubbles: true }));
     await tick();
 
-    await expect.element(el(appendable.container, "readout-b")).toHaveTextContent("b1,a1");
+    await expect.element(el(appendable.container, "readout-b")).toMatchTextContent("b1,a1");
     appendable.unmount();
 
-    const empty = render(SortableConnected, { a: ["a1"], b: [] });
+    const empty = await render(SortableConnected, { a: ["a1"], b: [] });
     const emptyList = empty.container.querySelectorAll("ul")[1] as HTMLUListElement;
     await drag(el(empty.container, "item-a1"), null, { up: false });
     emptyList.dispatchEvent(new PointerEvent("pointerenter", { buttons: 1, bubbles: true }));
@@ -587,12 +587,12 @@ describe("_Sortable multiple, confirm, append, and dragging", () => {
     window.dispatchEvent(new PointerEvent("pointerup", { bubbles: true }));
     await tick();
 
-    await expect.element(el(empty.container, "readout-a")).toHaveTextContent("");
-    await expect.element(el(empty.container, "readout-b")).toHaveTextContent("a1");
+    await expect.element(el(empty.container, "readout-a")).toMatchTextContent("");
+    await expect.element(el(empty.container, "readout-b")).toMatchTextContent("a1");
   });
 
   test("appendable list keeps item hover position after group enter", async () => {
-    const { container } = render(SortableConnected, { a: ["a1"], b: ["b1"], appendableB: true });
+    const { container } = await render(SortableConnected, { a: ["a1"], b: ["b1"], appendableB: true });
     const targetList = container.querySelectorAll("ul")[1] as HTMLUListElement;
 
     await drag(el(container, "item-a1"), null, { up: false });
@@ -603,17 +603,17 @@ describe("_Sortable multiple, confirm, append, and dragging", () => {
     window.dispatchEvent(new PointerEvent("pointerup", { bubbles: true }));
     await tick();
 
-    await expect.element(el(container, "readout-a")).toHaveTextContent("");
-    await expect.element(el(container, "readout-b")).toHaveTextContent("a1,b1");
+    await expect.element(el(container, "readout-a")).toMatchTextContent("");
+    await expect.element(el(container, "readout-b")).toMatchTextContent("a1,b1");
   });
 
   test("dragging bindable tracks active drag", async () => {
     const props = $state({ items: ["a", "b"], dragging: false });
-    const { container } = render(SortableBasic, props);
+    const { container } = await render(SortableBasic, props);
 
     await drag(el(container, "item-a"), null, { up: false });
     expect(props.dragging).toBe(true);
-    await expect.element(el(container, "dragging-readout")).toHaveTextContent("true");
+    await expect.element(el(container, "dragging-readout")).toMatchTextContent("true");
 
     window.dispatchEvent(new PointerEvent("pointerup", { bubbles: true }));
     await tick();
@@ -622,7 +622,7 @@ describe("_Sortable multiple, confirm, append, and dragging", () => {
 
   test("pointercancel tears down an active drag without leaving stray movement", async () => {
     const props = $state({ items: ["a", "b"], dragging: false });
-    const { container } = render(SortableBasic, props);
+    const { container } = await render(SortableBasic, props);
 
     await drag(el(container, "item-a"), null, { up: false });
     expect(props.dragging).toBe(true);
@@ -633,7 +633,7 @@ describe("_Sortable multiple, confirm, append, and dragging", () => {
     await tick();
 
     expect(props.dragging).toBe(false);
-    await expect.element(el(container, "value-readout")).toHaveTextContent("a,b");
+    await expect.element(el(container, "value-readout")).toMatchTextContent("a,b");
     expect(container.querySelector('[style*="position: fixed"]')).toBe(null);
   });
 });
@@ -641,8 +641,8 @@ describe("_Sortable multiple, confirm, append, and dragging", () => {
 describe("_Sortable keyboard drag and drop", () => {
   beforeEach(stubReducedMotion);
 
-  test("renders roving tabindex on items", () => {
-    const { container } = render(SortableBasic, { items: ["a", "b", "c"] });
+  test("renders roving tabindex on items", async () => {
+    const { container } = await render(SortableBasic, { items: ["a", "b", "c"] });
     const li = items(container);
 
     expect(li.map((node) => node.getAttribute("tabindex"))).toEqual(["0", "-1", "-1"]);
@@ -650,25 +650,25 @@ describe("_Sortable keyboard drag and drop", () => {
 
   test("space picks up, arrow moves, and space drops the focused item", async () => {
     const props = $state({ items: ["a", "b", "c"] });
-    const { container } = render(SortableBasic, props);
+    const { container } = await render(SortableBasic, props);
     const first = items(container)[0];
 
     first.focus();
     await press(first, " ");
-    await expect.element(live(container)).toHaveTextContent("Grabbed a");
+    await expect.element(live(container)).toMatchTextContent("Grabbed a");
     await press(first, "ArrowDown");
-    await expect.element(el(container, "value-readout")).toHaveTextContent("b,a,c");
+    await expect.element(el(container, "value-readout")).toMatchTextContent("b,a,c");
     expect(document.activeElement?.getAttribute("data-svs-key")).toBe("a");
-    await expect.element(live(container)).toHaveTextContent("Moved to position 2 of 3");
+    await expect.element(live(container)).toMatchTextContent("Moved to position 2 of 3");
     await press(document.activeElement as HTMLElement, " ");
 
-    await expect.element(el(container, "value-readout")).toHaveTextContent("b,a,c");
-    await expect.element(live(container)).toHaveTextContent("Dropped at position 2 of 3");
+    await expect.element(el(container, "value-readout")).toMatchTextContent("b,a,c");
+    await expect.element(live(container)).toMatchTextContent("Dropped at position 2 of 3");
     expect(props.items).toEqual(["b", "a", "c"]);
   });
 
   test("custom keyboard messages override supplied formatters and keep defaults for the rest", async () => {
-    const { container } = render(SortableBasic, {
+    const { container } = await render(SortableBasic, {
       items: ["a", "b", "c"],
       messages: {
         grabbed: (key, index, total) => `Picked up ${key} at ${index}/${total}`,
@@ -678,43 +678,43 @@ describe("_Sortable keyboard drag and drop", () => {
 
     first.focus();
     await press(first, " ");
-    await expect.element(live(container)).toHaveTextContent("Picked up a at 1/3");
+    await expect.element(live(container)).toMatchTextContent("Picked up a at 1/3");
     await press(first, "ArrowDown");
-    await expect.element(live(container)).toHaveTextContent("Moved to position 2 of 3");
+    await expect.element(live(container)).toMatchTextContent("Moved to position 2 of 3");
   });
 
   test("grabbed arrow move respects sort false within the list", async () => {
-    const { container } = render(SortableBasic, { items: ["a", "b", "c"], sort: false });
+    const { container } = await render(SortableBasic, { items: ["a", "b", "c"], sort: false });
     const first = items(container)[0];
 
     first.focus();
     await press(first, " ");
-    await expect.element(live(container)).toHaveTextContent("Grabbed a");
+    await expect.element(live(container)).toMatchTextContent("Grabbed a");
     await press(first, "ArrowDown");
 
-    await expect.element(el(container, "value-readout")).toHaveTextContent("a,b,c");
+    await expect.element(el(container, "value-readout")).toMatchTextContent("a,b,c");
     expect(document.activeElement?.getAttribute("data-svs-key")).toBe("a");
-    await expect.element(live(container)).toHaveTextContent("At position 1 of 3");
+    await expect.element(live(container)).toMatchTextContent("At position 1 of 3");
   });
 
   test("escape restores the original order after a keyboard move", async () => {
     const props = $state({ items: ["a", "b", "c"] });
-    const { container } = render(SortableBasic, props);
+    const { container } = await render(SortableBasic, props);
     const first = items(container)[0];
 
     first.focus();
     await press(first, "Enter");
     await press(first, "ArrowDown");
-    await expect.element(el(container, "value-readout")).toHaveTextContent("b,a,c");
+    await expect.element(el(container, "value-readout")).toMatchTextContent("b,a,c");
     await press(document.activeElement as HTMLElement, "Escape");
 
-    await expect.element(el(container, "value-readout")).toHaveTextContent("a,b,c");
-    await expect.element(live(container)).toHaveTextContent("Cancelled, returned to position 1 of 3");
+    await expect.element(el(container, "value-readout")).toMatchTextContent("a,b,c");
+    await expect.element(live(container)).toMatchTextContent("Cancelled, returned to position 1 of 3");
     expect(props.items).toEqual(["a", "b", "c"]);
   });
 
   test("custom selection messages override select and deselect announcements", async () => {
-    const { container } = render(SortableBasic, {
+    const { container } = await render(SortableBasic, {
       items: ["a", "b"],
       multiple: true,
       messages: {
@@ -726,31 +726,31 @@ describe("_Sortable keyboard drag and drop", () => {
 
     first.focus();
     await press(first, " ", { ctrlKey: true });
-    await expect.element(live(container)).toHaveTextContent("Added a; 1 selected");
+    await expect.element(live(container)).toMatchTextContent("Added a; 1 selected");
     await press(first, " ", { ctrlKey: true });
-    await expect.element(live(container)).toHaveTextContent("Removed a; 0 selected");
+    await expect.element(live(container)).toMatchTextContent("Removed a; 0 selected");
   });
 
   test("ctrl+space toggles selection and keyboard drop moves followers", async () => {
     const props = $state({ items: ["a", "b", "c", "d"] });
-    const { container } = render(SortableBasic, { items: props.items, multiple: true });
+    const { container } = await render(SortableBasic, { items: props.items, multiple: true });
     const first = items(container)[0];
 
     first.focus();
     await press(first, " ", { ctrlKey: true });
     await expect.element(el(container, "item-a")).toHaveAttribute("data-variant", VARIANT.ACTIVE);
-    await expect.element(live(container)).toHaveTextContent("a selected, 1 items selected");
+    await expect.element(live(container)).toMatchTextContent("a selected, 1 items selected");
     await press(first, "ArrowDown");
     await press(document.activeElement as HTMLElement, " ", { ctrlKey: true });
     await expect.element(el(container, "item-b")).toHaveAttribute("data-variant", VARIANT.ACTIVE);
-    await expect.element(live(container)).toHaveTextContent("b selected, 2 items selected");
+    await expect.element(live(container)).toMatchTextContent("b selected, 2 items selected");
     await press(document.activeElement as HTMLElement, "ArrowUp");
     await press(document.activeElement as HTMLElement, " ");
     await press(document.activeElement as HTMLElement, "ArrowDown");
     await press(document.activeElement as HTMLElement, "ArrowDown");
     await press(document.activeElement as HTMLElement, " ");
 
-    await expect.element(el(container, "value-readout")).toHaveTextContent("c,a,b,d");
+    await expect.element(el(container, "value-readout")).toMatchTextContent("c,a,b,d");
     expect(el(container, "item-a").getAttribute("data-variant")).not.toBe(VARIANT.ACTIVE);
     expect(el(container, "item-b").getAttribute("data-variant")).not.toBe(VARIANT.ACTIVE);
   });
@@ -760,18 +760,18 @@ describe("_Sortable keyboard drag and drop", () => {
     document.body.append(button);
     try {
       const props = $state({ items: ["a", "b", "c"] });
-      const { container } = render(SortableBasic, props);
+      const { container } = await render(SortableBasic, props);
       const first = items(container)[0];
 
       first.focus();
       await press(first, " ");
       await press(first, "ArrowDown");
-      await expect.element(el(container, "value-readout")).toHaveTextContent("b,a,c");
+      await expect.element(el(container, "value-readout")).toMatchTextContent("b,a,c");
       button.focus();
       await tick();
 
-      await expect.element(el(container, "value-readout")).toHaveTextContent("a,b,c");
-      await expect.element(live(container)).toHaveTextContent("Cancelled, returned to position 1 of 3");
+      await expect.element(el(container, "value-readout")).toMatchTextContent("a,b,c");
+      await expect.element(live(container)).toMatchTextContent("Cancelled, returned to position 1 of 3");
       expect(document.activeElement).toBe(button);
       expect(props.items).toEqual(["a", "b", "c"]);
     } finally {
@@ -784,33 +784,33 @@ describe("_Sortable connected-list keyboard", () => {
   beforeEach(stubReducedMotion);
 
   test("arrow down at a boundary moves a grabbed item into the next list", async () => {
-    const { container } = render(SortableConnected, { b: ["b1"], c: [] });
+    const { container } = await render(SortableConnected, { b: ["b1"], c: [] });
     const item = keyed(container, "a2");
 
     item.focus();
     await press(item, " ");
     await press(item, "ArrowDown");
 
-    await expect.element(el(container, "readout-a")).toHaveTextContent("a1");
-    await expect.element(el(container, "readout-b")).toHaveTextContent("a2,b1");
+    await expect.element(el(container, "readout-a")).toMatchTextContent("a1");
+    await expect.element(el(container, "readout-b")).toMatchTextContent("a2,b1");
     expect(document.activeElement?.getAttribute("data-svs-key")).toBe("a2");
   });
 
   test("accept gates a keyboard boundary move", async () => {
-    const { container } = render(SortableConnected, { b: ["b1"], c: [], acceptB: [] });
+    const { container } = await render(SortableConnected, { b: ["b1"], c: [], acceptB: [] });
     const item = keyed(container, "a2");
 
     item.focus();
     await press(item, " ");
     await press(item, "ArrowDown");
 
-    await expect.element(el(container, "readout-a")).toHaveTextContent("a1,a2");
-    await expect.element(el(container, "readout-b")).toHaveTextContent("b1");
-    await expect.element(live(container)).toHaveTextContent("At position 2 of 2");
+    await expect.element(el(container, "readout-a")).toMatchTextContent("a1,a2");
+    await expect.element(el(container, "readout-b")).toMatchTextContent("b1");
+    await expect.element(live(container)).toMatchTextContent("At position 2 of 2");
   });
 
   test("arrow down moves a grabbed item into an empty next list", async () => {
-    const { container } = render(SortableConnected, { b: ["b1"], c: [] });
+    const { container } = await render(SortableConnected, { b: ["b1"], c: [] });
     const item = keyed(container, "b1");
 
     item.focus();
@@ -818,35 +818,35 @@ describe("_Sortable connected-list keyboard", () => {
     await press(item, "ArrowDown");
 
     expect(el(container, "readout-b").textContent).toBe("");
-    await expect.element(el(container, "readout-c")).toHaveTextContent("b1");
+    await expect.element(el(container, "readout-c")).toMatchTextContent("b1");
     expect(document.activeElement?.getAttribute("data-svs-key")).toBe("b1");
   });
 
   test("sort false blocks same-list movement but allows leaving at a boundary", async () => {
-    const blocked = render(SortableConnected, { b: ["b1", "b2"], c: [], sortB: false });
+    const blocked = await render(SortableConnected, { b: ["b1", "b2"], c: [], sortB: false });
     const first = keyed(blocked.container, "b1");
 
     first.focus();
     await press(first, " ");
     await press(first, "ArrowDown");
 
-    await expect.element(el(blocked.container, "readout-b")).toHaveTextContent("b1,b2");
+    await expect.element(el(blocked.container, "readout-b")).toMatchTextContent("b1,b2");
     expect(document.activeElement?.getAttribute("data-svs-key")).toBe("b1");
     blocked.unmount();
 
-    const leaving = render(SortableConnected, { b: ["b1", "b2"], c: [], sortB: false });
+    const leaving = await render(SortableConnected, { b: ["b1", "b2"], c: [], sortB: false });
     const last = keyed(leaving.container, "b2");
 
     last.focus();
     await press(last, " ");
     await press(last, "ArrowDown");
 
-    await expect.element(el(leaving.container, "readout-b")).toHaveTextContent("b1");
-    await expect.element(el(leaving.container, "readout-c")).toHaveTextContent("b2");
+    await expect.element(el(leaving.container, "readout-b")).toMatchTextContent("b1");
+    await expect.element(el(leaving.container, "readout-c")).toMatchTextContent("b2");
   });
 
   test("keyboard drop moves selected followers across lists", async () => {
-    const { container } = render(SortableConnected, { b: ["b1"], c: [], multiple: true });
+    const { container } = await render(SortableConnected, { b: ["b1"], c: [], multiple: true });
     const first = keyed(container, "a1");
 
     first.focus();
@@ -860,38 +860,38 @@ describe("_Sortable connected-list keyboard", () => {
     await press(document.activeElement as HTMLElement, " ");
 
     expect(el(container, "readout-a").textContent).toBe("");
-    await expect.element(el(container, "readout-b")).toHaveTextContent("a2,a1,b1");
+    await expect.element(el(container, "readout-b")).toMatchTextContent("a2,a1,b1");
   });
 });
 
 describe("accessibility (axe)", () => {
   test("audits the default sortable fixture", async () => {
-    const { container } = render(SortableBasic, {});
+    const { container } = await render(SortableBasic, {});
 
     expect(await axe.run(container)).toHaveNoViolations();
   });
 
   test("audits the multi-select sortable fixture", async () => {
-    const { container } = render(SortableBasic, { multiple: true });
+    const { container } = await render(SortableBasic, { multiple: true });
 
     expect(await axe.run(container)).toHaveNoViolations();
   });
 
   test("audits the default keyboard sortable fixture", async () => {
     stubReducedMotion();
-    const { container } = render(SortableBasic, { items: ["a", "b", "c"], ariaLabel: "Keyboard sortable" });
+    const { container } = await render(SortableBasic, { items: ["a", "b", "c"], ariaLabel: "Keyboard sortable" });
 
     expect(await axe.run(container)).toHaveNoViolations();
   });
 
   test("audits a grabbed keyboard sortable item", async () => {
     stubReducedMotion();
-    const { container } = render(SortableBasic, { items: ["a", "b", "c"], ariaLabel: "Keyboard sortable" });
+    const { container } = await render(SortableBasic, { items: ["a", "b", "c"], ariaLabel: "Keyboard sortable" });
     const first = items(container)[0];
 
     first.focus();
     await press(first, " ");
-    await expect.element(live(container)).toHaveTextContent("Grabbed a");
+    await expect.element(live(container)).toMatchTextContent("Grabbed a");
 
     expect(await axe.run(container)).toHaveNoViolations();
   });

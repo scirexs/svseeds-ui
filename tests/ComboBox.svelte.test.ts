@@ -10,7 +10,7 @@ import ComboBoxCtxProvider from "./fixtures/ComboBoxCtxProvider.svelte";
 import type { AxeMatchers } from "vitest-axe/matchers";
 
 declare module "vitest" {
-  interface Assertion<T = any> extends AxeMatchers {}
+  interface Assertion<R, T> extends AxeMatchers {}
 }
 
 const attachfn = () => {};
@@ -21,8 +21,8 @@ const mockScrollIntoView = () => {
 const byRole = (container: HTMLElement | ParentNode, role: string) =>
   Array.from(container.querySelectorAll(`[role="${role}"]`)) as HTMLElement[];
 const byTestId = (container: HTMLElement, id: string) => container.querySelector(`[data-testid="${id}"]`) as HTMLElement;
-const render = (component: any, props?: any) => {
-  const result = svRender(component, props);
+const render = async (component: any, props?: any) => {
+  const result = await svRender(component, props);
   const { container } = result;
   return {
     ...result,
@@ -77,7 +77,7 @@ describe("Switching existence of elements", () => {
   const options = new Set(["option1", "option2", "option3"]);
 
   test("basic combobox with options", async () => {
-    const { getByRole } = render(ComboBox, { options });
+    const { getByRole } = await render(ComboBox, { options });
     const combobox = getByRole("combobox") as HTMLInputElement;
     attr(combobox, "type", "text");
     attr(combobox, "role", "combobox");
@@ -95,25 +95,25 @@ describe("Switching existence of elements", () => {
     txt(items[2], "option3");
   });
 
-  test("w/ attach", () => {
+  test("w/ attach", async () => {
     const attach = vi.fn().mockImplementation(attachfn);
-    const { getByRole } = render(ComboBox, { options, attach });
+    const { getByRole } = await render(ComboBox, { options, attach });
     const combobox = getByRole("combobox") as HTMLInputElement;
 
     attr(combobox, "role", "combobox");
     expect(attach).toHaveBeenCalled();
   });
 
-  test("w/ default value", () => {
+  test("w/ default value", async () => {
     const value = "option2";
-    const { getByRole } = render(ComboBox, { options, value });
+    const { getByRole } = await render(ComboBox, { options, value });
     const combobox = getByRole("combobox") as HTMLInputElement;
 
     val(combobox, value);
   });
 
-  test("w/ expanded initially", () => {
-    const { getByRole } = render(ComboBox, { options, expanded: true });
+  test("w/ expanded initially", async () => {
+    const { getByRole } = await render(ComboBox, { options, expanded: true });
     const combobox = getByRole("combobox") as HTMLInputElement;
     const listbox = getByRole("listbox") as HTMLUListElement;
 
@@ -121,15 +121,15 @@ describe("Switching existence of elements", () => {
     style(listbox, "visibility", "visible");
   });
 
-  test("w/ custom variant", () => {
-    const { getByRole } = render(ComboBox, { options, variant: VARIANT.ACTIVE });
+  test("w/ custom variant", async () => {
+    const { getByRole } = await render(ComboBox, { options, variant: VARIANT.ACTIVE });
     const combobox = getByRole("combobox") as HTMLInputElement;
 
     has(combobox, "svs-combo-box", PARTS.MAIN, VARIANT.ACTIVE);
   });
 
-  test("w/ attributes", () => {
-    const { getByRole } = render(ComboBox, {
+  test("w/ attributes", async () => {
+    const { getByRole } = await render(ComboBox, {
       options,
       placeholder: "Select option",
       name: "combo",
@@ -142,8 +142,8 @@ describe("Switching existence of elements", () => {
     attr(combobox, "required");
   });
 
-  test("class merged onto control, type/role forced", () => {
-    const { getByRole } = render(ComboBox, { options, class: "custom-class", type: "email", role: "spinbutton" } as any);
+  test("class merged onto control, type/role forced", async () => {
+    const { getByRole } = await render(ComboBox, { options, class: "custom-class", type: "email", role: "spinbutton" } as any);
     const combobox = getByRole("combobox") as HTMLInputElement;
     const root = combobox.parentElement as HTMLElement;
 
@@ -158,7 +158,7 @@ describe("Focus and blur behavior", () => {
   const options = new Set(["apple", "banana", "cherry"]);
 
   test("opens on focus", async () => {
-    const { getByRole } = render(ComboBox, { options });
+    const { getByRole } = await render(ComboBox, { options });
     const combobox = getByRole("combobox") as HTMLInputElement;
 
     // style(listbox, "visibility", "hidden");
@@ -172,7 +172,7 @@ describe("Focus and blur behavior", () => {
   });
 
   test("closes on blur", async () => {
-    const { getByRole } = render(ComboBox, { options, expanded: true });
+    const { getByRole } = await render(ComboBox, { options, expanded: true });
     const combobox = getByRole("combobox") as HTMLInputElement;
     const listbox = getByRole("listbox") as HTMLUListElement;
 
@@ -188,7 +188,7 @@ describe("Focus and blur behavior", () => {
   });
 
   test("click reopens after Escape while focus remains on input", async () => {
-    const { getByRole } = render(ComboBox, { options });
+    const { getByRole } = await render(ComboBox, { options });
     const combobox = getByRole("combobox") as HTMLInputElement;
 
     await userEvent.click(combobox);
@@ -203,7 +203,7 @@ describe("Focus and blur behavior", () => {
   });
 
   test("focuses and selects existing value", async () => {
-    const { getByRole, getAllByRole } = render(ComboBox, { options, value: "banana" });
+    const { getByRole, getAllByRole } = await render(ComboBox, { options, value: "banana" });
     const combobox = getByRole("combobox") as HTMLInputElement;
 
     await userEvent.click(combobox);
@@ -218,7 +218,7 @@ describe("Keyboard navigation", () => {
   const options = new Set(["apple", "banana", "cherry", "date"]);
 
   test("Arrow Down opens and navigates", async () => {
-    const { getByRole, getAllByRole } = render(ComboBox, { options });
+    const { getByRole, getAllByRole } = await render(ComboBox, { options });
     const combobox = getByRole("combobox") as HTMLInputElement;
 
     combobox.focus();
@@ -234,7 +234,7 @@ describe("Keyboard navigation", () => {
   });
 
   test("Arrow Up opens from bottom and navigates", async () => {
-    const { getByRole, getAllByRole } = render(ComboBox, { options });
+    const { getByRole, getAllByRole } = await render(ComboBox, { options });
     const combobox = getByRole("combobox") as HTMLInputElement;
 
     await userEvent.click(combobox);
@@ -251,7 +251,7 @@ describe("Keyboard navigation", () => {
   });
 
   test("Alt+Arrow Down opens without selection", async () => {
-    const { getByRole, getAllByRole } = render(ComboBox, { options });
+    const { getByRole, getAllByRole } = await render(ComboBox, { options });
     const combobox = getByRole("combobox") as HTMLInputElement;
 
     combobox.focus();
@@ -265,7 +265,7 @@ describe("Keyboard navigation", () => {
   });
 
   test("Alt+Arrow Up closes when expanded", async () => {
-    const { getByRole } = render(ComboBox, { options, expanded: true });
+    const { getByRole } = await render(ComboBox, { options, expanded: true });
     const combobox = getByRole("combobox") as HTMLInputElement;
 
     combobox.focus();
@@ -276,7 +276,7 @@ describe("Keyboard navigation", () => {
 
   test("Enter applies selection", async () => {
     const props = $state({ options, value: "" });
-    const { getByRole } = render(ComboBox, props);
+    const { getByRole } = await render(ComboBox, props);
     const combobox = getByRole("combobox") as HTMLInputElement;
 
     combobox.focus();
@@ -289,7 +289,7 @@ describe("Keyboard navigation", () => {
   });
 
   test("Escape closes dropdown", async () => {
-    const { getByRole } = render(ComboBox, { options, expanded: true });
+    const { getByRole } = await render(ComboBox, { options, expanded: true });
     const combobox = getByRole("combobox") as HTMLInputElement;
 
     combobox.focus();
@@ -299,7 +299,7 @@ describe("Keyboard navigation", () => {
   });
 
   test("ignores keydown when composing", async () => {
-    const { getByRole } = render(ComboBox, { options });
+    const { getByRole } = await render(ComboBox, { options });
     const combobox = getByRole("combobox") as HTMLInputElement;
 
     await userEvent.click(combobox);
@@ -313,7 +313,7 @@ describe("Keyboard navigation", () => {
   });
 
   test("ignores keydown with modifier keys", async () => {
-    const { getByRole } = render(ComboBox, { options });
+    const { getByRole } = await render(ComboBox, { options });
     const combobox = getByRole("combobox") as HTMLInputElement;
 
     await userEvent.click(combobox);
@@ -323,7 +323,7 @@ describe("Keyboard navigation", () => {
   });
 
   test("boundary navigation", async () => {
-    const { getByRole, getAllByRole } = render(ComboBox, { options, expanded: true });
+    const { getByRole, getAllByRole } = await render(ComboBox, { options, expanded: true });
     const combobox = getByRole("combobox") as HTMLInputElement;
 
     combobox.focus();
@@ -355,7 +355,7 @@ describe("Mouse interactions", () => {
   const options = new Set(["red", "green", "blue"]);
 
   test("hover selects option", async () => {
-    const { getAllByRole } = render(ComboBox, { options, expanded: true });
+    const { getAllByRole } = await render(ComboBox, { options, expanded: true });
     const items = getAllByRole("option");
 
     await userEvent.hover(items[1]);
@@ -367,7 +367,7 @@ describe("Mouse interactions", () => {
 
   test("click applies selection", async () => {
     const props = $state({ options, value: "", expanded: true });
-    const { getByRole, getAllByRole } = render(ComboBox, props);
+    const { getByRole, getAllByRole } = await render(ComboBox, props);
     const combobox = getByRole("combobox") as HTMLInputElement;
     const items = getAllByRole("option");
 
@@ -383,7 +383,7 @@ describe("State management and bindings", () => {
 
   test("value binding works", async () => {
     const props = $state({ options, value: "item1" });
-    const { getByRole, rerender } = render(ComboBox, props);
+    const { getByRole, rerender } = await render(ComboBox, props);
     const combobox = getByRole("combobox") as HTMLInputElement;
 
     val(combobox, "item1");
@@ -395,7 +395,7 @@ describe("State management and bindings", () => {
 
   test("expanded binding works", async () => {
     const props = $state({ options, expanded: false });
-    const { getByRole, rerender } = render(ComboBox, props);
+    const { getByRole, rerender } = await render(ComboBox, props);
     const combobox = getByRole("combobox") as HTMLInputElement;
 
     attr(combobox, "aria-expanded", "false");
@@ -410,7 +410,7 @@ describe("State management and bindings", () => {
 
   test("variant binding works", async () => {
     const props = $state({ options, variant: VARIANT.NEUTRAL as string });
-    const { getByRole, rerender } = render(ComboBox, props);
+    const { getByRole, rerender } = await render(ComboBox, props);
     const combobox = getByRole("combobox") as HTMLInputElement;
 
     has(combobox, "svs-combo-box", PARTS.MAIN, VARIANT.NEUTRAL);
@@ -420,9 +420,9 @@ describe("State management and bindings", () => {
     has(combobox, "svs-combo-box", PARTS.MAIN, VARIANT.ACTIVE);
   });
 
-  test("element binding works", () => {
+  test("element binding works", async () => {
     const props = $state({ options, element: undefined as HTMLInputElement | undefined });
-    render(ComboBox, props);
+    await render(ComboBox, props);
 
     expect(props.element).toBeInstanceOf(HTMLInputElement);
     expect(props.element?.tagName).toBe("INPUT");
@@ -432,8 +432,8 @@ describe("State management and bindings", () => {
 describe("Style and class handling", () => {
   const options = new Set(["opt1", "opt2"]);
 
-  test("default classes", () => {
-    const { container, getByRole, getAllByRole } = render(ComboBox, { options, expanded: true });
+  test("default classes", async () => {
+    const { container, getByRole, getAllByRole } = await render(ComboBox, { options, expanded: true });
     const whole = container.firstElementChild as HTMLSpanElement;
     const combobox = getByRole("combobox") as HTMLInputElement;
     const listbox = getByRole("listbox") as HTMLUListElement;
@@ -445,9 +445,9 @@ describe("Style and class handling", () => {
     has(items[0], "svs-combo-box", PARTS.LABEL, VARIANT.NEUTRAL);
   });
 
-  test("string styling classes", () => {
+  test("string styling classes", async () => {
     const styling = "custom-combo";
-    const { container, getByRole, getAllByRole } = render(ComboBox, { options, styling, expanded: true });
+    const { container, getByRole, getAllByRole } = await render(ComboBox, { options, styling, expanded: true });
     const whole = container.firstElementChild as HTMLSpanElement;
     const combobox = getByRole("combobox") as HTMLInputElement;
     const listbox = getByRole("listbox") as HTMLUListElement;
@@ -459,7 +459,7 @@ describe("Style and class handling", () => {
     has(items[0], styling, PARTS.LABEL, VARIANT.NEUTRAL);
   });
 
-  test("object styling classes", () => {
+  test("object styling classes", async () => {
     const dynObj = {
       base: "base-class",
       neutral: "neutral-class",
@@ -472,7 +472,7 @@ describe("Style and class handling", () => {
       bottom: dynObj,
       label: dynObj,
     };
-    const { container, getByRole, getAllByRole } = render(ComboBox, {
+    const { container, getByRole, getAllByRole } = await render(ComboBox, {
       options,
       styling,
       variant: VARIANT.ACTIVE,
@@ -494,8 +494,8 @@ describe("Style and class handling", () => {
 describe("ARIA and accessibility", () => {
   const options = new Set(["accessible1", "accessible2"]);
 
-  test("ARIA attributes are properly set", () => {
-    const { getByRole, getAllByRole } = render(ComboBox, { options, expanded: true });
+  test("ARIA attributes are properly set", async () => {
+    const { getByRole, getAllByRole } = await render(ComboBox, { options, expanded: true });
     const combobox = getByRole("combobox") as HTMLInputElement;
     const listbox = getByRole("listbox") as HTMLUListElement;
     const items = getAllByRole("option");
@@ -514,7 +514,7 @@ describe("ARIA and accessibility", () => {
   });
 
   test("selected item has proper ARIA state", async () => {
-    const { getByRole, getAllByRole } = render(ComboBox, { options, expanded: true });
+    const { getByRole, getAllByRole } = await render(ComboBox, { options, expanded: true });
     const combobox = getByRole("combobox") as HTMLInputElement;
 
     combobox.focus();
@@ -526,7 +526,7 @@ describe("ARIA and accessibility", () => {
   });
 
   test("aria-activedescendant follows selection", async () => {
-    const { getByRole, getAllByRole } = render(ComboBox, { options, expanded: true });
+    const { getByRole, getAllByRole } = await render(ComboBox, { options, expanded: true });
     const combobox = getByRole("combobox") as HTMLInputElement;
 
     combobox.focus();
@@ -543,8 +543,8 @@ describe("ARIA and accessibility", () => {
     attr(combobox, "aria-activedescendant", items[1].id);
   });
 
-  test("aria-activedescendant is absent when nothing is selected", () => {
-    const { getByRole } = render(ComboBox, { options, expanded: true });
+  test("aria-activedescendant is absent when nothing is selected", async () => {
+    const { getByRole } = await render(ComboBox, { options, expanded: true });
     const combobox = getByRole("combobox") as HTMLInputElement;
 
     noattr(combobox, "aria-activedescendant");
@@ -559,7 +559,7 @@ describe("Filtering", () => {
       .map((item) => item.textContent);
 
   test("focus shows the full list before typing", async () => {
-    const { getByRole } = render(ComboBox, { options, value: "C" });
+    const { getByRole } = await render(ComboBox, { options, value: "C" });
     const combobox = getByRole("combobox") as HTMLInputElement;
 
     await userEvent.click(combobox);
@@ -568,7 +568,7 @@ describe("Filtering", () => {
   });
 
   test("typing narrows the list", async () => {
-    const { getByRole } = render(ComboBox, { options });
+    const { getByRole } = await render(ComboBox, { options });
     const combobox = getByRole("combobox") as HTMLInputElement;
 
     await userEvent.click(combobox);
@@ -578,7 +578,7 @@ describe("Filtering", () => {
   });
 
   test("matching is case-insensitive", async () => {
-    const { getByRole, rerender } = render(ComboBox, { options });
+    const { getByRole, rerender } = await render(ComboBox, { options });
     let combobox = getByRole("combobox") as HTMLInputElement;
 
     await userEvent.click(combobox);
@@ -596,7 +596,7 @@ describe("Filtering", () => {
   });
 
   test("clearing input restores the full list", async () => {
-    const { getByRole } = render(ComboBox, { options });
+    const { getByRole } = await render(ComboBox, { options });
     const combobox = getByRole("combobox") as HTMLInputElement;
 
     await userEvent.click(combobox);
@@ -609,7 +609,7 @@ describe("Filtering", () => {
   });
 
   test("zero matches stay open with an empty list", async () => {
-    const { getByRole } = render(ComboBox, { options });
+    const { getByRole } = await render(ComboBox, { options });
     const combobox = getByRole("combobox") as HTMLInputElement;
 
     await userEvent.click(combobox);
@@ -620,7 +620,7 @@ describe("Filtering", () => {
   });
 
   test("re-open resets the filter", async () => {
-    const { getByRole } = render(ComboBox, { options });
+    const { getByRole } = await render(ComboBox, { options });
     const combobox = getByRole("combobox") as HTMLInputElement;
 
     await userEvent.click(combobox);
@@ -636,7 +636,7 @@ describe("Filtering", () => {
 
   test("external close resets the filter", async () => {
     const props = $state({ options, value: "", expanded: true });
-    const { getByRole, rerender } = render(ComboBox, props);
+    const { getByRole, rerender } = await render(ComboBox, props);
     const combobox = getByRole("combobox") as HTMLInputElement;
 
     await userEvent.click(combobox);
@@ -652,7 +652,7 @@ describe("Filtering", () => {
   });
 
   test("search false disables filtering but exact matches still highlight", async () => {
-    const { getByRole } = render(ComboBox, { options, search: false });
+    const { getByRole } = await render(ComboBox, { options, search: false });
     const combobox = getByRole("combobox") as HTMLInputElement;
 
     await userEvent.click(combobox);
@@ -668,7 +668,7 @@ describe("Filtering", () => {
   });
 
   test("exact matches highlight with search enabled", async () => {
-    const { getByRole } = render(ComboBox, { options });
+    const { getByRole } = await render(ComboBox, { options });
     const combobox = getByRole("combobox") as HTMLInputElement;
 
     await userEvent.click(combobox);
@@ -682,7 +682,7 @@ describe("Filtering", () => {
 });
 
 describe("Embedded context", () => {
-  test("uses context options, value, variant, and styling", () => {
+  test("uses context options, value, variant, and styling", async () => {
     const state = $state({
       options: new Set(["alpha", "beta", "gamma"]),
       value: "beta",
@@ -690,7 +690,7 @@ describe("Embedded context", () => {
       styling: "ctx-combo",
       commits: 0,
     });
-    const { getByRole, getAllByRole } = render(ComboBoxCtxProvider, { state, input: { expanded: true } });
+    const { getByRole, getAllByRole } = await render(ComboBoxCtxProvider, { state, input: { expanded: true } });
     const combobox = getByRole("combobox") as HTMLInputElement;
 
     val(combobox, "beta");
@@ -706,7 +706,7 @@ describe("Embedded context", () => {
       styling: undefined,
       commits: 0,
     });
-    const { getByRole } = render(ComboBoxCtxProvider, { state });
+    const { getByRole } = await render(ComboBoxCtxProvider, { state });
     const combobox = getByRole("combobox") as HTMLInputElement;
 
     await userEvent.click(combobox);
@@ -724,7 +724,7 @@ describe("Embedded context", () => {
       styling: undefined,
       commits: 0,
     });
-    const { getByRole } = render(ComboBoxCtxProvider, { state, input: { expanded: true } });
+    const { getByRole } = await render(ComboBoxCtxProvider, { state, input: { expanded: true } });
     const combobox = getByRole("combobox") as HTMLInputElement;
 
     combobox.focus();
@@ -737,7 +737,7 @@ describe("Embedded context", () => {
 describe("Edge cases and error handling", () => {
   test("single option", async () => {
     const singleOption = new Set(["only"]);
-    const { getByRole, getAllByRole } = render(ComboBox, { options: singleOption });
+    const { getByRole, getAllByRole } = await render(ComboBox, { options: singleOption });
     const combobox = getByRole("combobox") as HTMLInputElement;
 
     await userEvent.click(combobox);
@@ -755,9 +755,9 @@ describe("Edge cases and error handling", () => {
     attr(items[0], "aria-selected", "true");
   });
 
-  test("value not in options", () => {
+  test("value not in options", async () => {
     const options = new Set(["a", "b", "c"]);
-    const { getByRole } = render(ComboBox, { options, value: "invalid" });
+    const { getByRole } = await render(ComboBox, { options, value: "invalid" });
     const combobox = getByRole("combobox") as HTMLInputElement;
 
     val(combobox, "invalid");
@@ -766,7 +766,7 @@ describe("Edge cases and error handling", () => {
   test("selection cursor position after apply", async () => {
     const options = new Set(["short", "verylongtext"]);
     const props = $state({ options, value: "", element: undefined as HTMLInputElement | undefined });
-    const { getByRole } = render(ComboBox, props);
+    const { getByRole } = await render(ComboBox, props);
     const combobox = getByRole("combobox") as HTMLInputElement;
 
     await userEvent.click(combobox);
@@ -780,7 +780,7 @@ describe("Edge cases and error handling", () => {
 
   test("Enter with no selection does not corrupt value", async () => {
     const props = $state({ options: new Set(["a", "b", "c"]), value: "typed" });
-    const { getByRole } = render(ComboBox, props);
+    const { getByRole } = await render(ComboBox, props);
     const combobox = getByRole("combobox") as HTMLInputElement;
 
     await userEvent.click(combobox);
@@ -792,7 +792,7 @@ describe("Edge cases and error handling", () => {
 
   test("pointerdown without hover does not produce an undefined value", async () => {
     const props = $state({ options: new Set(["red", "green", "blue"]), value: "", expanded: true });
-    const { getByRole, getAllByRole } = render(ComboBox, props);
+    const { getByRole, getAllByRole } = await render(ComboBox, props);
     const items = getAllByRole("option");
 
     await fireEvent.pointerDown(items[1]);
@@ -806,8 +806,8 @@ describe("Edge cases and error handling", () => {
     expect(typeof props.value).toBe("string");
   });
 
-  test("empty options do not render a combobox", () => {
-    const { queryByRole } = render(ComboBox, { options: new Set<string>() });
+  test("empty options do not render a combobox", async () => {
+    const { queryByRole } = await render(ComboBox, { options: new Set<string>() });
 
     expect(queryByRole("combobox")).toBeNull();
   });
@@ -818,7 +818,7 @@ describe("Edge cases and error handling", () => {
     const onfocus = vi.fn();
     const onblur = vi.fn();
     const onclick = vi.fn();
-    const { getByRole } = render(ComboBox, {
+    const { getByRole } = await render(ComboBox, {
       options: new Set(["apple", "banana"]),
       onclick,
       oninput,
@@ -841,7 +841,7 @@ describe("Edge cases and error handling", () => {
   });
 
   test("document scroll closes the listbox", async () => {
-    const { getByRole } = render(ComboBox, { options: new Set(["a", "b"]), expanded: true });
+    const { getByRole } = await render(ComboBox, { options: new Set(["a", "b"]), expanded: true });
     const combobox = getByRole("combobox") as HTMLInputElement;
 
     await fireEvent.scroll(document);
@@ -859,7 +859,7 @@ describe("Form behavior", () => {
     form.addEventListener("submit", onsubmit);
     form.addEventListener("keydown", (ev) => keydowns.push(ev as KeyboardEvent));
     document.body.append(form);
-    const { container, getByRole, unmount } = render(ComboBox, props);
+    const { container, getByRole, unmount } = await render(ComboBox, props);
     form.append(container);
     const combobox = getByRole("combobox") as HTMLInputElement;
 
@@ -880,7 +880,7 @@ describe("Form behavior", () => {
     form.addEventListener("submit", (ev) => ev.preventDefault());
     form.addEventListener("keydown", (ev) => keydowns.push(ev as KeyboardEvent));
     document.body.append(form);
-    const { container, getByRole, unmount } = render(ComboBox, { options: new Set(["apple", "banana"]) });
+    const { container, getByRole, unmount } = await render(ComboBox, { options: new Set(["apple", "banana"]) });
     form.append(container);
     const combobox = getByRole("combobox") as HTMLInputElement;
 
@@ -900,7 +900,7 @@ describe("Extra snippet", () => {
       return { render: () => `<span data-testid="combo-extra">${expanded()}:${variant()}</span>` };
     });
     const extra = vi.fn().mockImplementation(extrafn);
-    const { getByRole, getByTestId } = render(ComboBox, {
+    const { getByRole, getByTestId } = await render(ComboBox, {
       options: new Set(["apple", "banana"]),
       extra,
       variant: VARIANT.ACTIVE,
@@ -925,7 +925,7 @@ describe("Active option visibility", () => {
   test("scrollIntoView is called for the active option on keyboard navigation", async () => {
     const scroll = mockScrollIntoView();
     try {
-      const { getByRole } = render(ComboBox, { options });
+      const { getByRole } = await render(ComboBox, { options });
       const combobox = getByRole("combobox") as HTMLInputElement;
 
       combobox.focus();
@@ -941,10 +941,10 @@ describe("Active option visibility", () => {
     }
   });
 
-  test("scrollIntoView is not called while collapsed", () => {
+  test("scrollIntoView is not called while collapsed", async () => {
     const scroll = mockScrollIntoView();
     try {
-      render(ComboBox, { options });
+      await render(ComboBox, { options });
 
       expect(scroll.spy).not.toHaveBeenCalled();
     } finally {
@@ -955,7 +955,7 @@ describe("Active option visibility", () => {
   test("hover updates active option and keeps it visible", async () => {
     const scroll = mockScrollIntoView();
     try {
-      const { getAllByRole } = render(ComboBox, { options, expanded: true });
+      const { getAllByRole } = await render(ComboBox, { options, expanded: true });
       const items = getAllByRole("option");
 
       await userEvent.hover(items[2]);
@@ -970,7 +970,7 @@ describe("Active option visibility", () => {
   test("opening with an existing value scrolls the active option into view", async () => {
     const scroll = mockScrollIntoView();
     try {
-      const { getByRole, getAllByRole } = render(ComboBox, { options, value: "cherry" });
+      const { getByRole, getAllByRole } = await render(ComboBox, { options, value: "cherry" });
       const combobox = getByRole("combobox") as HTMLInputElement;
 
       await userEvent.click(combobox);
@@ -1000,7 +1000,7 @@ describe("Overlay anchor and cssvar", () => {
   };
 
   test("anchors below-left by default and carries the default z-index fallback", async () => {
-    const { container } = render(ComboBox, { options, expanded: true });
+    const { container } = await render(ComboBox, { options, expanded: true });
 
     await tick();
     expectDefaultAnchor(container);
@@ -1008,7 +1008,7 @@ describe("Overlay anchor and cssvar", () => {
   });
 
   test("renames overlay custom properties with cssvar", async () => {
-    const { container } = render(ComboBox, { options, expanded: true, cssvar: { x: "--my-x", z: "--my-z" } });
+    const { container } = await render(ComboBox, { options, expanded: true, cssvar: { x: "--my-x", z: "--my-z" } });
 
     await tick();
     expect(listboxStyle(container)).toMatch(/left:\s*var\(--my-x/);
@@ -1019,7 +1019,7 @@ describe("Overlay anchor and cssvar", () => {
 
   test("preserves the expanded and collapsed visibility toggle", async () => {
     const props = $state({ options, expanded: false });
-    const { getByRole, rerender } = render(ComboBox, props);
+    const { getByRole, rerender } = await render(ComboBox, props);
     const el = getByRole("listbox") as HTMLUListElement;
 
     style(el, "visibility", "hidden");
@@ -1029,7 +1029,7 @@ describe("Overlay anchor and cssvar", () => {
   });
 
   test("flips both axes and exposes flip attributes when the listbox overflows", async () => {
-    const { container, getByRole } = render(ComboBox, { options });
+    const { container, getByRole } = await render(ComboBox, { options });
     container.style.position = "fixed";
     container.style.left = `${window.innerWidth - 16}px`;
     container.style.top = `${window.innerHeight - 16}px`;
@@ -1047,7 +1047,7 @@ describe("Overlay anchor and cssvar", () => {
   });
 
   test("positions the listbox flush with the input bottom edge", async () => {
-    const { container, getByRole } = render(ComboBox, { options, expanded: true });
+    const { container, getByRole } = await render(ComboBox, { options, expanded: true });
 
     await tick();
     close(listbox(container).getBoundingClientRect().top, (getByRole("combobox") as HTMLInputElement).getBoundingClientRect().bottom);
@@ -1058,7 +1058,7 @@ describe("Overflow detection on open", () => {
   const options = new Set(["apple", "banana", "cherry"]);
 
   test("opening still renders the listbox and does not throw with reset overflow", async () => {
-    const { getByRole } = render(ComboBox, { options });
+    const { getByRole } = await render(ComboBox, { options });
     const combobox = getByRole("combobox") as HTMLInputElement;
 
     await userEvent.click(combobox);
@@ -1070,7 +1070,7 @@ describe("Overflow detection on open", () => {
   });
 
   test("re-open after close still opens cleanly", async () => {
-    const { getByRole } = render(ComboBox, { options });
+    const { getByRole } = await render(ComboBox, { options });
     const combobox = getByRole("combobox") as HTMLInputElement;
 
     await userEvent.click(combobox);
@@ -1089,13 +1089,13 @@ describe("accessibility (axe)", () => {
   const options = new Set(["apple", "banana", "cherry"]);
 
   test("closed render has no violations", async () => {
-    const { container } = render(ComboBox, { options, "aria-label": "Fruit" });
+    const { container } = await render(ComboBox, { options, "aria-label": "Fruit" });
 
     expect(await axe.run(container)).toHaveNoViolations();
   });
 
   test("open render has no violations", async () => {
-    const { container, getByRole } = render(ComboBox, { options, "aria-label": "Fruit" });
+    const { container, getByRole } = await render(ComboBox, { options, "aria-label": "Fruit" });
     const combobox = getByRole("combobox") as HTMLInputElement;
     await userEvent.click(combobox);
     await tick();

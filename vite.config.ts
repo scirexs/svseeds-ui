@@ -1,11 +1,14 @@
-import { svelte } from "@sveltejs/vite-plugin-svelte";
+import { sveltekit } from "@sveltejs/kit/vite";
+import adapter from "@sveltejs/adapter-auto";
 import { defineConfig } from "vitest/config";
 import { playwright } from "@vitest/browser-playwright";
 import { svelteTesting } from "@testing-library/svelte/vite";
 
 export default defineConfig({
   plugins: [
-    svelte(),
+    sveltekit({
+      adapter: adapter(),
+    }),
   ],
   test: {
     projects: [{

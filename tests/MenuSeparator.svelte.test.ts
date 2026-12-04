@@ -8,14 +8,14 @@ import MenuSeparatorCtxProvider from "./fixtures/MenuSeparatorCtxProvider.svelte
 import type { AxeMatchers } from "vitest-axe/matchers";
 
 declare module "vitest" {
-  interface Assertion<T = any> extends AxeMatchers {}
+  interface Assertion<R, T> extends AxeMatchers {}
 }
 
 const root = (c: HTMLElement) => c.querySelector('[role="separator"]') as HTMLDivElement;
 
 describe("MenuSeparator", () => {
   test("renders separator semantics without tabindex", async () => {
-    const { container } = render(MenuSeparator);
+    const { container } = await render(MenuSeparator);
     const separator = root(container);
 
     expect(separator.tagName).toBe("DIV");
@@ -25,16 +25,16 @@ describe("MenuSeparator", () => {
   });
 
   test("applies default and custom variant classes", async () => {
-    const normal = render(MenuSeparator);
+    const normal = await render(MenuSeparator);
     await expect.element(root(normal.container)).toHaveClass("svs-menu-separator", PARTS.WHOLE, VARIANT.NEUTRAL);
     normal.unmount();
 
-    const active = render(MenuSeparator, { variant: VARIANT.ACTIVE });
+    const active = await render(MenuSeparator, { variant: VARIANT.ACTIVE });
     await expect.element(root(active.container)).toHaveClass("svs-menu-separator", PARTS.WHOLE, VARIANT.ACTIVE);
   });
 
   test("styling overrides preset and class prop merges", async () => {
-    const { container } = render(MenuSeparator, {
+    const { container } = await render(MenuSeparator, {
       styling: "custom-separator",
       class: "extra-separator",
     });
@@ -44,13 +44,13 @@ describe("MenuSeparator", () => {
     expect(separator.classList.contains("svs-menu-separator")).toBe(false);
   });
 
-  test("separator is not discoverable as a menuitem", () => {
-    const { container } = render(MenuSeparator);
+  test("separator is not discoverable as a menuitem", async () => {
+    const { container } = await render(MenuSeparator);
     expect(container.querySelectorAll('[role="menuitem"]')).toHaveLength(0);
   });
 
   test("component-owned semantics cannot be overridden by rest attributes", async () => {
-    const { container } = render(MenuSeparator, {
+    const { container } = await render(MenuSeparator, {
       role: "presentation",
       "aria-orientation": "vertical",
     } as any);
@@ -61,12 +61,12 @@ describe("MenuSeparator", () => {
   });
 
   test("explicit ariaOrientation overrides the default", async () => {
-    const { container } = render(MenuSeparator, { ariaOrientation: "vertical" });
+    const { container } = await render(MenuSeparator, { ariaOrientation: "vertical" });
     await expect.element(root(container)).toHaveAttribute("aria-orientation", "vertical");
   });
 
   test("embedded context can drive variant and styling", async () => {
-    const { container } = render(MenuSeparatorCtxProvider, {
+    const { container } = await render(MenuSeparatorCtxProvider, {
       variant: VARIANT.ACTIVE,
       styling: "ctx-separator",
     });
@@ -74,28 +74,28 @@ describe("MenuSeparator", () => {
   });
 
   test("embedded context drives inferred aria orientation", async () => {
-    const horizontal = render(MenuSeparatorCtxProvider, { orientation: "horizontal" });
+    const horizontal = await render(MenuSeparatorCtxProvider, { orientation: "horizontal" });
     await expect.element(root(horizontal.container)).toHaveAttribute("aria-orientation", "vertical");
     horizontal.unmount();
 
-    const vertical = render(MenuSeparatorCtxProvider, { orientation: "vertical" });
+    const vertical = await render(MenuSeparatorCtxProvider, { orientation: "vertical" });
     await expect.element(root(vertical.container)).toHaveAttribute("aria-orientation", "horizontal");
     vertical.unmount();
 
-    const explicit = render(MenuSeparatorCtxProvider, { orientation: "horizontal", ariaOrientation: "horizontal" });
+    const explicit = await render(MenuSeparatorCtxProvider, { orientation: "horizontal", ariaOrientation: "horizontal" });
     await expect.element(root(explicit.container)).toHaveAttribute("aria-orientation", "horizontal");
   });
 });
 
 describe("accessibility (axe)", () => {
   test("horizontal separator has no violations", async () => {
-    const { container } = render(MenuSeparatorCtxProvider);
+    const { container } = await render(MenuSeparatorCtxProvider);
 
     expect(await axe.run(container)).toHaveNoViolations();
   });
 
   test("vertical separator has no violations", async () => {
-    const { container } = render(MenuSeparatorCtxProvider, { ariaOrientation: "vertical" });
+    const { container } = await render(MenuSeparatorCtxProvider, { ariaOrientation: "vertical" });
 
     expect(await axe.run(container)).toHaveNoViolations();
   });

@@ -11,7 +11,7 @@ import DisclosureVariantBinding from "./fixtures/DisclosureVariantBinding.svelte
 import type { AxeMatchers } from "vitest-axe/matchers";
 
 declare module "vitest" {
-  interface Assertion<T = any> extends AxeMatchers {}
+  interface Assertion<R, T> extends AxeMatchers {}
 }
 
 const label = "Disclosure Label";
@@ -38,8 +38,8 @@ const has = (el: Element, ...names: string[]) => expect([...el.classList]).toEqu
 const lacks = (el: Element, name: string) => expect(el.classList.contains(name)).toBe(false);
 const byText = (container: HTMLElement, text: string) =>
   Array.from(container.querySelectorAll("*")).find((el) => el.textContent?.trim() === text) as HTMLElement;
-const render = (component: Parameters<typeof browserRender>[0], props?: Parameters<typeof browserRender>[1]) => {
-  const screen = browserRender(component, props);
+const render = async (component: Parameters<typeof browserRender>[0], props?: Parameters<typeof browserRender>[1]) => {
+  const screen = await browserRender(component, props);
   return {
     ...screen,
     getByRole: (role: string) =>
@@ -58,8 +58,8 @@ afterEach(() => {
 describe("Switching existence of elements", () => {
   const attachfn = () => {};
 
-  test("minimum props (label as string, children)", () => {
-    const { getByRole, getByText } = render(Disclosure, {
+  test("minimum props (label as string, children)", async () => {
+    const { getByRole, getByText } = await render(Disclosure, {
       label,
       children: childrenSnippet,
     });
@@ -70,8 +70,8 @@ describe("Switching existence of elements", () => {
     expect(details.hasAttribute("open")).toBe(false);
   });
 
-  test("w/ label as snippet", () => {
-    const { getByTestId } = render(Disclosure, {
+  test("w/ label as snippet", async () => {
+    const { getByTestId } = await render(Disclosure, {
       label: labelSnippet,
       children: childrenSnippet,
     });
@@ -80,8 +80,8 @@ describe("Switching existence of elements", () => {
     expect(labelEl.textContent).toContain(`${label} - ${VARIANT.NEUTRAL}`);
   });
 
-  test("w/ open=true", () => {
-    const { getByRole, getByTestId } = render(Disclosure, {
+  test("w/ open=true", async () => {
+    const { getByRole, getByTestId } = await render(Disclosure, {
       label,
       children: childrenSnippet,
       open: true,
@@ -93,9 +93,9 @@ describe("Switching existence of elements", () => {
     expect(content.textContent).toContain(childrenContent);
   });
 
-  test("w/ attach", () => {
+  test("w/ attach", async () => {
     const attach = vi.fn().mockImplementation(attachfn);
-    const { getByRole } = render(Disclosure, {
+    const { getByRole } = await render(Disclosure, {
       label,
       children: childrenSnippet,
       attach,
@@ -105,8 +105,8 @@ describe("Switching existence of elements", () => {
     expect(attach).toHaveBeenCalled();
   });
 
-  test("w/ attributes", () => {
-    const { getByTestId } = render(Disclosure, {
+  test("w/ attributes", async () => {
+    const { getByTestId } = await render(Disclosure, {
       label,
       children: childrenSnippet,
       "data-testid": "custom-disclosure",
@@ -116,8 +116,8 @@ describe("Switching existence of elements", () => {
     expect(details.getAttribute("aria-expanded")).toBe("false");
   });
 
-  test("w/ custom duration", () => {
-    const { getByRole } = render(Disclosure, {
+  test("w/ custom duration", async () => {
+    const { getByRole } = await render(Disclosure, {
       label,
       children: childrenSnippet,
       duration: 200,
@@ -126,9 +126,9 @@ describe("Switching existence of elements", () => {
     expect(details?.isConnected).toBe(true);
   });
 
-  test("w/ custom variant", () => {
+  test("w/ custom variant", async () => {
     const customStatus = "custom-variant";
-    const { getByRole } = render(Disclosure, {
+    const { getByRole } = await render(Disclosure, {
       label,
       children: childrenSnippet,
       variant: customStatus,
@@ -147,7 +147,7 @@ describe("Interactions and state transitions", () => {
       variant: VARIANT.NEUTRAL,
       duration: 0,
     });
-    const { getByRole, getByText, getByTestId } = render(Disclosure, props);
+    const { getByRole, getByText, getByTestId } = await render(Disclosure, props);
 
     const details = getByRole("group") as HTMLDetailsElement;
     const summary = getByText(label);
@@ -178,7 +178,7 @@ describe("Interactions and state transitions", () => {
       variant: VARIANT.NEUTRAL,
       duration: 0,
     });
-    const { getByText } = render(Disclosure, props);
+    const { getByText } = await render(Disclosure, props);
 
     const summary = getByText(label);
 
@@ -203,7 +203,7 @@ describe("Interactions and state transitions", () => {
       duration: 0,
       element: undefined as HTMLDetailsElement | undefined,
     });
-    const { getByRole, getByTestId, rerender } = render(Disclosure, props);
+    const { getByRole, getByTestId, rerender } = await render(Disclosure, props);
 
     const details = getByRole("group") as HTMLDetailsElement;
 
@@ -232,7 +232,7 @@ describe("Interactions and state transitions", () => {
       ontoggle,
       duration: 0,
     };
-    const { getByText } = render(Disclosure, props);
+    const { getByText } = await render(Disclosure, props);
 
     const summary = getByText(label);
     await userEvent.click(summary);
@@ -247,7 +247,7 @@ describe("Interactions and state transitions", () => {
       variant: VARIANT.NEUTRAL,
       duration: 0,
     });
-    const { container, getByTestId } = render(Disclosure, props);
+    const { container, getByTestId } = await render(Disclosure, props);
 
     const summary = container.querySelector("summary")!;
 
@@ -271,7 +271,7 @@ describe("Interactions and state transitions", () => {
       dispatchEvent: () => false,
     }));
     const props = $state({ label, children: childrenSnippet, open: true });
-    const { getByRole, getByText } = render(Disclosure, props);
+    const { getByRole, getByText } = await render(Disclosure, props);
     const details = getByRole("group") as HTMLDetailsElement;
 
     await userEvent.click(getByText(label));
@@ -282,7 +282,7 @@ describe("Interactions and state transitions", () => {
   test("custom transition fn is used for open content", async () => {
     const fn = vi.fn(() => ({}));
     const props = $state({ label, children: childrenSnippet, open: false, duration: 0, transition: { fn } });
-    const { getByText } = render(Disclosure, props);
+    const { getByText } = await render(Disclosure, props);
 
     await userEvent.click(getByText(label));
     await tick();
@@ -303,7 +303,7 @@ describe("Interactions and state transitions", () => {
     }));
     const fn = vi.fn(() => ({}));
     const props = $state({ label, children: childrenSnippet, open: false, duration: 0, transition: { fn } });
-    const { getByText } = render(Disclosure, props);
+    const { getByText } = await render(Disclosure, props);
 
     await userEvent.click(getByText(label));
     await tick();
@@ -313,7 +313,7 @@ describe("Interactions and state transitions", () => {
 
   test("external close of <details> syncs open back to false", async () => {
     const props = $state({ label, children: childrenSnippet, open: true, duration: 0 });
-    const { getByRole } = render(Disclosure, props);
+    const { getByRole } = await render(Disclosure, props);
     const details = getByRole("group") as HTMLDetailsElement;
 
     expect(props.open).toBe(true);
@@ -326,7 +326,7 @@ describe("Interactions and state transitions", () => {
 
   test("external open of <details> syncs open to true", async () => {
     const props = $state({ label, children: childrenSnippet, open: false, duration: 0 });
-    const { getByRole } = render(Disclosure, props);
+    const { getByRole } = await render(Disclosure, props);
     const details = getByRole("group") as HTMLDetailsElement;
 
     details.open = true;
@@ -337,7 +337,7 @@ describe("Interactions and state transitions", () => {
 
   test("changing variant while open does not affect open state", async () => {
     const props = $state({ label, children: childrenSnippet, open: true, variant: VARIANT.NEUTRAL as string, duration: 0 });
-    const { getByRole, getByText } = render(Disclosure, props);
+    const { getByRole, getByText } = await render(Disclosure, props);
     const details = getByRole("group") as HTMLDetailsElement;
     const summary = getByText(label);
 
@@ -355,7 +355,7 @@ describe("Interactions and state transitions", () => {
 
   test("summary activation toggles the managed open state", async () => {
     const props = $state({ label, children: childrenSnippet, open: false, duration: 0 });
-    const { getByRole, getByText } = render(Disclosure, props);
+    const { getByRole, getByText } = await render(Disclosure, props);
     const details = getByRole("group") as HTMLDetailsElement;
     const summary = getByText(label);
 
@@ -372,7 +372,7 @@ describe("Interactions and state transitions", () => {
   test("forwards onclick on the summary", async () => {
     const onclick = vi.fn();
     const props = { label, children: childrenSnippet, onclick, duration: 0 };
-    const { getByText } = render(Disclosure, props);
+    const { getByText } = await render(Disclosure, props);
 
     await userEvent.click(getByText(label));
 
@@ -381,7 +381,7 @@ describe("Interactions and state transitions", () => {
 
   test("renders exactly one main in steady open and closed states", async () => {
     const props = $state({ label, children: childrenSnippet, open: false, duration: 0 });
-    const { container, getByText } = render(Disclosure, props);
+    const { container, getByText } = await render(Disclosure, props);
 
     await waitFor(() => expect(container.querySelectorAll(".main").length).toBe(1));
 
@@ -394,8 +394,8 @@ describe("Interactions and state transitions", () => {
 });
 
 describe("Soft-disable (inactive)", () => {
-  test("aria attrs while inactive", () => {
-    const { container, getByText } = render(Disclosure, {
+  test("aria attrs while inactive", async () => {
+    const { container, getByText } = await render(Disclosure, {
       label,
       children: childrenSnippet,
       inactive: "locked",
@@ -417,7 +417,7 @@ describe("Soft-disable (inactive)", () => {
       inactive: "locked" as string | undefined,
       variant: VARIANT.NEUTRAL as string,
     });
-    const { getByRole, getByText, rerender } = render(Disclosure, props);
+    const { getByRole, getByText, rerender } = await render(Disclosure, props);
     const details = getByRole("group") as HTMLDetailsElement;
     const summary = getByText(label);
 
@@ -439,7 +439,7 @@ describe("Soft-disable (inactive)", () => {
 
   test("variant writes while inactive are recaptured and restored when inactive is cleared", async () => {
     const customVariant = "custom-while-inactive";
-    const { getByRole, getByText, getByTestId } = render(DisclosureVariantBinding);
+    const { getByRole, getByText, getByTestId } = await render(DisclosureVariantBinding);
     const details = getByRole("group") as HTMLDetailsElement;
     const summary = getByText(label);
     const parentVariant = getByTestId("parent-variant");
@@ -469,7 +469,7 @@ describe("Soft-disable (inactive)", () => {
 
   test("click cannot open while inactive", async () => {
     const props = $state({ label, children: childrenSnippet, open: false, inactive: "locked", duration: 0 });
-    const { getByRole, getByText } = render(Disclosure, props);
+    const { getByRole, getByText } = await render(Disclosure, props);
     const details = getByRole("group") as HTMLDetailsElement;
 
     await userEvent.click(getByText(label));
@@ -480,7 +480,7 @@ describe("Soft-disable (inactive)", () => {
 
   test("click-dispatched activation cannot open while inactive", async () => {
     const props = $state({ label, children: childrenSnippet, open: false, inactive: "locked", duration: 0 });
-    const { getByRole, getByText } = render(Disclosure, props);
+    const { getByRole, getByText } = await render(Disclosure, props);
     const details = getByRole("group") as HTMLDetailsElement;
     const summary = getByText(label);
 
@@ -501,7 +501,7 @@ describe("Soft-disable (inactive)", () => {
       variant: VARIANT.NEUTRAL as string,
       duration: 0,
     });
-    const { getByRole, getByText } = render(Disclosure, props);
+    const { getByRole, getByText } = await render(Disclosure, props);
     const details = getByRole("group") as HTMLDetailsElement;
     const summary = getByText(label);
 
@@ -522,7 +522,7 @@ describe("Soft-disable (inactive)", () => {
       variant: VARIANT.NEUTRAL as string,
       duration: 0,
     });
-    const { getByRole, getByText, rerender } = render(Disclosure, props);
+    const { getByRole, getByText, rerender } = await render(Disclosure, props);
     const details = getByRole("group") as HTMLDetailsElement;
     const summary = getByText(label);
 
@@ -551,7 +551,7 @@ describe("Soft-disable (inactive)", () => {
       variant: VARIANT.NEUTRAL as string,
       duration: 0,
     });
-    const { getByRole, getByText, rerender } = render(Disclosure, props);
+    const { getByRole, getByText, rerender } = await render(Disclosure, props);
     const details = getByRole("group") as HTMLDetailsElement;
     const summary = getByText(label);
 
@@ -582,7 +582,7 @@ describe("Soft-disable (inactive)", () => {
 
   test("onclick is suppressed while inactive", async () => {
     const onclick = vi.fn();
-    const { getByText } = render(Disclosure, {
+    const { getByText } = await render(Disclosure, {
       label,
       children: childrenSnippet,
       inactive: "locked",
@@ -597,7 +597,7 @@ describe("Soft-disable (inactive)", () => {
 
   test("programmatic open is blocked while inactive", async () => {
     const props = $state({ label, children: childrenSnippet, open: false, inactive: "locked", duration: 0 });
-    const { getByRole, rerender } = render(Disclosure, props);
+    const { getByRole, rerender } = await render(Disclosure, props);
     const details = getByRole("group") as HTMLDetailsElement;
 
     props.open = true;
@@ -611,7 +611,7 @@ describe("Soft-disable (inactive)", () => {
 
   test.each(["", "   "])("inactive value %j is inert", async (inactive) => {
     const props = $state({ label, children: childrenSnippet, open: false, inactive, variant: VARIANT.NEUTRAL as string, duration: 0 });
-    const { getByRole, getByText } = render(Disclosure, props);
+    const { getByRole, getByText } = await render(Disclosure, props);
     const details = getByRole("group") as HTMLDetailsElement;
     const summary = getByText(label);
 
@@ -637,7 +637,7 @@ describe("Soft-disable (inactive)", () => {
       variant: VARIANT.NEUTRAL as string,
       duration: 0,
     });
-    const { getByRole, getByText } = render(Disclosure, props);
+    const { getByRole, getByText } = await render(Disclosure, props);
     const details = getByRole("group") as HTMLDetailsElement;
     const summary = getByText(label);
 
@@ -662,7 +662,7 @@ describe("Soft-disable (inactive)", () => {
       variant: VARIANT.NEUTRAL as string,
       duration: 0,
     });
-    const { getByRole, getByText } = render(Disclosure, props);
+    const { getByRole, getByText } = await render(Disclosure, props);
     const details = getByRole("group") as HTMLDetailsElement;
     const summary = getByText(label);
 
@@ -684,7 +684,7 @@ describe("Soft-disable (inactive)", () => {
       variant: VARIANT.NEUTRAL as string,
       duration: 0,
     });
-    const { getByRole, getByText } = render(Disclosure, props);
+    const { getByRole, getByText } = await render(Disclosure, props);
     const details = getByRole("group") as HTMLDetailsElement;
     const summary = getByText(label);
 
@@ -701,7 +701,7 @@ describe("Soft-disable (inactive)", () => {
 
   test("native toggle stays collapsed while inactive", async () => {
     const props = $state({ label, children: childrenSnippet, open: false, inactive: "locked", duration: 0 });
-    const { getByRole } = render(Disclosure, props);
+    const { getByRole } = await render(Disclosure, props);
     const details = getByRole("group") as HTMLDetailsElement;
 
     details.open = true;
@@ -723,7 +723,7 @@ describe("Accordion context", () => {
 
   test("context-driven current opens through the animated main path", async () => {
     const props = $state({ current: undefined as string | undefined, variant: "accordion-base" });
-    const { container, rerender } = render(DisclosureCtxProvider, props);
+    const { container, rerender } = await render(DisclosureCtxProvider, props);
     const detailsA = detailsByLabel(container, "Section A");
 
     expect(detailsA.open).toBe(false);
@@ -741,7 +741,7 @@ describe("Accordion context", () => {
 
   test("summary click syncs current in both directions", async () => {
     const props = $state({ current: undefined as string | undefined, variant: "accordion-base" });
-    const { container } = render(DisclosureCtxProvider, props);
+    const { container } = await render(DisclosureCtxProvider, props);
     const detailsA = detailsByLabel(container, "Section A");
     const summaryA = summaryByLabel(container, "Section A");
 
@@ -760,7 +760,7 @@ describe("Accordion context", () => {
 
   test("external details toggle syncs through context", async () => {
     const props = $state({ current: undefined as string | undefined, variant: "accordion-base" });
-    const { container } = render(DisclosureCtxProvider, props);
+    const { container } = await render(DisclosureCtxProvider, props);
     const detailsA = detailsByLabel(container, "Section A");
 
     detailsA.open = true;
@@ -776,7 +776,7 @@ describe("Accordion context", () => {
 
   test("opening B closes A through current-driven effOpen", async () => {
     const props = $state({ current: "a" as string | undefined, variant: "accordion-base" });
-    const { container } = render(DisclosureCtxProvider, props);
+    const { container } = await render(DisclosureCtxProvider, props);
     const detailsA = detailsByLabel(container, "Section A");
     const detailsB = detailsByLabel(container, "Section B");
 
@@ -797,7 +797,7 @@ describe("Accordion context", () => {
       variant: "accordion-base",
       inactiveA: "locked" as string | undefined,
     });
-    const { container, rerender } = render(DisclosureCtxProvider, props);
+    const { container, rerender } = await render(DisclosureCtxProvider, props);
     const detailsA = detailsByLabel(container, "Section A");
     const detailsB = detailsByLabel(container, "Section B");
 
@@ -817,8 +817,8 @@ describe("Accordion context", () => {
     });
   });
 
-  test("name is dropped at runtime", () => {
-    const { getByTestId } = render(Disclosure, {
+  test("name is dropped at runtime", async () => {
+    const { getByTestId } = await render(Disclosure, {
       label,
       children: childrenSnippet,
       name: "grp",
@@ -832,7 +832,7 @@ describe("Accordion context", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
     const props = $state({ current: undefined as string | undefined, variant: "accordion-base" });
-    const { container } = render(DisclosureCtxProvider, props);
+    const { container } = await render(DisclosureCtxProvider, props);
 
     await userEvent.click(summaryByLabel(container, "Section A"));
     await userEvent.click(summaryByLabel(container, "Section B"));
@@ -851,8 +851,8 @@ describe("Accordion context", () => {
 describe("CSS classes and styling", () => {
   const seed = "svs-disclosure";
 
-  test("default class structure", () => {
-    const { getByRole, getByText } = render(Disclosure, {
+  test("default class structure", async () => {
+    const { getByRole, getByText } = await render(Disclosure, {
       label,
       children: childrenSnippet,
       open: true,
@@ -865,9 +865,9 @@ describe("CSS classes and styling", () => {
     has(summary, seed, PARTS.LABEL, VARIANT.ACTIVE);
   });
 
-  test("w/ string styling", () => {
+  test("w/ string styling", async () => {
     const styleId = "custom-styling";
-    const { getByRole, getByText } = render(Disclosure, {
+    const { getByRole, getByText } = await render(Disclosure, {
       label,
       children: childrenSnippet,
       styling: styleId,
@@ -881,7 +881,7 @@ describe("CSS classes and styling", () => {
     has(summary, styleId, PARTS.LABEL, VARIANT.ACTIVE);
   });
 
-  test("w/ object styling", () => {
+  test("w/ object styling", async () => {
     const dynObj = {
       base: "base-class",
       neutral: "neutral-class",
@@ -893,7 +893,7 @@ describe("CSS classes and styling", () => {
       main: dynObj,
     };
 
-    const { getByRole, getByText } = render(Disclosure, {
+    const { getByRole, getByText } = await render(Disclosure, {
       label,
       children: childrenSnippet,
       styling,
@@ -915,7 +915,7 @@ describe("CSS classes and styling", () => {
       variant: VARIANT.NEUTRAL,
       duration: 0,
     });
-    const { getByRole, getByText } = render(Disclosure, props);
+    const { getByRole, getByText } = await render(Disclosure, props);
 
     const details = getByRole("group") as HTMLDetailsElement;
     const summary = getByText(label);
@@ -936,8 +936,8 @@ describe("CSS classes and styling", () => {
     });
   });
 
-  test("merges class prop onto the root details", () => {
-    const { getByRole } = render(Disclosure, {
+  test("merges class prop onto the root details", async () => {
+    const { getByRole } = await render(Disclosure, {
       label,
       children: childrenSnippet,
       class: "extra-root",
@@ -950,20 +950,20 @@ describe("CSS classes and styling", () => {
 });
 
 describe("Element binding and refs", () => {
-  test("element binding works", () => {
+  test("element binding works", async () => {
     const props = $state({
       label,
       children: childrenSnippet,
       element: undefined as HTMLDetailsElement | undefined,
     });
 
-    render(Disclosure, props);
+    await render(Disclosure, props);
 
     expect(props.element).toBeInstanceOf(HTMLDetailsElement);
     expect(props.element?.tagName).toBe("DETAILS");
   });
 
-  test("element is properly initialized", () => {
+  test("element is properly initialized", async () => {
     const props = $state({
       label,
       children: childrenSnippet,
@@ -971,7 +971,7 @@ describe("Element binding and refs", () => {
       element: undefined as HTMLDetailsElement | undefined,
     });
 
-    render(Disclosure, props);
+    await render(Disclosure, props);
 
     expect(props.element?.open).toBe(true);
   });
@@ -979,8 +979,8 @@ describe("Element binding and refs", () => {
 
 describe("Edge cases and error handling", () => {
   const seed = "svs-disclosure";
-  test("w/ empty or whitespace label", () => {
-    const { getByRole } = render(Disclosure, {
+  test("w/ empty or whitespace label", async () => {
+    const { getByRole } = await render(Disclosure, {
       label: "   ",
       children: childrenSnippet,
     });
@@ -989,14 +989,14 @@ describe("Edge cases and error handling", () => {
     expect(details?.isConnected).toBe(true);
   });
 
-  test("w/ neutral variant variations", () => {
+  test("w/ neutral variant variations", async () => {
     const customNeutral = "custom-neutral";
     const props = $state({
       label,
       children: childrenSnippet,
       variant: customNeutral,
     });
-    const { getByRole, getByText } = render(Disclosure, props);
+    const { getByRole, getByText } = await render(Disclosure, props);
 
     const details = getByRole("group") as HTMLDetailsElement;
     const summary = getByText(label);
@@ -1005,13 +1005,13 @@ describe("Edge cases and error handling", () => {
     has(summary, seed, PARTS.LABEL, customNeutral);
   });
 
-  test("w/ active variant variations", () => {
+  test("w/ active variant variations", async () => {
     const props = $state({
       label,
       children: childrenSnippet,
       open: true,
     });
-    const { getByRole, getByText } = render(Disclosure, props);
+    const { getByRole, getByText } = await render(Disclosure, props);
 
     const details = getByRole("group") as HTMLDetailsElement;
     const summary = getByText(label);
@@ -1020,13 +1020,13 @@ describe("Edge cases and error handling", () => {
     has(summary, seed, PARTS.LABEL, VARIANT.ACTIVE);
   });
 
-  test("handles missing element gracefully", () => {
+  test("handles missing element gracefully", async () => {
     const props = {
       label,
       children: childrenSnippet,
     };
 
-    const { getByRole } = render(Disclosure, props);
+    const { getByRole } = await render(Disclosure, props);
     const details = getByRole("group") as HTMLDetailsElement;
 
     expect(details?.isConnected).toBe(true);
@@ -1035,13 +1035,13 @@ describe("Edge cases and error handling", () => {
 
 describe("accessibility (axe)", () => {
   test("closed render has no violations", async () => {
-    const { container } = render(Disclosure, { label, children: childrenSnippet });
+    const { container } = await render(Disclosure, { label, children: childrenSnippet });
 
     expect(await axe.run(container)).toHaveNoViolations();
   });
 
   test("open render has no violations", async () => {
-    const { container } = render(Disclosure, { label, children: childrenSnippet, open: true });
+    const { container } = await render(Disclosure, { label, children: childrenSnippet, open: true });
 
     expect(await axe.run(container)).toHaveNoViolations();
   });

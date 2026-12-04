@@ -385,15 +385,15 @@
 
 <div class={cls(PARTS.WHOLE, effVariant)} role="group" aria-label={appLabel} data-svs-calendar={uid}>
   <div class={cls(PARTS.TOP, effVariant)}>
-    <button class={cls(PARTS.LEFT, effVariant)} type="button" onclick={hprev}
-      >{#if left}{@render left(effVariant)}{:else}Previous{/if}</button
-    >
+    <button class={cls(PARTS.LEFT, effVariant)} type="button" onclick={hprev}>
+      {#if left}{@render left(effVariant)}{:else}Previous{/if}
+    </button>
     <button id={idCaption} class={cls(PARTS.LABEL, effVariant)} type="button" aria-expanded={picking} onclick={hlabel}>
       {#if label}{@render label(currentDisplay(), effVariant, picking)}{:else}{captionText}{/if}
     </button>
-    <button class={cls(PARTS.RIGHT, effVariant)} type="button" onclick={hnext}
-      >{#if right}{@render right(effVariant)}{:else}Next{/if}</button
-    >
+    <button class={cls(PARTS.RIGHT, effVariant)} type="button" onclick={hnext}>
+      {#if right}{@render right(effVariant)}{:else}Next{/if}
+    </button>
   </div>
 
   {#if picking}

@@ -11,7 +11,7 @@ import MenuListCtxProvider from "./fixtures/MenuListCtxProvider.svelte";
 import type { AxeMatchers } from "vitest-axe/matchers";
 
 declare module "vitest" {
-  interface Assertion<T = any> extends AxeMatchers {}
+  interface Assertion<R, T> extends AxeMatchers {}
 }
 
 const children = createRawSnippet(() => ({ render: () => "<span>Item</span>" }));
@@ -29,7 +29,7 @@ afterEach(() => {
 
 describe("MenuItem rendering and semantics", () => {
   test("renders menuitem button semantics", async () => {
-    const { container } = render(MenuItem, { children });
+    const { container } = await render(MenuItem, { children });
     const button = root(container);
 
     expect(button.tagName).toBe("BUTTON");
@@ -39,16 +39,16 @@ describe("MenuItem rendering and semantics", () => {
   });
 
   test("applies default and custom variant classes", async () => {
-    const normal = render(MenuItem, { children });
+    const normal = await render(MenuItem, { children });
     await expect.element(root(normal.container)).toHaveClass("svs-menu-item", PARTS.WHOLE, VARIANT.NEUTRAL);
     normal.unmount();
 
-    const active = render(MenuItem, { children, variant: VARIANT.ACTIVE });
+    const active = await render(MenuItem, { children, variant: VARIANT.ACTIVE });
     await expect.element(root(active.container)).toHaveClass("svs-menu-item", PARTS.WHOLE, VARIANT.ACTIVE);
   });
 
   test("styling overrides preset and class prop merges", async () => {
-    const { container } = render(MenuItem, {
+    const { container } = await render(MenuItem, {
       children,
       styling: "custom-item",
       class: "extra-item",
@@ -60,7 +60,7 @@ describe("MenuItem rendering and semantics", () => {
   });
 
   test("object styling and rest attributes pass through", async () => {
-    const { container } = render(MenuItem, {
+    const { container } = await render(MenuItem, {
       children,
       styling: { whole: { base: "item-base", neutral: "item-neutral" } },
       "aria-label": "Action",
@@ -74,7 +74,7 @@ describe("MenuItem rendering and semantics", () => {
   });
 
   test("component-owned semantics cannot be overridden by rest attributes", async () => {
-    const { container } = render(MenuItem, {
+    const { container } = await render(MenuItem, {
       children,
       type: "submit",
       role: "button",
@@ -93,21 +93,21 @@ describe("MenuItem rendering and semantics", () => {
 
 describe("MenuItem disabled", () => {
   test("disabled uses aria-disabled without native disabled", async () => {
-    const { container } = render(MenuItem, { children, disabled: true });
+    const { container } = await render(MenuItem, { children, disabled: true });
     const button = root(container);
 
     await expect.element(button).toHaveAttribute("aria-disabled", "true");
     expect(button.hasAttribute("disabled")).toBe(false);
   });
 
-  test("enabled omits aria-disabled", () => {
-    const { container } = render(MenuItem, { children });
+  test("enabled omits aria-disabled", async () => {
+    const { container } = await render(MenuItem, { children });
     expect(root(container).hasAttribute("aria-disabled")).toBe(false);
   });
 
   test("disabled click blocks selection and prevents default", async () => {
     const onselect = vi.fn();
-    const { container } = render(MenuItem, { children, disabled: true, onselect });
+    const { container } = await render(MenuItem, { children, disabled: true, onselect });
     const ev = await click(root(container));
 
     expect(onselect).not.toHaveBeenCalled();
@@ -118,7 +118,7 @@ describe("MenuItem disabled", () => {
 describe("MenuItem activation", () => {
   test("enabled click calls onselect", async () => {
     const onselect = vi.fn();
-    const { container } = render(MenuItem, { children, onselect });
+    const { container } = await render(MenuItem, { children, onselect });
     const button = root(container);
 
     await userEvent.click(button);
@@ -128,14 +128,14 @@ describe("MenuItem activation", () => {
   });
 
   test("enabled click without onselect does not throw", async () => {
-    const { container } = render(MenuItem, { children });
+    const { container } = await render(MenuItem, { children });
     await userEvent.click(root(container));
   });
 });
 
 describe("MenuItem as anchor", () => {
   test("href renders anchor semantics", async () => {
-    const { container } = render(MenuItem, { children, href: "/go" });
+    const { container } = await render(MenuItem, { children, href: "/go" });
     const anchor = root(container);
 
     expect(anchor.tagName).toBe("A");
@@ -147,7 +147,7 @@ describe("MenuItem as anchor", () => {
 
   test("enabled anchor click calls onselect", async () => {
     const onselect = vi.fn((ev: MouseEvent) => ev.preventDefault());
-    const { container } = render(MenuItem, { children, href: "/go", onselect });
+    const { container } = await render(MenuItem, { children, href: "/go", onselect });
 
     await click(root(container));
 
@@ -157,7 +157,7 @@ describe("MenuItem as anchor", () => {
   test("context anchor click closes and disabled anchor prevents navigation", async () => {
     const onselect = vi.fn((ev: MouseEvent) => ev.preventDefault());
     const enabled = $state({ closed: 0, onselect, href: "/go" });
-    const rendered = render(MenuItemCtxProvider, enabled);
+    const rendered = await render(MenuItemCtxProvider, enabled);
 
     await click(root(rendered.container));
 
@@ -167,7 +167,7 @@ describe("MenuItem as anchor", () => {
 
     const disabledSelect = vi.fn();
     const disabled = $state({ closed: 0, onselect: disabledSelect, disabled: true, href: "/go" });
-    const blocked = render(MenuItemCtxProvider, disabled);
+    const blocked = await render(MenuItemCtxProvider, disabled);
     const ev = await click(root(blocked.container));
 
     expect(disabledSelect).not.toHaveBeenCalled();
@@ -176,7 +176,7 @@ describe("MenuItem as anchor", () => {
   });
 
   test("component-owned anchor semantics cannot be overridden", async () => {
-    const { container } = render(MenuItem, {
+    const { container } = await render(MenuItem, {
       children,
       href: "/go",
       type: "submit",
@@ -188,9 +188,9 @@ describe("MenuItem as anchor", () => {
     expect(anchor.hasAttribute("type")).toBe(false);
   });
 
-  test("element binding resolves to anchor", () => {
+  test("element binding resolves to anchor", async () => {
     const props = $state({ children, href: "/go", element: undefined as HTMLButtonElement | HTMLAnchorElement | undefined });
-    const { container } = render(MenuItem, props);
+    const { container } = await render(MenuItem, props);
 
     expect(props.element).toBe(root(container));
     expect(props.element?.tagName).toBe("A");
@@ -200,7 +200,7 @@ describe("MenuItem as anchor", () => {
 describe("MenuItem embedded context", () => {
   test("context variant drives class and rerenders", async () => {
     const props = $state({ variant: VARIANT.ACTIVE as string });
-    const { container, rerender } = render(MenuItemCtxProvider, props);
+    const { container, rerender } = await render(MenuItemCtxProvider, props);
     const button = root(container);
 
     await expect.element(button).toHaveClass("svs-menu-item", PARTS.WHOLE, VARIANT.ACTIVE);
@@ -212,11 +212,11 @@ describe("MenuItem embedded context", () => {
   });
 
   test("context styling is used and item styling wins", async () => {
-    const contextual = render(MenuItemCtxProvider, { styling: "ctx-item" });
+    const contextual = await render(MenuItemCtxProvider, { styling: "ctx-item" });
     await expect.element(root(contextual.container)).toHaveClass("ctx-item", PARTS.WHOLE, VARIANT.NEUTRAL);
     contextual.unmount();
 
-    const local = render(MenuItemCtxProvider, { styling: "ctx-item", itemStyling: "local-item" });
+    const local = await render(MenuItemCtxProvider, { styling: "ctx-item", itemStyling: "local-item" });
     const button = root(local.container);
     await expect.element(button).toHaveClass("local-item", PARTS.WHOLE, VARIANT.NEUTRAL);
     expect(button.classList.contains("ctx-item")).toBe(false);
@@ -225,7 +225,7 @@ describe("MenuItem embedded context", () => {
   test("enabled click calls onselect and closes", async () => {
     const onselect = vi.fn();
     const props = $state({ closed: 0, onselect });
-    const { container } = render(MenuItemCtxProvider, props);
+    const { container } = await render(MenuItemCtxProvider, props);
 
     await userEvent.click(root(container));
 
@@ -237,7 +237,7 @@ describe("MenuItem embedded context", () => {
     const onselect = vi.fn();
     const spy = vi.fn();
     const props = $state({ closed: 0, onselect, disabled: true });
-    const { container } = render(MenuItemCtxProvider, props);
+    const { container } = await render(MenuItemCtxProvider, props);
     document.addEventListener("click", spy);
 
     try {
@@ -254,13 +254,13 @@ describe("MenuItem embedded context", () => {
 
 describe("accessibility (axe)", () => {
   test("vertical composed menu has no violations", async () => {
-    const { container } = render(MenuListCtxProvider);
+    const { container } = await render(MenuListCtxProvider);
 
     expect(await axe.run(container)).toHaveNoViolations();
   });
 
   test("horizontal composed menu has no violations", async () => {
-    const { container } = render(MenuListCtxProvider, { orientation: "horizontal" });
+    const { container } = await render(MenuListCtxProvider, { orientation: "horizontal" });
 
     expect(await axe.run(container)).toHaveNoViolations();
   });

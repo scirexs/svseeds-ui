@@ -9,7 +9,7 @@ import { PARTS, VARIANT } from "#svs/core";
 import type { AxeMatchers } from "vitest-axe/matchers";
 
 declare module "vitest" {
-  interface Assertion<T = any> extends AxeMatchers {}
+  interface Assertion<R, T> extends AxeMatchers {}
 }
 
 type DateFieldElement = HTMLInputElement | undefined;
@@ -34,7 +34,7 @@ describe("DateField chrome", () => {
     const aux = vi.fn().mockImplementation(snippet("aux"));
     const left = vi.fn().mockImplementation(snippet("left"));
     const right = vi.fn().mockImplementation(snippet("right"));
-    const { container } = render(DateField, {
+    const { container } = await render(DateField, {
       label: "Date",
       extra: "(optional)",
       aux,
@@ -60,7 +60,7 @@ describe("DateField chrome", () => {
   });
 
   test("reserves the bottom part", async () => {
-    const { container, rerender } = render(DateField, { reserve: true });
+    const { container, rerender } = await render(DateField, { reserve: true });
     const group = container.querySelector('[role="group"]') as HTMLDivElement;
     await expect.element(group.lastElementChild as HTMLElement).toHaveClass("svs-date-field", PARTS.BOTTOM);
     expect(group.lastElementChild?.textContent).toBe("");
@@ -71,7 +71,7 @@ describe("DateField chrome", () => {
 
 describe("DateField default DateInput and participant", () => {
   test("uses a text DateInput and carries one canonical hidden participant", async () => {
-    const { container } = render(DateField, { name: "date", value: d("2026-06-21") });
+    const { container } = await render(DateField, { name: "date", value: d("2026-06-21") });
     const el = visible(container);
     const proxy = participant(container);
 
@@ -83,13 +83,13 @@ describe("DateField default DateInput and participant", () => {
     expect(proxy?.value).toBe("2026-06-21");
   });
 
-  test("only creates the participant when it has a form or validation responsibility", () => {
-    expect(participant(render(DateField).container)).toBeNull();
-    expect(participant(render(DateField, { validations: [() => ""] }).container)).not.toBeNull();
+  test("only creates the participant when it has a form or validation responsibility", async () => {
+    expect(participant((await render(DateField)).container)).toBeNull();
+    expect(participant((await render(DateField, { validations: [() => ""] })).container)).not.toBeNull();
   });
 
   test("announces required and validates readonly controls through the participant", async () => {
-    const { container } = render(DateField, { required: true });
+    const { container } = await render(DateField, { required: true });
     const el = visible(container);
     const proxy = participant(container) as HTMLInputElement;
 
@@ -99,12 +99,12 @@ describe("DateField default DateInput and participant", () => {
     expect(proxy.validity.valueMissing).toBe(true);
     expect(proxy.checkValidity()).toBe(false);
     await invalid(proxy);
-    await expect.element(container.querySelector('[role="alert"]') as HTMLElement).toHaveTextContent(proxy.validationMessage);
+    await expect.element(container.querySelector('[role="alert"]') as HTMLElement).toMatchTextContent(proxy.validationMessage);
   });
 
   test("makes a required participant valid after the field receives a date", async () => {
     const props = $state({ name: "date", required: true, value: undefined as Temporal.PlainDate | undefined });
-    const { container } = render(DateField, props);
+    const { container } = await render(DateField, props);
     const proxy = participant(container) as HTMLInputElement;
 
     expect(proxy.validity.valueMissing).toBe(true);
@@ -121,18 +121,18 @@ describe("DateField default DateInput and participant", () => {
       variant: VARIANT.NEUTRAL,
       validations: [({ value }: { value: Temporal.PlainDate | undefined }) => (value ? "" : "required date")],
     });
-    const { container } = render(DateField, props);
+    const { container } = await render(DateField, props);
     const proxy = participant(container) as HTMLInputElement;
 
     await invalid(proxy);
     expect(proxy.validity.customError).toBe(true);
     expect(proxy.validationMessage).toBe("required date");
     expect(props.variant).toBe(VARIANT.INACTIVE);
-    await expect.element(container.querySelector('[role="alert"]') as HTMLElement).toHaveTextContent("required date");
+    await expect.element(container.querySelector('[role="alert"]') as HTMLElement).toMatchTextContent("required date");
   });
 
   test("forwards owned bounds and disabled state without allowing the bag to override them", async () => {
-    const { container } = render(DateField, {
+    const { container } = await render(DateField, {
       min: d("2026-06-21"),
       max: d("2026-06-21"),
       disabled: true,
@@ -147,7 +147,7 @@ describe("DateField default DateInput and participant", () => {
   });
 
   test("uses field-owned bounds instead of bounds supplied through the DateInput bag", async () => {
-    const { container } = render(DateField, {
+    const { container } = await render(DateField, {
       value: d("2026-06-21"),
       min: d("2026-06-20"),
       max: d("2026-06-21"),
@@ -160,8 +160,8 @@ describe("DateField default DateInput and participant", () => {
     await expect.element(day(container, "2026-06-22")).toHaveAttribute("data-disabled", "true");
   });
 
-  test("omits a disabled participant from form data", () => {
-    const { container } = render(DateField, { name: "date", value: d("2026-06-21"), disabled: true });
+  test("omits a disabled participant from form data", async () => {
+    const { container } = await render(DateField, { name: "date", value: d("2026-06-21"), disabled: true });
     const form = document.createElement("form");
     form.append(container);
 
@@ -171,7 +171,7 @@ describe("DateField default DateInput and participant", () => {
 
   test("picking a calendar day syncs the field value and participant", async () => {
     const props = $state({ value: undefined as Temporal.PlainDate | undefined, name: "date", dateInput: { openOnFocus: true } });
-    const { container } = render(DateField, props);
+    const { container } = await render(DateField, props);
     visible(container).focus();
     await tick();
     const cell = today(container);
@@ -191,7 +191,7 @@ describe("DateField default DateInput and participant", () => {
       name: "date",
       dateInput: { openOnFocus: true },
     });
-    const { container } = render(DateField, props);
+    const { container } = await render(DateField, props);
     const alerts: string[] = [];
     const obs = new MutationObserver((records) => {
       for (const r of records) {
@@ -222,7 +222,7 @@ describe("DateField default DateInput and participant", () => {
       validations: [({ value }: { value: Temporal.PlainDate | undefined }) => (value ? "blocked date" : "")],
       dateInput: { openOnFocus: true },
     });
-    const { container } = render(DateField, props);
+    const { container } = await render(DateField, props);
     const proxy = participant(container) as HTMLInputElement;
 
     visible(container).focus();
@@ -242,7 +242,7 @@ describe("DateField default DateInput and participant", () => {
 
 describe("DateField native mode", () => {
   test("uses the native input as the only form participant", async () => {
-    const { container } = render(DateField, {
+    const { container } = await render(DateField, {
       native: true,
       name: "date",
       required: true,
@@ -262,7 +262,7 @@ describe("DateField native mode", () => {
   });
 
   test("ignores DateInput-only configuration in native mode", async () => {
-    const { container } = render(DateField, {
+    const { container } = await render(DateField, {
       native: true,
       dateInput: { openOnFocus: true, parse: (text) => d(text) },
     });
@@ -280,7 +280,7 @@ describe("DateField native mode", () => {
       max: d("2026-06-30"),
       variant: VARIANT.NEUTRAL,
     });
-    const { container } = render(DateField, props);
+    const { container } = await render(DateField, props);
     const el = nativeInput(container) as HTMLInputElement;
 
     el.value = "2026-07-01";
@@ -300,7 +300,7 @@ describe("DateField native mode", () => {
       native: true,
       name: "date",
     });
-    const { container } = render(DateField, props);
+    const { container } = await render(DateField, props);
     const el = nativeInput(container) as HTMLInputElement;
 
     await invalid(el);
@@ -316,7 +316,7 @@ describe("DateField native mode", () => {
 
 describe("DateField children override", () => {
   test("uses a caller-written DateInput while preserving field context and participant", async () => {
-    const { container } = render(DateFieldWithDateInput, {
+    const { container } = await render(DateFieldWithDateInput, {
       field: { name: "date", value: d("2026-06-21") },
       child: { format: (value) => value.toString() },
     });
@@ -327,8 +327,8 @@ describe("DateField children override", () => {
     expect(participant(container)?.value).toBe("2026-06-21");
   });
 
-  test("leaves native children and form participation to the caller", () => {
-    const { container } = render(DateFieldWithDateInput, {
+  test("leaves native children and form participation to the caller", async () => {
+    const { container } = await render(DateFieldWithDateInput, {
       field: { native: true, name: "date", required: true },
       child: { format: (value) => value.toString() },
     });
@@ -341,7 +341,7 @@ describe("DateField children override", () => {
 
 describe("accessibility (axe)", () => {
   test("default render has no violations", async () => {
-    const { container } = render(DateField, { label: "Date" });
+    const { container } = await render(DateField, { label: "Date" });
 
     expect(await axe.run(container)).toHaveNoViolations();
   });
@@ -354,12 +354,12 @@ describe("accessibility (axe)", () => {
       variant: VARIANT.NEUTRAL,
       validations: [({ value }: { value: Temporal.PlainDate | undefined }) => (value ? "" : msg)],
     });
-    const { container } = render(DateField, props);
+    const { container } = await render(DateField, props);
     const proxy = participant(container) as HTMLInputElement;
 
     await invalid(proxy);
     await expect.element(visible(container)).toHaveAccessibleErrorMessage(msg);
-    await expect.element(container.querySelector('[role="alert"]') as HTMLElement).toHaveTextContent(msg);
+    await expect.element(container.querySelector('[role="alert"]') as HTMLElement).toMatchTextContent(msg);
     expect(await axe.run(container)).toHaveNoViolations();
   });
 });

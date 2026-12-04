@@ -27,7 +27,8 @@
 - svelte-effect-pre-stale-validationmessage-on-synchronous-change.md — `$effect.pre` runs before Svelte's DOM flush, so reading native `validationMessage` there is stale when a child fires a synchronous `change` before the reactive `value={...}` binding re-renders; use post-flush `$effect` or an imperative pre-sync instead.
 
 ## Build, Tooling & Dependencies
-- bun-run-check-generates-svelte-kit-dir.md — `bun run check` runs `svelte-kit sync`, (re)generating a gitignored `.svelte-kit/` build dir; leave it in place, don't clean it up.
+- prep-dep-json-key-order-follows-directory-enumeration.md — `dep.json` key order follows unsorted `readdirSync`; canonicalize or use the same checkout layout when comparing builds.
+- bun-run-check-generates-svelte-kit-dir.md — `bun run check` runs `svelte-kit sync`, (re)generating a gitignored `.svelte-kit/` build dir; leave it in place, don't clean it up. Kit 3 also writes `node_modules/$app/`, so verify build changes on a fresh install too.
 - bun-no-native-npm-publish-dry-run.md — no native `npm` on PATH; use `bunx --bun npm pack --dry-run` to inspect the npm file set; `bunx --bun npm publish --dry-run` can still fail on registry/version state.
 - bun-run-fmt-rewrites-whole-src-lib.md — default `bun run fmt`/`fmt:check` walks both `${BUN_FMT:-./src}` and `${BUN_TEST:-./tests}` independently; scoping only `BUN_FMT` still checks all of `./tests` — set both vars to the changed files.
 - prettier-markdown-exact-body-conflict.md — Prettier's Markdown formatting doesn't preserve a hand-authored exact-body doc (e.g. an ADR); scope `fmt:check` to exclude such files rather than reformatting them.
@@ -35,12 +36,13 @@
 - git-scope-creep-baseline-differs-per-file-after-dev-merge.md — once `dev` has merged into a task branch, a file whose source *and* test were both touched by the same upstream commit needs that commit (not `main`) as its additions-only baseline; other files in the same task may still need `main`.
 
 ## Testing
+- vitest5-browser-tohavetextcontent-strict-equality.md — Vitest 5 browser `toHaveTextContent` is full-text equality without RegExp (use `toMatchTextContent`); jsdom jest-dom still matches substrings.
 - svelte-prop-removal-breaks-consumer-test-fixtures.md — removing a public prop can fail `bun run check` in a consumer's *test* fixtures even when the consumer's source never sets that prop; check consumer test files too, not just source, before ruling a sibling component out of scope.
 - vitest-browser-userevent-skips-aria-disabled.md — `userEvent.click` is a no-op on `aria-disabled="true"` elements; dispatch a DOM `MouseEvent` directly to exercise a focusable aria-disabled handler.
 - dateinput-test-fixed-date-drift.md — a test with a hardcoded target date breaks permanently (not intermittently) once real "today" advances past it, when the component under test defaults empty state from `Temporal.Now.plainDateISO()`.
 - svelte-rerender-then-mutate-state-props-loses-reactivity.md — calling `rerender(props)` once then later mutating the same `$state` props object directly can break reactive tracking (`track_reactivity_loss`); pick one props-driving mechanism per test.
 - vitest-axe-browser-use-axe-core-directly.md — `vitest-axe`'s `axe()` helper breaks in browser mode (`createRequire` is Node-only); run `axe-core`'s `axe.run()` directly and pass the result to the `toHaveNoViolations` matcher.
-- vitest-axe-matchers-need-module-augmentation.md — `vitest-axe`'s `toHaveNoViolations` matcher type targets the old `Vi` namespace and is invisible to `svelte-check` under Vitest 4; augment `vitest`'s `Assertion` interface with `AxeMatchers` locally in each spec file.
+- vitest-axe-matchers-need-module-augmentation.md — `vitest-axe`'s `toHaveNoViolations` matcher type targets the old `Vi` namespace and is invisible to `svelte-check` under Vitest 4/5; augment `vitest`'s `Assertion` interface (`<R, T>` on Vitest 5) with `AxeMatchers` locally in each spec file.
 - svelte-pointer-gesture-test-needs-tick-after-synthetic-events.md — synthetic pointer-event dispatch doesn't wait for Svelte's DOM flush; `await tick()` before asserting post-gesture visual state or the assertion can pass against pre-update DOM.
 - createrawsnippet-fixture-reactivity-needs-effect.md — `createRawSnippet`'s `render()` runs once; wrap reactive-argument reads in `$effect` inside `setup` to keep the fixture's rendered DOM synced with later argument changes.
 - browser-style-attribute-serializes-with-spaces.md — reading a `style` attribute back via `getAttribute("style")` in a real browser re-serializes it with a space after each colon; assert `"overflow: visible"`, not the authored `"overflow:visible"`.

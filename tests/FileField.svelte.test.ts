@@ -7,7 +7,7 @@ import { PARTS, VARIANT } from "#svs/core";
 import type { AxeMatchers } from "vitest-axe/matchers";
 
 declare module "vitest" {
-  interface Assertion<T = any> extends AxeMatchers {}
+  interface Assertion<R, T> extends AxeMatchers {}
 }
 
 function mkFile(name: string, type = "", size = 10): File {
@@ -59,7 +59,16 @@ const has = (el: Element, ...names: string[]) => expect([...el.classList]).toEqu
 
 describe("FileField layout and default child", () => {
   test("renders label, extra, group, bottom, side snippets, and native file input", async () => {
-    const { container, getByTestId } = render(FileField, { label, extra, aux, left, right, bottom, files: [mkFile("a.png")], content });
+    const { container, getByTestId } = await render(FileField, {
+      label,
+      extra,
+      aux,
+      left,
+      right,
+      bottom,
+      files: [mkFile("a.png")],
+      content,
+    });
     const root = group(container);
     const lbl = container.querySelector(`.${PARTS.LABEL}`) as HTMLLabelElement;
     const input = container.querySelector("input") as HTMLInputElement;
@@ -73,13 +82,13 @@ describe("FileField layout and default child", () => {
     expect(input.getAttribute("type")).toBe("file");
     has(btm, "svs-file-field", PARTS.BOTTOM);
     await expect.element(input).toHaveAccessibleDescription(bottom);
-    await expect.element(getByTestId("aux")).toHaveTextContent("1:active:");
-    await expect.element(getByTestId("left")).toHaveTextContent("1:active:");
-    await expect.element(getByTestId("right")).toHaveTextContent("1:active:");
+    await expect.element(getByTestId("aux")).toMatchTextContent("1:active:");
+    await expect.element(getByTestId("left")).toMatchTextContent("1:active:");
+    await expect.element(getByTestId("right")).toMatchTextContent("1:active:");
   });
 
   test("reserves bottom, replaces child, and forwards content snippet", async () => {
-    const reserved = render(FileField, { reserve: true, content });
+    const reserved = await render(FileField, { reserve: true, content });
     const root = group(reserved.container);
     has(root.lastElementChild as Element, "svs-file-field", PARTS.BOTTOM);
     expect(root.lastElementChild?.textContent).toBe("");
@@ -89,25 +98,25 @@ describe("FileField layout and default child", () => {
     expect(root.lastElementChild?.textContent).toBe(bottom);
 
     const children = createRawSnippet(() => ({ render: () => "<span data-testid='replacement'>custom</span>" }));
-    const custom = render(FileField, { children, content });
+    const custom = await render(FileField, { children, content });
     await expect.element(custom.getByTestId("replacement")).toBeInTheDocument();
     expect(custom.container.querySelector("input")).toBeNull();
 
-    const forwarded = render(FileField, { content });
+    const forwarded = await render(FileField, { content });
     expect(forwarded.container.querySelector('[data-testid="content"]')?.textContent).toBe(`0:false:${VARIANT.NEUTRAL}`);
   });
 
-  test("renders children without a content prop", () => {
+  test("renders children without a content prop", async () => {
     const children = createRawSnippet(() => ({ render: () => "<span data-testid='replacement'>custom</span>" }));
-    const { container, getByTestId } = render(FileField, { children });
+    const { container, getByTestId } = await render(FileField, { children });
 
     expect(getByTestId("replacement")).toBeTruthy();
     expect(container.querySelector("input")).toBeNull();
     expect(container.querySelector('[data-testid="content"]')).toBeNull();
   });
 
-  test("name reaches the file input and no hidden inputs are rendered", () => {
-    const { container } = render(FileField, { name: "docs", content });
+  test("name reaches the file input and no hidden inputs are rendered", async () => {
+    const { container } = await render(FileField, { name: "docs", content });
     const input = container.querySelector("input") as HTMLInputElement;
 
     expect(input.getAttribute("name")).toBe("docs");
@@ -125,7 +134,7 @@ describe("FileField constraints", () => {
       constraints: [(({ reason }) => (reason === "accept" ? "type" : null)) as FileFieldConstraint],
       fileInput: { accept: ".png" },
     });
-    const { container } = render(FileField, props);
+    const { container } = await render(FileField, props);
     const input = container.querySelector("input") as HTMLInputElement;
     await tick();
     expect(props.element).toBe(input);
@@ -145,7 +154,7 @@ describe("FileField constraints", () => {
       constraints: [(({ reason }) => (reason === "maxSize" ? "size" : null)) as FileFieldConstraint],
       fileInput: { maxSize: 5 },
     });
-    const sizeRender = render(FileField, sizeProps);
+    const sizeRender = await render(FileField, sizeProps);
     await tick();
     await setFiles(sizeRender.container.querySelector("input") as HTMLInputElement, [mkFile("big.png", "image/png", 10)]);
     expect(sizeProps.variant).toBe(VARIANT.INACTIVE);
@@ -160,7 +169,7 @@ describe("FileField constraints", () => {
       constraints: [(({ reason }) => (reason === "maxFiles" ? "count" : null)) as FileFieldConstraint],
       fileInput: { maxFiles: 1 },
     });
-    const countRender = render(FileField, countProps);
+    const countRender = await render(FileField, countProps);
     await tick();
     await setFiles(countRender.container.querySelector("input") as HTMLInputElement, [
       mkFile("a.png", "image/png"),
@@ -177,7 +186,7 @@ describe("FileField constraints", () => {
       constraints: [] as FileFieldConstraint[],
       fileInput: { accept: ".png" },
     });
-    const silentRender = render(FileField, silentProps);
+    const silentRender = await render(FileField, silentProps);
     await tick();
     await setFiles(silentRender.container.querySelector("input") as HTMLInputElement, [mkFile("a.txt", "text/plain")]);
     expect(silentProps.files).toEqual([]);
@@ -201,7 +210,7 @@ describe("FileField constraints", () => {
       ],
       fileInput: { accept: "image/*" },
     });
-    const { container } = render(FileField, props);
+    const { container } = await render(FileField, props);
     const input = container.querySelector("input") as HTMLInputElement;
     await tick();
 
@@ -228,7 +237,7 @@ describe("FileField validations and bindings", () => {
   test("whole-list validations react to add and external removal", async () => {
     const validations: FileFieldValidation[] = [({ value }) => (value.length < 1 ? "required" : null)];
     const props = $state({ files: [mkFile("seed.png", "image/png")] as File[], variant: VARIANT.NEUTRAL, content, validations });
-    const { container } = render(FileField, props);
+    const { container } = await render(FileField, props);
     const input = container.querySelector("input") as HTMLInputElement;
 
     await tick();
@@ -253,7 +262,7 @@ describe("FileField validations and bindings", () => {
   test("pristine empty field does not show validation error until touched", async () => {
     const validations: FileFieldValidation[] = [({ value }) => (value.length < 1 ? "required" : null)];
     const props = $state({ files: [] as File[], variant: VARIANT.NEUTRAL, content, validations });
-    const { container } = render(FileField, props);
+    const { container } = await render(FileField, props);
     const input = container.querySelector("input") as HTMLInputElement;
     await tick();
 
@@ -278,7 +287,7 @@ describe("FileField validations and bindings", () => {
       element: undefined as HTMLInputElement | undefined,
       constraints: [(({ file, reason }) => (!reason && file.name.endsWith(".exe") ? "no exe" : null)) as FileFieldConstraint],
     });
-    const { container } = render(FileField, props);
+    const { container } = await render(FileField, props);
     const input = container.querySelector("input") as HTMLInputElement;
     await tick();
 
@@ -297,7 +306,7 @@ describe("FileField validations and bindings", () => {
 
   test("binds files, variant, and element; invalid event prevents default", async () => {
     const props = $state({ files: [] as File[], variant: VARIANT.NEUTRAL, content, element: undefined as HTMLInputElement | undefined });
-    const { container } = render(FileField, props);
+    const { container } = await render(FileField, props);
     const input = container.querySelector("input") as HTMLInputElement;
     await tick();
 
@@ -322,7 +331,7 @@ describe("FileField validations and bindings", () => {
       fileInput: { required: true },
       name: "file-name",
     });
-    const { container } = render(FileField, props);
+    const { container } = await render(FileField, props);
     const input = container.querySelector("input") as HTMLInputElement;
     await tick();
 
@@ -339,7 +348,7 @@ describe("FileField validations and bindings", () => {
 
   test("variant semantics and styling chain are applied", async () => {
     const props = $state({ files: [] as File[], variant: VARIANT.NEUTRAL, content });
-    const { container } = render(FileField, props);
+    const { container } = await render(FileField, props);
     const input = container.querySelector("input") as HTMLInputElement;
 
     expect(props.variant).toBe(VARIANT.NEUTRAL);
@@ -355,7 +364,7 @@ describe("FileField validations and bindings", () => {
 
   test("drag-over active display stays local to the nested file input", async () => {
     const props = $state({ files: [] as File[], variant: VARIANT.NEUTRAL, content, fileInput: { droppable: true } });
-    const { container } = render(FileField, props);
+    const { container } = await render(FileField, props);
     const root = group(container);
     const label = container.querySelector(`label.${PARTS.MIDDLE}`) as HTMLLabelElement;
 
@@ -372,7 +381,7 @@ describe("FileField validations and bindings", () => {
 
 describe("accessibility (axe)", () => {
   test("default render has no violations", async () => {
-    const { container } = render(FileField, { label, content });
+    const { container } = await render(FileField, { label, content });
 
     expect(await axe.run(container)).toHaveNoViolations();
   });
@@ -381,7 +390,7 @@ describe("accessibility (axe)", () => {
     const msg = "required";
     const validations: FileFieldValidation[] = [({ value }) => (value.length < 1 ? msg : null)];
     const props = $state({ label, files: [] as File[], variant: VARIANT.NEUTRAL, content, validations });
-    const { container } = render(FileField, props);
+    const { container } = await render(FileField, props);
     const input = container.querySelector("input") as HTMLInputElement;
 
     input.dispatchEvent(new Event("invalid", { cancelable: true }));

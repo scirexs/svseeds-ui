@@ -8,7 +8,7 @@ import ToastSnippetProbe from "./fixtures/ToastSnippetProbe.svelte";
 import type { AxeMatchers } from "vitest-axe/matchers";
 
 declare module "vitest" {
-  interface Assertion<T = any> extends AxeMatchers {}
+  interface Assertion<R, T> extends AxeMatchers {}
 }
 
 const testid = "test-toast";
@@ -32,9 +32,9 @@ function matchMediaMock(matches: boolean) {
     dispatchEvent: vi.fn(),
   }));
 }
-function setup(options?: Parameters<typeof createToaster>[0], props: Record<string, unknown> = {}) {
+async function setup(options?: Parameters<typeof createToaster>[0], props: Record<string, unknown> = {}) {
   const toaster = createToaster(options);
-  return { toaster, ...render(Toast, { toaster, children, ...props }) };
+  return { toaster, ...(await render(Toast, { toaster, children, ...props })) };
 }
 
 afterEach(() => {
@@ -44,8 +44,8 @@ afterEach(() => {
 });
 
 describe("Toast component initialization", () => {
-  test("[T-1] renders with minimal props", () => {
-    const { container } = setup();
+  test("[T-1] renders with minimal props", async () => {
+    const { container } = await setup();
     const el = region(container);
     expect(el.getAttribute("role")).toBe("region");
     expect(el.getAttribute("tabindex")).toBe("-1");
@@ -55,20 +55,20 @@ describe("Toast component initialization", () => {
   });
 
   test("[T-2] sets default variant", async () => {
-    const { container } = setup(undefined, { variant: VARIANT.NEUTRAL });
+    const { container } = await setup(undefined, { variant: VARIANT.NEUTRAL });
     await expect.element(region(container)).toHaveClass("svs-toast", PARTS.WHOLE, VARIANT.NEUTRAL);
   });
 
-  test("[T-3] preserves custom variant", () => {
+  test("[T-3] preserves custom variant", async () => {
     const toaster = createToaster();
     const props = $state({ toaster, children, variant: "warning" });
-    render(Toast, props);
+    await render(Toast, props);
     expect(props.variant).toBe("warning");
   });
 
   test("[T-4] handles prefers-reduced-motion", async () => {
     vi.stubGlobal("matchMedia", matchMediaMock(true));
-    const { toaster, container } = setup({ duration: Infinity });
+    const { toaster, container } = await setup({ duration: Infinity });
     const el = region(container);
     const id = toaster.add("Reduced motion");
     await expect.element(el).toHaveAttribute("aria-label", "1 notifications");
@@ -79,13 +79,13 @@ describe("Toast component initialization", () => {
 
 describe("Toaster management", () => {
   test("[T-5] add() adds toast", async () => {
-    const { toaster, container } = setup();
+    const { toaster, container } = await setup();
     const id = toaster.add("Test message");
     expect(id).toBeTruthy();
     await expect.element(region(container)).toHaveAttribute("aria-label", "1 notifications");
   });
   test("[T-6] dismiss() then removal", async () => {
-    const { toaster, container } = setup();
+    const { toaster, container } = await setup();
     const el = region(container);
     const id = toaster.add("Test message");
     await expect.element(el).toHaveAttribute("aria-label", "1 notifications");
@@ -93,7 +93,7 @@ describe("Toaster management", () => {
     await expect.element(el).toHaveAttribute("aria-label", "0 notifications");
   });
   test("[T-7] multiple add/dismiss", async () => {
-    const { toaster, container } = setup();
+    const { toaster, container } = await setup();
     const el = region(container);
     toaster.add("Message 1", { type: "info" });
     const id = toaster.add("Message 2", { type: "warning" });
@@ -103,14 +103,14 @@ describe("Toaster management", () => {
     await expect.element(el).toHaveAttribute("aria-label", "2 notifications");
   });
   test("[T-8] independent toasters", async () => {
-    const a = setup();
-    const b = setup();
+    const a = await setup();
+    const b = await setup();
     a.toaster.add("A");
     await expect.element(region(a.container)).toHaveAttribute("aria-label", "1 notifications");
     expect(region(b.container).getAttribute("aria-label")).toBe("0 notifications");
   });
   test("[T-9] add returns id usable by dismiss", async () => {
-    const { toaster, container } = setup();
+    const { toaster, container } = await setup();
     const el = region(container);
     expect(() => toaster.dismiss("nope")).not.toThrow();
     const id = toaster.add("Message");
@@ -119,7 +119,7 @@ describe("Toaster management", () => {
     await expect.element(el).toHaveAttribute("aria-label", "0 notifications");
   });
   test("[T-10] remove() drops immediately", async () => {
-    const { toaster, container } = setup();
+    const { toaster, container } = await setup();
     const el = region(container);
     const id = toaster.add("Message");
     await expect.element(el).toHaveAttribute("aria-label", "1 notifications");
@@ -127,7 +127,7 @@ describe("Toaster management", () => {
     await expect.element(el).toHaveAttribute("aria-label", "0 notifications");
   });
   test("[T-11] clear() dismisses all", async () => {
-    const { toaster, container } = setup();
+    const { toaster, container } = await setup();
     const el = region(container);
     toaster.add("Message 1");
     toaster.add("Message 2");
@@ -145,13 +145,13 @@ describe("Toaster management", () => {
 
 describe("Duration behavior", () => {
   test("[T-13] auto-dismiss after toaster duration", async () => {
-    const { toaster, container } = setup({ duration: 500 });
+    const { toaster, container } = await setup({ duration: 500 });
     toaster.add("Auto dismiss message");
     await expect.element(region(container)).toHaveAttribute("aria-label", "1 notifications");
     await vi.waitFor(() => expect(region(container).getAttribute("aria-label")).toBe("0 notifications"), { timeout: 1500 });
   });
   test("[T-16] per-toast duration overrides toaster default", async () => {
-    const { toaster, container } = setup({ duration: 1000 });
+    const { toaster, container } = await setup({ duration: 1000 });
     toaster.add("Override", { duration: 100 });
     await expect.element(region(container)).toHaveAttribute("aria-label", "1 notifications");
     await expect.element(region(container)).toHaveAttribute("aria-label", "0 notifications");
@@ -160,7 +160,7 @@ describe("Duration behavior", () => {
 
 describe("Toast display and interaction", () => {
   test("[T-17] children receives item and leave state uses effective variant", async () => {
-    const { toaster, container } = setup(undefined, { variant: "primary" });
+    const { toaster, container } = await setup(undefined, { variant: "primary" });
     const id = toaster.add("Display message", { type: "success" });
     await tick();
     const el = probe(container, testid);
@@ -173,18 +173,18 @@ describe("Toast display and interaction", () => {
   });
   test("[T-18] children snippet receives updated effective variant", async () => {
     const toaster = createToaster();
-    const { container } = render(ToastSnippetProbe, { toaster, variant: "primary" });
+    const { container } = await render(ToastSnippetProbe, { toaster, variant: "primary" });
     const id = toaster.add("Compiled snippet", { type: "success" });
     await tick();
     await expect.element(statuses(container)[0]).toHaveClass(PARTS.MAIN, "primary");
-    await expect.element(probe(container, "toast-snippet-probe")).toHaveTextContent(`Compiled snippet-success-${id}-primary`);
+    await expect.element(probe(container, "toast-snippet-probe")).toMatchTextContent(`Compiled snippet-success-${id}-primary`);
     toaster.dismiss(id);
     await tick();
     await expect.element(statuses(container)[0]).toHaveClass(PARTS.MAIN, VARIANT.INACTIVE);
-    await expect.element(probe(container, "toast-snippet-probe")).toHaveTextContent(`Compiled snippet-success-${id}-${VARIANT.INACTIVE}`);
+    await expect.element(probe(container, "toast-snippet-probe")).toMatchTextContent(`Compiled snippet-success-${id}-${VARIANT.INACTIVE}`);
   });
   test("[T-19] type feeds status aria-label", async () => {
-    const { toaster, container } = setup();
+    const { toaster, container } = await setup();
     toaster.add("Typed", { type: "error" });
     toaster.add("Untyped");
     await tick();
@@ -192,14 +192,14 @@ describe("Toast display and interaction", () => {
     await expect.element(statuses(container)[1]).toHaveAttribute("aria-label", "message");
   });
   test("[T-20] assertive option selects alert role", async () => {
-    const direct = setup();
+    const direct = await setup();
     direct.toaster.add("Polite");
     direct.toaster.add("Urgent", { assertive: true });
     await tick();
     expect(statuses(direct.container)).toHaveLength(1);
     expect(alerts(direct.container)).toHaveLength(1);
 
-    const defaults = setup({ assertive: true });
+    const defaults = await setup({ assertive: true });
     defaults.toaster.add("Default urgent");
     await tick();
     expect(statuses(defaults.container)).toHaveLength(0);
@@ -209,7 +209,7 @@ describe("Toast display and interaction", () => {
 
 describe("Keyboard navigation", () => {
   test("[T-23] F6 key focuses toast container", async () => {
-    const { toaster, container } = setup();
+    const { toaster, container } = await setup();
     const el = region(container);
     toaster.add("Focus message");
     await expect.element(el).toHaveAttribute("aria-label", "1 notifications");
@@ -218,7 +218,7 @@ describe("Keyboard navigation", () => {
     await expect.element(el).toHaveFocus();
   });
   test("[T-24] F6 key with composed event is ignored", async () => {
-    const { toaster, container } = setup();
+    const { toaster, container } = await setup();
     const el = region(container);
     toaster.add("Composed message");
     await expect.element(el).toHaveAttribute("aria-label", "1 notifications");
@@ -227,7 +227,7 @@ describe("Keyboard navigation", () => {
     expect(document.activeElement).not.toBe(el);
   });
   test("[T-25] other keys are ignored", async () => {
-    const { toaster, container } = setup();
+    const { toaster, container } = await setup();
     const el = region(container);
     toaster.add("Other key message");
     await expect.element(el).toHaveAttribute("aria-label", "1 notifications");
@@ -241,7 +241,7 @@ describe("Keyboard navigation", () => {
 describe("Styling and lifecycle", () => {
   const preset = "svs-toast";
   test("[T-26] applies CSS classes correctly", async () => {
-    const { toaster, container } = setup(undefined, { variant: VARIANT.NEUTRAL });
+    const { toaster, container } = await setup(undefined, { variant: VARIANT.NEUTRAL });
     toaster.add("Styled message");
     await tick();
     await expect.element(region(container)).toHaveClass(preset, PARTS.WHOLE, VARIANT.NEUTRAL);
@@ -251,7 +251,7 @@ describe("Styling and lifecycle", () => {
     await expect.element(statuses(container)[0]).toHaveClass(preset, PARTS.MAIN, VARIANT.NEUTRAL);
   });
   test("[T-27] INACTIVE while leaving", async () => {
-    const { toaster, container } = setup(undefined, { variant: "custom" });
+    const { toaster, container } = await setup(undefined, { variant: "custom" });
     const id = toaster.add("Hide message");
     await tick();
     await expect.element(statuses(container)[0]).toHaveClass(PARTS.MAIN, "custom");
@@ -259,13 +259,13 @@ describe("Styling and lifecycle", () => {
     await expect.element(statuses(container)[0]).toHaveClass(PARTS.MAIN, VARIANT.INACTIVE);
   });
   test("[T-28] custom styling", async () => {
-    const { toaster, container } = setup(undefined, { styling: "custom-toast-style" });
+    const { toaster, container } = await setup(undefined, { styling: "custom-toast-style" });
     toaster.add("Custom styled message");
     await tick();
     await expect.element(region(container)).toHaveClass("custom-toast-style", PARTS.WHOLE);
   });
   test("[T-29] real Popover lifecycle", async () => {
-    const { toaster, container } = setup();
+    const { toaster, container } = await setup();
     const el = region(container);
     const id = toaster.add("Popover message");
     await expect.element(el).toHaveAttribute("aria-label", "1 notifications");
@@ -276,7 +276,7 @@ describe("Styling and lifecycle", () => {
   });
   test("[T-30] flip duration from motion prop", async () => {
     const motion = 600;
-    const { toaster, container } = setup({ duration: Infinity }, { motion });
+    const { toaster, container } = await setup({ duration: Infinity }, { motion });
     const el = region(container);
     const first = toaster.add("First message");
     toaster.add("Second message");
@@ -297,13 +297,13 @@ describe("Styling and lifecycle", () => {
 
 describe("accessibility (axe)", () => {
   test("audits the empty toast region", async () => {
-    const { container } = setup();
+    const { container } = await setup();
 
     expect(await axe.run(container)).toHaveNoViolations();
   });
 
   test("audits a shown toast", async () => {
-    const { toaster, container } = setup({ duration: Infinity });
+    const { toaster, container } = await setup({ duration: Infinity });
 
     toaster.add("Saved");
     await tick();

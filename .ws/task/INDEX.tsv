@@ -67,3 +67,4 @@
 20260715_ikm5wb	fix: Fix Sortable touch dragging by releasing implicit pointer capture from the actual target
 20261107_da6muq	fix: Make DarkToggle set the color-scheme of the root element to the explicitly selected theme so native UI matches it regardless of the OS preference, while pages with no selection keep following the OS.
 20261204_ys6ozb	fix: Make closable=false on Modal and Drawer block native dialog close requests (cancel guard + closedby=none), document limits, bump version to 0.9.3
+20261204_en7mmb	build: Upgrade dev dependencies to latest (SvelteKit 3, @sveltejs/package 3, Vitest 5, vitest-browser-svelte 3, jest-dom 8, jsdom 31, etc.; TypeScript held at 6) and align project config with the SvelteKit 3 library template

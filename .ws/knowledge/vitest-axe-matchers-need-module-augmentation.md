@@ -1,7 +1,8 @@
-# `vitest-axe`'s matcher types are invisible to `svelte-check` under Vitest 4 — augment locally
+# `vitest-axe`'s matcher types are invisible to `svelte-check` under Vitest 4/5 — augment locally
 
-**Applies to:** `vitest-axe@0.1.0` matcher type declarations under Vitest 4 /
-`svelte-check` (`bun run check`). Observed in this repo with these versions.
+**Applies to:** `vitest-axe@0.1.0` matcher type declarations under Vitest 4 and 5 /
+`svelte-check` (`bun run check`). Observed in this repo with these versions. The
+augmentation's generic signature differs by Vitest major.
 
 ## Finding
 
@@ -21,9 +22,11 @@ Add a local module augmentation to each spec file that uses the matcher:
 import type { AxeMatchers } from "vitest-axe/matchers";
 
 declare module "vitest" {
-  interface Assertion<T = any> extends AxeMatchers {}
+  interface Assertion<R, T> extends AxeMatchers {} // Vitest 5
 }
 ```
+
+Under Vitest 4 the signature is `interface Assertion<T = any>`.
 
 This only fixes the type visibility; runtime registration in
 `tests/client-setup.ts` still does the actual matcher wiring — no change needed

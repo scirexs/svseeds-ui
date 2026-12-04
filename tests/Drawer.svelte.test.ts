@@ -8,7 +8,7 @@ import { PARTS, VARIANT } from "#svs/core";
 import type { AxeMatchers } from "vitest-axe/matchers";
 
 declare module "vitest" {
-  interface Assertion<T = any> extends AxeMatchers {}
+  interface Assertion<R, T> extends AxeMatchers {}
 }
 
 afterEach(() => {
@@ -34,8 +34,8 @@ const waitFor = vi.waitFor;
 const has = (el: Element, ...names: string[]) => expect([...el.classList]).toEqual(expect.arrayContaining(names));
 const byText = (container: HTMLElement, text: string) =>
   Array.from(container.querySelectorAll("*")).find((el) => el.textContent?.trim() === text) as HTMLElement;
-const render = (component: Parameters<typeof browserRender>[0], props?: Parameters<typeof browserRender>[1]) => {
-  const screen = browserRender(component, props);
+const render = async (component: Parameters<typeof browserRender>[0], props?: Parameters<typeof browserRender>[1]) => {
+  const screen = await browserRender(component, props);
   return {
     ...screen,
     getByText: (text: string) => byText(screen.container, text),
@@ -43,15 +43,15 @@ const render = (component: Parameters<typeof browserRender>[0], props?: Paramete
 };
 
 describe("Drawer basic functionality", () => {
-  test("drawer is closed by default", () => {
-    const { container } = render(Drawer, { children: childrenSnippet });
+  test("drawer is closed by default", async () => {
+    const { container } = await render(Drawer, { children: childrenSnippet });
     const drawer = container.querySelector("dialog") as HTMLDialogElement;
     expect(drawer.hasAttribute("open")).toBe(false);
     expect(drawer.open).toBe(false);
   });
 
   test("drawer opens when open prop is true", async () => {
-    const { container } = render(Drawer, {
+    const { container } = await render(Drawer, {
       children: childrenSnippet,
       open: true,
     });
@@ -61,8 +61,8 @@ describe("Drawer basic functionality", () => {
     expect(drawer.open).toBe(true);
   });
 
-  test("drawer renders children content", () => {
-    const { getByText } = render(Drawer, {
+  test("drawer renders children content", async () => {
+    const { getByText } = await render(Drawer, {
       children: childrenSnippet,
       open: true,
     });
@@ -70,19 +70,19 @@ describe("Drawer basic functionality", () => {
     expect(content?.isConnected).toBe(true);
   });
 
-  test("drawer element binding works", () => {
+  test("drawer element binding works", async () => {
     const props = $state({
       children: childrenSnippet,
       element: undefined as HTMLDialogElement | undefined,
     });
-    render(Drawer, props);
+    await render(Drawer, props);
     expect(props.element).toBeInstanceOf(HTMLDialogElement);
   });
 });
 
 describe("Drawer position and size", () => {
-  test("default position is left", () => {
-    const { container } = render(Drawer, {
+  test("default position is left", async () => {
+    const { container } = await render(Drawer, {
       children: childrenSnippet,
     });
     const drawer = container.querySelector("dialog") as HTMLDialogElement;
@@ -92,8 +92,8 @@ describe("Drawer position and size", () => {
     expect(drawer.style.cssText).toContain("--right: auto");
   });
 
-  test("position top sets correct CSS variables", () => {
-    const { container } = render(Drawer, {
+  test("position top sets correct CSS variables", async () => {
+    const { container } = await render(Drawer, {
       children: childrenSnippet,
       position: "top",
     });
@@ -104,8 +104,8 @@ describe("Drawer position and size", () => {
     expect(drawer.style.cssText).toContain("--width-to: 100%");
   });
 
-  test("position right sets correct CSS variables", () => {
-    const { container } = render(Drawer, {
+  test("position right sets correct CSS variables", async () => {
+    const { container } = await render(Drawer, {
       children: childrenSnippet,
       position: "right",
     });
@@ -116,8 +116,8 @@ describe("Drawer position and size", () => {
     expect(drawer.style.cssText).toContain("--bottom: auto");
   });
 
-  test("position bottom sets correct CSS variables", () => {
-    const { container } = render(Drawer, {
+  test("position bottom sets correct CSS variables", async () => {
+    const { container } = await render(Drawer, {
       children: childrenSnippet,
       position: "bottom",
     });
@@ -128,9 +128,9 @@ describe("Drawer position and size", () => {
     expect(drawer.style.cssText).toContain("--width-to: 100%");
   });
 
-  test("custom size is applied", () => {
+  test("custom size is applied", async () => {
     const customSize = "300px";
-    const { container } = render(Drawer, {
+    const { container } = await render(Drawer, {
       children: childrenSnippet,
       size: customSize,
     });
@@ -138,8 +138,8 @@ describe("Drawer position and size", () => {
     expect(drawer.style.cssText).toContain(`--width-to: ${customSize}`);
   });
 
-  test("auto size includes interpolate-size for keywords", () => {
-    const { container } = render(Drawer, {
+  test("auto size includes interpolate-size for keywords", async () => {
+    const { container } = await render(Drawer, {
       children: childrenSnippet,
       size: "auto",
     });
@@ -147,16 +147,16 @@ describe("Drawer position and size", () => {
     expect(drawer.getAttribute("style")).toContain("interpolate-size: allow-keywords");
   });
 
-  test("default duration is applied", () => {
-    const { container } = render(Drawer, {
+  test("default duration is applied", async () => {
+    const { container } = await render(Drawer, {
       children: childrenSnippet,
     });
     const drawer = container.querySelector("dialog") as HTMLDialogElement;
     expect(drawer.style.cssText).toContain("--svs-duration: 200ms;");
   });
 
-  test.each([-5, 3.14, NaN])("invalid duration %s falls back to default", (duration) => {
-    const { container } = render(Drawer, {
+  test.each([-5, 3.14, NaN])("invalid duration %s falls back to default", async (duration) => {
+    const { container } = await render(Drawer, {
       children: childrenSnippet,
       duration,
     });
@@ -164,8 +164,8 @@ describe("Drawer position and size", () => {
     expect(drawer.style.cssText).toContain("--svs-duration: 200ms;");
   });
 
-  test("zero duration is applied", () => {
-    const { container } = render(Drawer, {
+  test("zero duration is applied", async () => {
+    const { container } = await render(Drawer, {
       children: childrenSnippet,
       duration: 0,
     });
@@ -173,9 +173,9 @@ describe("Drawer position and size", () => {
     expect(drawer.style.cssText).toContain("--svs-duration: 0ms;");
   });
 
-  test("custom duration is applied", () => {
+  test("custom duration is applied", async () => {
     const customDuration = 500;
-    const { container } = render(Drawer, {
+    const { container } = await render(Drawer, {
       children: childrenSnippet,
       duration: customDuration,
     });
@@ -183,7 +183,7 @@ describe("Drawer position and size", () => {
     expect(drawer.style.cssText).toContain(`--svs-duration: ${customDuration}ms;`);
   });
 
-  test("reduced motion emits zero duration fallback", () => {
+  test("reduced motion emits zero duration fallback", async () => {
     vi.stubGlobal("matchMedia", (query: string) => ({
       matches: true,
       media: query,
@@ -194,15 +194,15 @@ describe("Drawer position and size", () => {
       removeListener() {},
       dispatchEvent: () => false,
     }));
-    const { container } = render(Drawer, {
+    const { container } = await render(Drawer, {
       children: childrenSnippet,
     });
     const drawer = container.querySelector("dialog") as HTMLDialogElement;
     expect(drawer.style.getPropertyValue("--svs-duration")).toBe("0ms");
   });
 
-  test("cssvar duration renames the fallback token", () => {
-    const { container } = render(Drawer, {
+  test("cssvar duration renames the fallback token", async () => {
+    const { container } = await render(Drawer, {
       children: childrenSnippet,
       cssvar: { duration: "--x" },
     });
@@ -215,7 +215,7 @@ describe("Drawer position and size", () => {
       children: childrenSnippet,
       position: "left" as "left" | "right",
     });
-    const { container } = render(Drawer, props);
+    const { container } = await render(Drawer, props);
     const drawer = container.querySelector("dialog") as HTMLDialogElement;
     expect(drawer.style.cssText).toContain("--left: 0");
 
@@ -231,7 +231,7 @@ describe("Drawer position and size", () => {
       children: childrenSnippet,
       duration: 200,
     });
-    const { container } = render(Drawer, props);
+    const { container } = await render(Drawer, props);
     const drawer = container.querySelector("dialog") as HTMLDialogElement;
     expect(drawer.style.cssText).toContain("--svs-duration: 200ms;");
 
@@ -248,7 +248,7 @@ describe("Drawer open/close behavior", () => {
       children: childrenSnippet,
       open: false,
     });
-    const { container } = render(Drawer, props);
+    const { container } = await render(Drawer, props);
     const drawer = container.querySelector("dialog") as HTMLDialogElement;
     const showModal = vi.spyOn(drawer, "showModal");
     const close = vi.spyOn(drawer, "close");
@@ -269,7 +269,7 @@ describe("Drawer open/close behavior", () => {
       children: childrenSnippet,
       open: false,
     });
-    const { container } = render(Drawer, props);
+    const { container } = await render(Drawer, props);
     const drawer = container.querySelector("dialog") as HTMLDialogElement;
 
     drawer.open = true;
@@ -292,7 +292,7 @@ describe("Drawer light-dismiss / forced action", () => {
   test.each([false, true])("cancel is forwarded before the guard with closable=%s", async (closable) => {
     const oncancel = vi.fn((ev: Event) => expect(ev.defaultPrevented).toBe(false));
     const props = $state({ children: childrenSnippet, open: true, closable, oncancel });
-    const { container } = render(Drawer, props);
+    const { container } = await render(Drawer, props);
     const drawer = container.querySelector("dialog") as HTMLDialogElement;
     await tick();
     const ev = new Event("cancel", { cancelable: true });
@@ -309,7 +309,7 @@ describe("Drawer light-dismiss / forced action", () => {
   test.each([false, true])("native requestClose respects closable=%s and syncs open", async (closable) => {
     const oncancel = vi.fn();
     const props = $state({ children: childrenSnippet, open: true, closable, oncancel });
-    const { container } = render(Drawer, props);
+    const { container } = await render(Drawer, props);
     const drawer = container.querySelector("dialog") as HTMLDialogElement;
     await tick();
 
@@ -331,7 +331,7 @@ describe("Drawer light-dismiss / forced action", () => {
       closable: false,
       closedby: "closerequest" as const,
     });
-    const { container } = render(Drawer, props);
+    const { container } = await render(Drawer, props);
     const drawer = container.querySelector("dialog") as HTMLDialogElement;
     await tick();
 
@@ -355,7 +355,7 @@ describe("Drawer light-dismiss / forced action", () => {
     { closable: false, closedby: undefined, expected: "none" },
     { closable: false, closedby: "any" as const, expected: "none" },
   ])("closedby is $expected with closable=$closable and consumer closedby=$closedby", async ({ closable, closedby, expected }) => {
-    const { container } = render(Drawer, { children: childrenSnippet, open: true, closable, closedby });
+    const { container } = await render(Drawer, { children: childrenSnippet, open: true, closable, closedby });
     const drawer = container.querySelector("dialog") as HTMLDialogElement;
     await tick();
 
@@ -368,7 +368,7 @@ describe("Drawer light-dismiss / forced action", () => {
       open: true,
       closable: true,
     });
-    const { container } = render(Drawer, props);
+    const { container } = await render(Drawer, props);
     const drawer = container.querySelector("dialog") as HTMLDialogElement;
 
     drawer.click();
@@ -383,7 +383,7 @@ describe("Drawer light-dismiss / forced action", () => {
       open: true,
       closable: false,
     });
-    const { container } = render(Drawer, props);
+    const { container } = await render(Drawer, props);
     const drawer = container.querySelector("dialog") as HTMLDialogElement;
 
     drawer.click();
@@ -398,7 +398,7 @@ describe("Drawer light-dismiss / forced action", () => {
       open: true,
       closable: true,
     });
-    const { container } = render(Drawer, props);
+    const { container } = await render(Drawer, props);
     const button = container.querySelector("button") as HTMLButtonElement;
 
     button.click();
@@ -407,13 +407,13 @@ describe("Drawer light-dismiss / forced action", () => {
     expect(props.open).toBe(true);
   });
 
-  test("Escape is prevented when closable=false", () => {
+  test("Escape is prevented when closable=false", async () => {
     const props = $state({
       children: childrenSnippet,
       open: true,
       closable: false,
     });
-    const { container } = render(Drawer, props);
+    const { container } = await render(Drawer, props);
     const drawer = container.querySelector("dialog") as HTMLDialogElement;
     const ev = new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true });
 
@@ -422,13 +422,13 @@ describe("Drawer light-dismiss / forced action", () => {
     expect(ev.defaultPrevented).toBe(true);
   });
 
-  test("Escape is not prevented when closable=true", () => {
+  test("Escape is not prevented when closable=true", async () => {
     const props = $state({
       children: childrenSnippet,
       open: true,
       closable: true,
     });
-    const { container } = render(Drawer, props);
+    const { container } = await render(Drawer, props);
     const drawer = container.querySelector("dialog") as HTMLDialogElement;
     const ev = new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true });
 
@@ -439,8 +439,8 @@ describe("Drawer light-dismiss / forced action", () => {
 });
 
 describe("Drawer modal semantics", () => {
-  test("root is a native dialog", () => {
-    const { container } = render(Drawer, {
+  test("root is a native dialog", async () => {
+    const { container } = await render(Drawer, {
       children: childrenSnippet,
       open: true,
     });
@@ -448,8 +448,8 @@ describe("Drawer modal semantics", () => {
     expect(drawer.tagName).toBe("DIALOG");
   });
 
-  test("consumer can override role via attributes", () => {
-    const { container } = render(Drawer, {
+  test("consumer can override role via attributes", async () => {
+    const { container } = await render(Drawer, {
       children: childrenSnippet,
       role: "alertdialog",
     });
@@ -459,17 +459,17 @@ describe("Drawer modal semantics", () => {
 });
 
 describe("Drawer variant and styling", () => {
-  test("default variant is neutral", () => {
-    const { container } = render(Drawer, {
+  test("default variant is neutral", async () => {
+    const { container } = await render(Drawer, {
       children: childrenSnippet,
     });
     const drawer = container.querySelector("dialog") as HTMLDialogElement;
     has(drawer, preset, PARTS.WHOLE, VARIANT.NEUTRAL);
   });
 
-  test("custom variant is applied", () => {
+  test("custom variant is applied", async () => {
     const customVariant = "custom-variant";
-    const { container } = render(Drawer, {
+    const { container } = await render(Drawer, {
       children: childrenSnippet,
       variant: customVariant,
     });
@@ -482,7 +482,7 @@ describe("Drawer variant and styling", () => {
       children: childrenSnippet,
       variant: VARIANT.NEUTRAL as string,
     });
-    const { container, rerender } = render(Drawer, props);
+    const { container, rerender } = await render(Drawer, props);
 
     let drawer = container.querySelector("dialog") as HTMLDialogElement;
     has(drawer, preset, PARTS.WHOLE, VARIANT.NEUTRAL);
@@ -493,9 +493,9 @@ describe("Drawer variant and styling", () => {
     has(drawer, preset, PARTS.WHOLE, VARIANT.ACTIVE);
   });
 
-  test("custom styling string is applied", () => {
+  test("custom styling string is applied", async () => {
     const customStyle = "custom-drawer";
-    const { container } = render(Drawer, {
+    const { container } = await render(Drawer, {
       children: childrenSnippet,
       styling: customStyle,
     });
@@ -503,11 +503,11 @@ describe("Drawer variant and styling", () => {
     has(drawer, customStyle, PARTS.WHOLE, VARIANT.NEUTRAL);
   });
 
-  test("custom styling object is applied", () => {
+  test("custom styling object is applied", async () => {
     const customStyle = {
       whole: { base: "drawer-base", neutral: "drawer-neutral" },
     };
-    const { container } = render(Drawer, {
+    const { container } = await render(Drawer, {
       children: childrenSnippet,
       styling: customStyle,
     });
@@ -517,9 +517,9 @@ describe("Drawer variant and styling", () => {
 });
 
 describe("Drawer attributes", () => {
-  test("custom id is applied", () => {
+  test("custom id is applied", async () => {
     const customId = "my-drawer";
-    const { container } = render(Drawer, {
+    const { container } = await render(Drawer, {
       children: childrenSnippet,
       id: customId,
     });
@@ -527,8 +527,8 @@ describe("Drawer attributes", () => {
     expect(drawer.getAttribute("id")).toBe(customId);
   });
 
-  test("id is forwarded to the root via rest attributes", () => {
-    const { container } = render(Drawer, {
+  test("id is forwarded to the root via rest attributes", async () => {
+    const { container } = await render(Drawer, {
       children: childrenSnippet,
       id: "drawer-x",
     });
@@ -536,8 +536,8 @@ describe("Drawer attributes", () => {
     expect(drawer.getAttribute("id")).toBe("drawer-x");
   });
 
-  test("custom attributes are applied", () => {
-    const { container } = render(Drawer, {
+  test("custom attributes are applied", async () => {
+    const { container } = await render(Drawer, {
       children: childrenSnippet,
       "data-testid": "drawer-test",
       "aria-labelledby": "drawer-label",
@@ -547,8 +547,8 @@ describe("Drawer attributes", () => {
     expect(drawer.getAttribute("aria-labelledby")).toBe("drawer-label");
   });
 
-  test("class is merged onto root", () => {
-    const { container } = render(Drawer, {
+  test("class is merged onto root", async () => {
+    const { container } = await render(Drawer, {
       children: childrenSnippet,
       class: "custom-class",
     });
@@ -556,8 +556,8 @@ describe("Drawer attributes", () => {
     has(drawer, "custom-class");
   });
 
-  test("internally-controlled style is not overridden", () => {
-    const { container } = render(Drawer, {
+  test("internally-controlled style is not overridden", async () => {
+    const { container } = await render(Drawer, {
       children: childrenSnippet,
       style: "color: red;",
       "data-test": "should-be-applied",
@@ -569,8 +569,8 @@ describe("Drawer attributes", () => {
     expect(drawer.getAttribute("data-test")).toBe("should-be-applied");
   });
 
-  test("margin and padding are not inline", () => {
-    const { container } = render(Drawer, {
+  test("margin and padding are not inline", async () => {
+    const { container } = await render(Drawer, {
       children: childrenSnippet,
     });
     const drawer = container.querySelector("dialog") as HTMLDialogElement;
@@ -583,7 +583,7 @@ describe("Drawer attributes", () => {
 
   test("custom ontoggle handler is called", async () => {
     const customToggleHandler = vi.fn();
-    const { container } = render(Drawer, {
+    const { container } = await render(Drawer, {
       children: childrenSnippet,
       ontoggle: customToggleHandler,
     });
@@ -598,8 +598,8 @@ describe("Drawer attributes", () => {
 });
 
 describe("Drawer edge cases", () => {
-  test("empty variant defaults to neutral", () => {
-    const { container } = render(Drawer, {
+  test("empty variant defaults to neutral", async () => {
+    const { container } = await render(Drawer, {
       children: childrenSnippet,
       variant: VARIANT.NEUTRAL,
     });
@@ -607,7 +607,7 @@ describe("Drawer edge cases", () => {
     has(drawer, preset, PARTS.WHOLE, VARIANT.NEUTRAL);
   });
 
-  test("drawer with complex children content", () => {
+  test("drawer with complex children content", async () => {
     const complexChildren = createRawSnippet(() => {
       return {
         render: () => `
@@ -620,7 +620,7 @@ describe("Drawer edge cases", () => {
       };
     });
 
-    const { getByText } = render(Drawer, {
+    const { getByText } = await render(Drawer, {
       children: complexChildren,
       open: true,
     });
@@ -630,13 +630,13 @@ describe("Drawer edge cases", () => {
     expect(getByText("Close")?.isConnected).toBe(true);
   });
 
-  test("children snippet receives variant parameter", () => {
+  test("children snippet receives variant parameter", async () => {
     const childrenWithVariant = createRawSnippet((variant: () => string) => {
       return { render: () => `<p>Variant: ${variant()}</p>` };
     });
 
     const customVariant = "test-variant";
-    const { getByText } = render(Drawer, {
+    const { getByText } = await render(Drawer, {
       children: childrenWithVariant,
       variant: customVariant,
     });
@@ -647,13 +647,13 @@ describe("Drawer edge cases", () => {
 
 describe("accessibility (axe)", () => {
   test("closed render has no violations", async () => {
-    const { container } = render(Drawer, { children: childrenSnippet });
+    const { container } = await render(Drawer, { children: childrenSnippet });
 
     expect(await axe.run(container)).toHaveNoViolations();
   });
 
   test("open render has no violations", async () => {
-    const { container } = render(Drawer, { children: buttonChildren, open: true });
+    const { container } = await render(Drawer, { children: buttonChildren, open: true });
     await tick();
 
     expect(await axe.run(container)).toHaveNoViolations();

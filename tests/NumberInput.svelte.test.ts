@@ -9,7 +9,7 @@ import type { AxeMatchers } from "vitest-axe/matchers";
 import type { NumberInputProps } from "#svs/NumberInput.svelte";
 
 declare module "vitest" {
-  interface Assertion<T = any> extends AxeMatchers {}
+  interface Assertion<R, T> extends AxeMatchers {}
 }
 
 type NumberInputSpin = NonNullable<NumberInputProps["spin"]>;
@@ -19,7 +19,7 @@ const button = (container: HTMLElement, label: string) => container.querySelecto
 
 describe("_NumberInput rendering", () => {
   test("renders text input with inputmode, datalist, class, and passthrough attrs", async () => {
-    const { container, rerender } = render(NumberInput, { class: "x", placeholder: "amount", options: new Set([1, 2, 3]) });
+    const { container, rerender } = await render(NumberInput, { class: "x", placeholder: "amount", options: new Set([1, 2, 3]) });
     const el = input(container);
     const list = container.querySelector("datalist") as HTMLDataListElement;
 
@@ -39,7 +39,7 @@ describe("_NumberInput rendering", () => {
 
 describe("_NumberInput character blocking", () => {
   test("rejects letters, repeated dots, and disallowed minus signs", async () => {
-    const { container, rerender } = render(NumberInput);
+    const { container, rerender } = await render(NumberInput);
     const el = input(container);
 
     await userEvent.type(el, "12a3");
@@ -59,7 +59,7 @@ describe("_NumberInput character blocking", () => {
 
   test("allows transient partial numeric text without committing a number", async () => {
     const props = $state({ value: undefined as number | undefined });
-    const { container } = render(NumberInput, props);
+    const { container } = await render(NumberInput, props);
     const el = input(container);
     await userEvent.type(el, "-");
     await expect.element(el).toHaveValue("-");
@@ -74,7 +74,7 @@ describe("_NumberInput character blocking", () => {
 describe("_NumberInput value and commit behavior", () => {
   test("updates bindable value live, clears to undefined, and clamps/snaps on blur", async () => {
     const props = $state({ value: undefined as number | undefined, min: 0, max: 10, step: 5 });
-    const { container, rerender } = render(NumberInput, props);
+    const { container, rerender } = await render(NumberInput, props);
     let el = input(container);
     await userEvent.type(el, "42");
     expect(props.value).toBe(42);
@@ -98,7 +98,7 @@ describe("_NumberInput value and commit behavior", () => {
 
   test("snaps decimal input to the default step on blur", async () => {
     const props = $state({ value: undefined as number | undefined });
-    const { container } = render(NumberInput, props);
+    const { container } = await render(NumberInput, props);
     const el = input(container);
 
     await userEvent.type(el, "1.5");
@@ -112,7 +112,7 @@ describe("_NumberInput value and commit behavior", () => {
 
   test("clamps negative values, rounds decimal steps, and uses an aligned max", async () => {
     const negative = $state({ value: undefined as number | undefined, min: -10 });
-    const negativeRender = render(NumberInput, negative);
+    const negativeRender = await render(NumberInput, negative);
     const negativeInput = input(negativeRender.container);
     await userEvent.type(negativeInput, "-99");
     negativeInput.blur();
@@ -122,7 +122,7 @@ describe("_NumberInput value and commit behavior", () => {
     await negativeRender.unmount();
 
     const decimal = $state({ value: undefined as number | undefined, step: 0.1, spin: "split" as NumberInputSpin });
-    const decimalRender = render(NumberInput, decimal);
+    const decimalRender = await render(NumberInput, decimal);
     const decimalInput = input(decimalRender.container);
     await userEvent.type(decimalInput, "0.30000000000000004");
     decimalInput.blur();
@@ -138,7 +138,7 @@ describe("_NumberInput value and commit behavior", () => {
     await decimalRender.unmount();
 
     const aligned = $state({ value: undefined as number | undefined, min: 0, max: 10, step: 3 });
-    const alignedRender = render(NumberInput, aligned);
+    const alignedRender = await render(NumberInput, aligned);
     const alignedInput = input(alignedRender.container);
     await userEvent.type(alignedInput, "99");
     alignedInput.blur();
@@ -151,7 +151,7 @@ describe("_NumberInput value and commit behavior", () => {
     // Decimal aligned max must survive FP underflow: (0.7 - 0)/0.1 === 6.999...,
     // so without the epsilon in alignedMax() floor() yields 6 and clamps wrongly to 0.6.
     const decAligned = $state({ value: undefined as number | undefined, min: 0, max: 0.7, step: 0.1 });
-    const decAlignedRender = render(NumberInput, decAligned);
+    const decAlignedRender = await render(NumberInput, decAligned);
     const decAlignedInput = input(decAlignedRender.container);
     await userEvent.type(decAlignedInput, "9");
     decAlignedInput.blur();
@@ -169,7 +169,7 @@ describe("_NumberInput value and commit behavior", () => {
       step: 0.5,
       spin: "split" as NumberInputSpin,
     });
-    const { container } = render(NumberInput, props);
+    const { container } = await render(NumberInput, props);
     const el = input(container);
 
     // Off-grid decimal is preserved on blur (no snap), only clamped to bounds.
@@ -193,7 +193,7 @@ describe("_NumberInput value and commit behavior", () => {
 
     // Lower bound clamps too, still without snapping.
     const lower = $state({ value: undefined as number | undefined, any: true, min: 5, step: 0.5 });
-    const lowerRender = render(NumberInput, lower);
+    const lowerRender = await render(NumberInput, lower);
     const lowerInput = input(lowerRender.container);
     await userEvent.type(lowerInput, "3.7");
     lowerInput.blur();
@@ -203,7 +203,7 @@ describe("_NumberInput value and commit behavior", () => {
 
   test("syncs external value only while not focused", async () => {
     const props = $state({ value: 1 as number | undefined });
-    const { container } = render(NumberInput, props);
+    const { container } = await render(NumberInput, props);
     const el = input(container);
     await expect.element(el).toHaveValue("1");
     props.value = 2;
@@ -224,7 +224,7 @@ describe("_NumberInput spin behavior", () => {
   test("notifies change when the spinner bumps the value", async () => {
     const onchange = vi.fn();
     const props = $state({ value: undefined as number | undefined, spin: "split" as NumberInputSpin, min: 0, max: 10, step: 2, onchange });
-    const { container } = render(NumberInput, props);
+    const { container } = await render(NumberInput, props);
     await userEvent.click(button(container, "Increment"));
     await tick();
     expect(props.value).toBe(2);
@@ -234,7 +234,7 @@ describe("_NumberInput spin behavior", () => {
   test("renders labelled snippets and supports split and stack layouts", async () => {
     const dec = createRawSnippet(() => ({ render: () => "<i data-testid='dec'></i>" }));
     const inc = createRawSnippet(() => ({ render: () => "<i data-testid='inc'></i>" }));
-    const { container } = render(NumberInput, { spin: "split", ariaDecLabel: "Less", ariaIncLabel: "More", left: dec, right: inc });
+    const { container } = await render(NumberInput, { spin: "split", ariaDecLabel: "Less", ariaIncLabel: "More", left: dec, right: inc });
     const less = button(container, "Less");
     const more = button(container, "More");
     await expect.element(less).toHaveAttribute("tabindex", "-1");
@@ -245,10 +245,10 @@ describe("_NumberInput spin behavior", () => {
     const splitInput = input(container);
     expect(less.compareDocumentPosition(splitInput) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(splitInput.compareDocumentPosition(more) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    const plain = render(NumberInput);
+    const plain = await render(NumberInput);
     expect(plain.container.querySelector("button")).toBeNull();
     expect(plain.container.querySelector(`.${PARTS.AUX}`)).toBeNull();
-    const stacked = render(NumberInput, { spin: "stack" });
+    const stacked = await render(NumberInput, { spin: "stack" });
     const aux = stacked.container.querySelector(`.${PARTS.AUX}`) as HTMLElement;
     expect(stacked.container.querySelectorAll(`.${PARTS.AUX}`)).toHaveLength(1);
     expect(aux.querySelectorAll("button")).toHaveLength(2);
@@ -264,7 +264,7 @@ describe("_NumberInput spin behavior", () => {
       step: 2,
       disabled: false,
     });
-    const { container, rerender } = render(NumberInput, props);
+    const { container, rerender } = await render(NumberInput, props);
     const dec = button(container, "Decrement");
     const inc = button(container, "Increment");
     await tick();
@@ -284,7 +284,7 @@ describe("_NumberInput spin behavior", () => {
 
   test("disables increment at the aligned max", async () => {
     const props = $state({ value: undefined as number | undefined, spin: "split" as NumberInputSpin, min: 0, max: 10, step: 3 });
-    const { container } = render(NumberInput, props);
+    const { container } = await render(NumberInput, props);
     const inc = button(container, "Increment");
     await userEvent.click(inc);
     await userEvent.click(inc);
@@ -297,7 +297,7 @@ describe("_NumberInput spin behavior", () => {
 
   test("rounds non-zero base decimal spinner values and aligned max", async () => {
     const props = $state({ value: -3 as number | undefined, spin: "split" as NumberInputSpin, min: -100, max: 100, step: 0.3 });
-    const { container, unmount } = render(NumberInput, props);
+    const { container, unmount } = await render(NumberInput, props);
     const el = input(container);
     const inc = button(container, "Increment");
     await expect.element(el).toHaveAttribute("aria-valuemax", "99.8");
@@ -325,7 +325,7 @@ describe("_NumberInput spin behavior", () => {
     await unmount();
 
     const fractional = $state({ value: 0.1 as number | undefined, spin: "split" as NumberInputSpin, min: 0.1, step: 0.1 });
-    const fractionalRender = render(NumberInput, fractional);
+    const fractionalRender = await render(NumberInput, fractional);
     const fractionalInput = input(fractionalRender.container);
     const fractionalInc = button(fractionalRender.container, "Increment");
 
@@ -350,18 +350,18 @@ describe("_NumberInput spin behavior", () => {
 
   test("reports the aligned maximum and omits an unbounded maximum", async () => {
     const aligned = $state({ value: undefined as number | undefined, spin: "split" as NumberInputSpin, min: 0, max: 10, step: 3 });
-    const alignedRender = render(NumberInput, aligned);
+    const alignedRender = await render(NumberInput, aligned);
     const alignedInput = input(alignedRender.container);
     await expect.element(alignedInput).toHaveAttribute("aria-valuemin", "0");
     await expect.element(alignedInput).toHaveAttribute("aria-valuemax", "9");
 
     const unbounded = $state({ value: undefined as number | undefined, spin: "split" as NumberInputSpin, min: 0, step: 3 });
-    const unboundedRender = render(NumberInput, unbounded);
+    const unboundedRender = await render(NumberInput, unbounded);
     expect(input(unboundedRender.container).hasAttribute("aria-valuemax")).toBe(false);
 
     // Without spin there is no spinbutton role, so aria-valuemax must stay absent even when max is set.
     const noSpin = $state({ value: undefined as number | undefined, min: 0, max: 10, step: 3 });
-    const noSpinRender = render(NumberInput, noSpin);
+    const noSpinRender = await render(NumberInput, noSpin);
     const noSpinInput = input(noSpinRender.container);
     expect(noSpinInput.hasAttribute("role")).toBe(false);
     expect(noSpinInput.hasAttribute("aria-valuemax")).toBe(false);
@@ -369,7 +369,7 @@ describe("_NumberInput spin behavior", () => {
 
   test("pointer hold bumps once and spinbutton arrows are native", async () => {
     const props = $state({ value: undefined as number | undefined, spin: "split" as NumberInputSpin, min: 0, max: 10, step: 2 });
-    const { container, rerender } = render(NumberInput, props);
+    const { container, rerender } = await render(NumberInput, props);
     const inc = button(container, "Increment");
     const el = input(container);
     await expect.element(el).toHaveAttribute("role", "spinbutton");
@@ -399,7 +399,7 @@ describe("_NumberInput spin behavior", () => {
   test("clears a pending press-hold timer on unmount", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     try {
-      const { container, unmount } = render(NumberInput, { spin: "split", min: 0, max: 10, step: 1 });
+      const { container, unmount } = await render(NumberInput, { spin: "split", min: 0, max: 10, step: 1 });
       button(container, "Increment").dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
       await unmount();
       await new Promise((resolve) => setTimeout(resolve, 400));
@@ -411,7 +411,7 @@ describe("_NumberInput spin behavior", () => {
 
   test("stops press-hold repeat after reaching its bound", async () => {
     const clear = vi.spyOn(globalThis, "clearInterval");
-    const { container, unmount } = render(NumberInput, { spin: "split", min: 0, max: 2, step: 1 });
+    const { container, unmount } = await render(NumberInput, { spin: "split", min: 0, max: 2, step: 1 });
     try {
       button(container, "Increment").dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
       await new Promise((resolve) => setTimeout(resolve, 500));
@@ -425,7 +425,7 @@ describe("_NumberInput spin behavior", () => {
 
   test("binds element and applies local variant without context", async () => {
     const props = $state({ element: undefined as HTMLInputElement | undefined, variant: VARIANT.ACTIVE });
-    const { container } = render(NumberInput, props);
+    const { container } = await render(NumberInput, props);
     const el = input(container);
     await tick();
     expect(props.element).toBe(el);
@@ -435,13 +435,13 @@ describe("_NumberInput spin behavior", () => {
 
 describe("accessibility (axe)", () => {
   test("default render has no violations", async () => {
-    const { container } = render(NumberInput, { "aria-label": "Amount" });
+    const { container } = await render(NumberInput, { "aria-label": "Amount" });
 
     expect(await axe.run(container)).toHaveNoViolations();
   });
 
   test("value state has no violations", async () => {
-    const { container } = render(NumberInput, { "aria-label": "Amount", value: 7 });
+    const { container } = await render(NumberInput, { "aria-label": "Amount", value: 7 });
     const el = input(container);
 
     await expect.element(el).toHaveValue("7");
