@@ -39,7 +39,7 @@ node_modules/
 
 # Test
 *.sqlite
-*..sqlite-journal
+*.sqlite-journal
 __screenshots__/
 .vitest-attachments/
 worker.js
@@ -76,6 +76,7 @@ zz.ts
 ## wrangler.local.json
 ## .vite/
 ## *.sqlite
+## *.sqlite-journal
 ## worker.js
 ## z-worker.ts
 ## .vitest-attachments/
