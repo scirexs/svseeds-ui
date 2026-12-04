@@ -46,6 +46,7 @@
 - browser-style-attribute-serializes-with-spaces.md — reading a `style` attribute back via `getAttribute("style")` in a real browser re-serializes it with a space after each colon; assert `"overflow: visible"`, not the authored `"overflow:visible"`.
 - vitest-browser-userevent-click-includes-pointer-movement.md — `userEvent.click` in browser mode also synthesizes pointer movement; a single click on a hover-opened element can both trigger the hover-open path and the click's own toggle in the same sequence.
 - vitest-resetmodules-svelte-renderer-mismatch.md — after `vi.resetModules()`, a dynamically imported Svelte component uses a fresh runtime that a static `@testing-library/svelte` renderer doesn't share (`reading 'f'` error); dynamically import `@testing-library/svelte/pure` alongside it and clean it up.
+- dialog-toggle-event-queued-tick-insufficient.md — a `<dialog>` native `toggle` event is queued; `tick()` alone doesn't guarantee an `ontoggle`-synced binding has updated, so wait with `vi.waitFor`.
 
 ## Runtime & Platform
 - pointer-capture-binds-to-actual-target.md — implicit touch pointer capture binds to the actual `pointerdown` target; releasing capture on an ancestor doesn't clear it, so boundary events (`pointerover`/`pointerenter`) stay suppressed.
@@ -53,6 +54,7 @@
 - core-browser-helper-caller-guards-ssr.md — `_core.ts` helpers touching `window` (e.g. `_detectOverflow`) carry no internal SSR guard; the calling component keeps the `typeof window === "undefined"` check before invoking them. Exception: `shouldReduceMotion()` self-guards, so callers need no outer guard.
 - browser-ul-default-margin-defeats-absolute-anchor.md — browser default UA stylesheet margin on `<ul>`/`<ol>` offsets an absolutely-positioned overlay even when the containing block and anchor percentage are both correct; reset `margin:0` on the overlay list itself.
 - nested-role-menu-keydown-must-ignore-descendant-bubbles.md — a nested `role="menu"` level's keydown event bubbles to ancestor menu handlers; an ancestor handler must ignore events whose closest `[role="menu"]` isn't itself, or it re-runs the key against its own items after the inner level already handled it.
+- dialog-requestclose-fires-cancel-despite-closedby-none.md — Chromium's `requestClose()` still fires a cancelable `cancel` with `closedby="none"`; the attribute alone doesn't block it, so guard `cancel` too.
 
 ## Integration & Data
 

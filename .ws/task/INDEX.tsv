@@ -66,3 +66,4 @@
 20260715_ukgxqd	fix: Fix the stale-validity read that sticks TextField, SelectField, CheckField, FileField, and NumberField at INACTIVE after a programmatic value change, by validating after the DOM flush
 20260715_ikm5wb	fix: Fix Sortable touch dragging by releasing implicit pointer capture from the actual target
 20261107_da6muq	fix: Make DarkToggle set the color-scheme of the root element to the explicitly selected theme so native UI matches it regardless of the OS preference, while pages with no selection keep following the OS.
+20261204_ys6ozb	fix: Make closable=false on Modal and Drawer block native dialog close requests (cancel guard + closedby=none), document limits, bump version to 0.9.3

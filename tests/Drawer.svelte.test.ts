@@ -289,6 +289,79 @@ describe("Drawer open/close behavior", () => {
 });
 
 describe("Drawer light-dismiss / forced action", () => {
+  test.each([false, true])("cancel is forwarded before the guard with closable=%s", async (closable) => {
+    const oncancel = vi.fn((ev: Event) => expect(ev.defaultPrevented).toBe(false));
+    const props = $state({ children: childrenSnippet, open: true, closable, oncancel });
+    const { container } = render(Drawer, props);
+    const drawer = container.querySelector("dialog") as HTMLDialogElement;
+    await tick();
+    const ev = new Event("cancel", { cancelable: true });
+
+    drawer.dispatchEvent(ev);
+    await tick();
+
+    expect(oncancel).toHaveBeenCalledExactlyOnceWith(ev);
+    expect(ev.defaultPrevented).toBe(!closable);
+    expect(drawer.open).toBe(true);
+    expect(props.open).toBe(true);
+  });
+
+  test.each([false, true])("native requestClose respects closable=%s and syncs open", async (closable) => {
+    const oncancel = vi.fn();
+    const props = $state({ children: childrenSnippet, open: true, closable, oncancel });
+    const { container } = render(Drawer, props);
+    const drawer = container.querySelector("dialog") as HTMLDialogElement;
+    await tick();
+
+    drawer.requestClose();
+    await tick();
+
+    expect(oncancel).toHaveBeenCalledTimes(1);
+    const ev = oncancel.mock.calls[0][0] as Event;
+    expect(ev.cancelable).toBe(true);
+    expect(ev.defaultPrevented).toBe(!closable);
+    expect(drawer.open).toBe(!closable);
+    await vi.waitFor(() => expect(props.open).toBe(!closable));
+  });
+
+  test("changing closable while open switches cancel prevention and closedby", async () => {
+    const props = $state({
+      children: childrenSnippet,
+      open: true,
+      closable: false,
+      closedby: "closerequest" as const,
+    });
+    const { container } = render(Drawer, props);
+    const drawer = container.querySelector("dialog") as HTMLDialogElement;
+    await tick();
+
+    for (const closable of [false, true, false]) {
+      props.closable = closable;
+      await tick();
+      const ev = new Event("cancel", { cancelable: true });
+      drawer.dispatchEvent(ev);
+
+      expect(ev.defaultPrevented).toBe(!closable);
+      expect(drawer.getAttribute("closedby")).toBe(closable ? "closerequest" : "none");
+      expect(drawer.open).toBe(true);
+      expect(props.open).toBe(true);
+    }
+  });
+
+  test.each([
+    { closable: undefined, closedby: undefined, expected: null },
+    { closable: true, closedby: undefined, expected: null },
+    { closable: true, closedby: "closerequest" as const, expected: "closerequest" },
+    { closable: false, closedby: undefined, expected: "none" },
+    { closable: false, closedby: "any" as const, expected: "none" },
+  ])("closedby is $expected with closable=$closable and consumer closedby=$closedby", async ({ closable, closedby, expected }) => {
+    const { container } = render(Drawer, { children: childrenSnippet, open: true, closable, closedby });
+    const drawer = container.querySelector("dialog") as HTMLDialogElement;
+    await tick();
+
+    expect(drawer.getAttribute("closedby")).toBe(expected);
+  });
+
   test("backdrop click closes when closable=true", async () => {
     const props = $state({
       children: childrenSnippet,
