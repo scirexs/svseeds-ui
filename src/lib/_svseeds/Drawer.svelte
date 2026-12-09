@@ -37,6 +37,7 @@
   `closable=false` makes a forced-action modal: backdrop clicks do not close it, Escape `keydown` inside the dialog is prevented, the native `cancel` event is prevented (a consumer `oncancel` still runs first), and `closedby="none"` overrides any consumer `closedby`, disabling native close requests (Escape, Android back) in supporting browsers.
   Close it with `open = false` (or a `<form method="dialog">` submit); `requestClose()` is treated as a close request and blocked.
   Platform limit: where `closedby` is unsupported, a close request the browser makes non-cancelable (e.g. repeated requests without user activation) can still close it, and `open` then syncs to `false`. With `closable=true`, a consumer `closedby` passes through unchanged.
+  Initial focus follows native dialog focusing applied to the DOM after the opening update: `showModal()` runs before that update renders, so once it settles (a microtask, before paint) the component re-checks the target — the first focusable `autofocus` descendant, else the first focusable descendant (links, buttons, form controls, `summary`, `iframe`, `contenteditable`, `[tabindex]`). Focus moves only if it was lost or is still on the browser's original pick and a higher-ranked target became focusable in that update; focus moved by anything else during the opening update is kept, and `<dialog autofocus>` is left to the browser.
   Open/close animation timing is published as `--svs-duration` for caller CSS; `cssvar.duration` renames it (caller then owns reduced-motion for that token).
 -->
 <script module lang="ts">
@@ -78,7 +79,7 @@
   }
 
   import { untrack, onMount } from "svelte";
-  import { VARIANT, PARTS, _fnClass, _resolveDuration } from "./_core";
+  import { VARIANT, PARTS, _fnClass, _resolveDuration, _showModal } from "./_core";
   import type { Snippet } from "svelte";
   import type { HTMLDialogAttributes, MouseEventHandler, KeyboardEventHandler, EventHandler, ToggleEventHandler } from "svelte/elements";
   import type { SVSClass, SVSVariant, Position } from "./_core";
@@ -96,13 +97,20 @@
   let style = $derived(baseStyle);
   let ofTimer: ReturnType<typeof setTimeout> | undefined;
 
+  let seq = 0;
+
   // *** Reactive Handlers *** //
   function toggle() {
-    if (open) {
-      if (!element?.open) element?.showModal();
-    } else {
-      element?.close();
-    }
+    open ? show() : hide();
+  }
+  function show() {
+    if (!element || element.open) return;
+    const id = ++seq;
+    _showModal(element, () => id === seq && open);
+  }
+  function hide() {
+    ++seq;
+    element?.close();
   }
   $effect.pre(() => {
     open;

@@ -31,6 +31,7 @@ export {
   _verify,
   _commitSubset,
   _detectOverflow,
+  _showModal,
   _nextEnabledIndex,
   _edgeEnabledIndex,
   shouldReduceMotion,
@@ -40,7 +41,7 @@ export {
   _throttle,
 };
 
-import { getContext, setContext } from "svelte";
+import { getContext, setContext, tick } from "svelte";
 
 type ClassDictionary = Record<string, unknown>;
 type ClassArray = (ClassArray | ClassDictionary | string | number | bigint | null | boolean | undefined)[];
@@ -293,6 +294,69 @@ function _commitSubset<T, D>(candidates: T[], detail: D, ...handlers: (((detail:
 function _detectOverflow(el: HTMLElement): { x: boolean; y: boolean } {
   const rect = el.getBoundingClientRect();
   return { x: window.innerWidth < rect.right, y: window.innerHeight < rect.bottom };
+}
+const FOCUSABLE =
+  'a[href], area[href], button, input:not([type="hidden"]), select, textarea, summary, iframe, [contenteditable], [tabindex]';
+const AUTO = `:is(${FOCUSABLE})[autofocus]`;
+/**
+ * Opens a modal dialog and corrects its native initial focus after the opening update,
+ * unless explicit focus or a later opening supersedes it.
+ */
+function _showModal(dialog: HTMLDialogElement, live: () => boolean): void {
+  let pick: Element | null = null;
+  const hfocus = (ev: FocusEvent) => void (pick ??= ev.target as Element);
+  let changed = false;
+  // Observer delivery can precede tick(), so remember records already delivered too.
+  const mo = new MutationObserver(() => (changed = true));
+  mo.observe(dialog, { attributeFilter: ["open"] });
+  dialog.addEventListener("focus", hfocus, true);
+  try {
+    dialog.showModal();
+  } catch (e) {
+    mo.disconnect();
+    throw e;
+  } finally {
+    dialog.removeEventListener("focus", hfocus, true);
+  }
+  // The opening itself adds `open` once; more records mean a reentrant close/reopen.
+  changed = mo.takeRecords().length > 1;
+  tick().then(() => {
+    changed = mo.takeRecords().length > 0 || changed;
+    mo.disconnect();
+    if (!changed && live() && dialog.open) refocus(dialog, pick);
+  });
+}
+function refocus(dialog: HTMLDialogElement, pick: Element | null): void {
+  if (dialog.hasAttribute("autofocus")) return;
+  const active = document.activeElement;
+  const bound = active && active !== dialog && dialog.contains(active) ? active : null;
+  if (bound && bound !== pick) return;
+  const inner = new Set(dialog.querySelectorAll(":scope dialog *"));
+  const autos = new Set(dialog.querySelectorAll(AUTO));
+  for (const x of inner) autos.delete(x);
+  const closest = Element.prototype.closest;
+  let deep = bound;
+  let inert = !!bound && dialog.contains(closest.call(bound, "[inert]"));
+  while (deep?.shadowRoot?.activeElement) {
+    deep = deep.shadowRoot.activeElement;
+    inert ||= !!closest.call(deep, "[inert]");
+  }
+  const stale = inert || (!!deep && Element.prototype.matches.call(deep, ":disabled"));
+  const rank = stale ? null : bound;
+  const bauto =
+    !!bound &&
+    !inner.has(bound) &&
+    (Element.prototype.hasAttribute.call(bound, "autofocus") || (!!deep && Element.prototype.hasAttribute.call(deep, "autofocus")));
+  const auto = (x: Element) => (x === bound ? bauto : autos.has(x));
+  const pos = Node.prototype.compareDocumentPosition;
+  const above = (a: Element, b: Element) => (auto(a) === auto(b) ? !!(pos.call(a, b) & Node.DOCUMENT_POSITION_FOLLOWING) : auto(a));
+  const all = [...dialog.querySelectorAll<HTMLElement>(FOCUSABLE)];
+  for (const el of [...all.filter((x) => autos.has(x)), ...all.filter((x) => !autos.has(x))]) {
+    if (rank && !above(el, rank)) return;
+    if (stale && el === bound) continue;
+    (typeof el.focus === "function" ? el.focus : HTMLElement.prototype.focus).call(el);
+    if (document.activeElement === el) return;
+  }
 }
 /**
  * Finds the next non-disabled index from a start index, wrapping around the list.

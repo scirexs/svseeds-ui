@@ -2,9 +2,10 @@ import axe from "axe-core";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import { render as browserRender } from "vitest-browser-svelte";
-import { createRawSnippet, tick } from "svelte";
+import { createRawSnippet, flushSync, tick } from "svelte";
 import Modal from "#svs/Modal.svelte";
 import { PARTS, VARIANT } from "#svs/core";
+import DialogInitialFocus from "./fixtures/DialogInitialFocus.svelte";
 
 import type { AxeMatchers } from "vitest-axe/matchers";
 
@@ -312,6 +313,274 @@ describe("Modal event passthrough and edge cases", () => {
     expect(byText(contents.container, "Modal Title")?.isConnected).toBe(true);
     expect(byText(contents.container, "Some content")?.isConnected).toBe(true);
     expect(byText(contents.container, "Action")?.isConnected).toBe(true);
+  });
+});
+
+describe("Modal initial focus", () => {
+  test("focuses the next target when the native pick becomes inert inside the dialog", async () => {
+    const children = createRawSnippet(() => ({ render: () => `<div><div data-testid="box"><input /></div><button>Next</button></div>` }));
+    const props = $state({ children, open: false });
+    const { container } = await render(Modal, props);
+    const el = dialog(container);
+    const input = el.querySelector("input");
+    const box = el.querySelector<HTMLElement>('[data-testid="box"]')!;
+    const next = el.querySelector("button");
+
+    flushSync(() => (props.open = true));
+    expect(el.open).toBe(true);
+    expect(document.activeElement).toBe(input);
+    box.inert = true;
+    await tick();
+    await tick();
+
+    expect(document.activeElement).toBe(next);
+  });
+
+  test.each([
+    ["disabled", "input"],
+    ["key", "input"],
+    ["autofocus", "auto"],
+    ["effect", "target"],
+    ["unchanged", "input"],
+    ["rank", "first"],
+  ] as const)("focuses %s content on %s after the opening update", async (scenario, expected) => {
+    const { container } = await browserRender(DialogInitialFocus, { kind: "modal", scenario });
+    const el = container.querySelector("dialog") as HTMLDialogElement;
+    const old = container.querySelector('[data-testid="input"]');
+    (container.querySelector('[data-testid="open"]') as HTMLButtonElement).click();
+    await tick();
+    await tick();
+
+    expect(el.open).toBe(true);
+    expect(document.activeElement).toBe(container.querySelector(`[data-testid="${expected}"]`));
+    if (scenario === "key") expect(old?.isConnected).toBe(false);
+  });
+
+  test("closing before the correction cancels it", async () => {
+    const props = $state({ kind: "modal" as const, scenario: "disabled" as const, open: false });
+    const { container } = await browserRender(DialogInitialFocus, props);
+    const el = container.querySelector("dialog") as HTMLDialogElement;
+    (container.querySelector('[data-testid="open"]') as HTMLButtonElement).click();
+    flushSync();
+    expect(el.open).toBe(true);
+    const input = container.querySelector("input") as HTMLInputElement;
+    const focus = vi.spyOn(input, "focus");
+    props.open = false;
+    flushSync();
+    await tick();
+    await tick();
+
+    expect(el.open).toBe(false);
+    expect(focus).not.toHaveBeenCalled();
+    expect(el.contains(document.activeElement)).toBe(false);
+    focus.mockRestore();
+  });
+
+  test("opens without focusable descendants", async () => {
+    const { container } = await browserRender(DialogInitialFocus, { kind: "modal", scenario: "empty" });
+    (container.querySelector('[data-testid="open"]') as HTMLButtonElement).click();
+    await tick();
+    await tick();
+
+    expect((container.querySelector("dialog") as HTMLDialogElement).open).toBe(true);
+  });
+
+  test("focuses the first input when mounted open", async () => {
+    const { container } = await browserRender(DialogInitialFocus, { kind: "modal", open: true });
+    await tick();
+
+    expect((container.querySelector("dialog") as HTMLDialogElement).open).toBe(true);
+    expect(document.activeElement).toBe(container.querySelector("input"));
+  });
+
+  test("leaves dialog autofocus to the browser", async () => {
+    const { container } = await browserRender(DialogInitialFocus, { kind: "modal", scenario: "disabled", autofocus: true });
+    (container.querySelector('[data-testid="open"]') as HTMLButtonElement).click();
+    flushSync();
+    const initial = document.activeElement;
+    const input = container.querySelector("input") as HTMLInputElement;
+    const focus = vi.spyOn(input, "focus");
+    await tick();
+    await tick();
+
+    expect((container.querySelector("dialog") as HTMLDialogElement).open).toBe(true);
+    expect(document.activeElement).toBe(initial);
+    expect(document.activeElement).not.toBe(input);
+    expect(focus).not.toHaveBeenCalled();
+    focus.mockRestore();
+  });
+
+  test("keeps the native initial focus when an unchanged nested dialog has its own autofocus", async () => {
+    const children = createRawSnippet(() => ({
+      render: () => `<div><button>Outer action</button><dialog open><input autofocus /></dialog></div>`,
+    }));
+    const props = $state({ children, open: false });
+    const { container } = await render(Modal, props);
+    const action = dialog(container).querySelector("button");
+
+    flushSync(() => (props.open = true));
+    expect(document.activeElement).toBe(action);
+    await tick();
+    await tick();
+
+    expect(document.activeElement).toBe(action);
+  });
+
+  test("keeps the native initial focus in an unchanged shadow tree", async () => {
+    const children = createRawSnippet(() => ({ render: () => `<div><button>Outer action</button><div id="host"></div></div>` }));
+    const props = $state({ children, open: false });
+    const { container } = await render(Modal, props);
+    const host = container.querySelector<HTMLDivElement>("#host")!;
+    const shadow = host.attachShadow({ mode: "open", delegatesFocus: true });
+    shadow.innerHTML = `<input autofocus />`;
+
+    flushSync(() => (props.open = true));
+    expect(document.activeElement).toBe(host);
+    await tick();
+    await tick();
+
+    expect(shadow.activeElement).toBe(shadow.querySelector("input"));
+    expect(document.activeElement).toBe(host);
+  });
+
+  test.each(["show", "showModal"] as const)("does not apply the old correction after a native close and %s", async (show) => {
+    const { container } = await browserRender(DialogInitialFocus, { kind: "modal", scenario: "disabled" });
+    const el = dialog(container);
+    const input = el.querySelector("input")!;
+    const cancel = el.querySelector('[data-testid="cancel"]');
+    (container.querySelector('[data-testid="open"]') as HTMLButtonElement).click();
+    flushSync();
+    expect(document.activeElement).toBe(cancel);
+
+    input.disabled = true;
+    el.close();
+    el[show]();
+    expect(document.activeElement).toBe(cancel);
+    input.disabled = false;
+    await tick();
+    await tick();
+
+    expect(el.open).toBe(true);
+    expect(el.matches(":modal")).toBe(show === "showModal");
+    expect(document.activeElement).toBe(cancel);
+  });
+
+  test("keeps explicit focus set by a synchronous focus handler during opening", async () => {
+    const children = createRawSnippet(() => ({ render: () => `<div><button>First</button><button>Explicit target</button></div>` }));
+    const props = $state({ children, open: false });
+    const { container } = await render(Modal, props);
+    const [first, target] = dialog(container).querySelectorAll("button");
+    first.addEventListener("focus", () => target.focus(), { once: true });
+
+    flushSync(() => (props.open = true));
+    expect(document.activeElement).toBe(target);
+    await tick();
+    await tick();
+
+    expect(document.activeElement).toBe(target);
+  });
+
+  test("focuses a newly revealed form even if a named control shadows its focus method", async () => {
+    const children = createRawSnippet(() => ({
+      render: () => `<div><form tabindex="-1" hidden><input name="focus" /></form><button>Cancel</button></div>`,
+    }));
+    const props = $state({ children, open: false });
+    const { container } = await render(Modal, props);
+    const el = dialog(container);
+    const form = el.querySelector("form")!;
+
+    flushSync(() => (props.open = true));
+    expect(document.activeElement).toBe(el.querySelector("button"));
+    form.hidden = false;
+    await tick();
+    await tick();
+
+    expect(document.activeElement).toBe(form);
+  });
+
+  test("keeps the native autofocus pick even when it is not a correction candidate", async () => {
+    const children = createRawSnippet(() => ({ render: () => `<div><button>Earlier</button><video controls autofocus></video></div>` }));
+    const props = $state({ children, open: false });
+    const { container } = await render(Modal, props);
+    const video = dialog(container).querySelector("video");
+
+    flushSync(() => (props.open = true));
+    expect(document.activeElement).toBe(video);
+    await tick();
+    await tick();
+
+    expect(document.activeElement).toBe(video);
+  });
+
+  test("does not correct a native reopen from a synchronous focus handler", async () => {
+    const { container } = await browserRender(DialogInitialFocus, { kind: "modal", scenario: "disabled" });
+    const el = dialog(container);
+    const cancel = el.querySelector('[data-testid="cancel"]')!;
+    const open = container.querySelector<HTMLButtonElement>('[data-testid="open"]')!;
+    const reopened = vi.fn(() => {
+      el.close();
+      el.showModal();
+    });
+    cancel.addEventListener("focus", reopened, { once: true });
+
+    open.focus();
+    flushSync(() => open.click());
+    expect(reopened).toHaveBeenCalledTimes(1);
+    expect(document.activeElement).toBe(cancel);
+    await tick();
+    await tick();
+
+    expect(el.open).toBe(true);
+    expect(document.activeElement).toBe(cancel);
+  });
+
+  test("focuses the next target when the native pick is disabled during opening", async () => {
+    const { container } = await browserRender(DialogInitialFocus, { kind: "modal", scenario: "disable" });
+    const el = dialog(container);
+    const input = el.querySelector("input")!;
+    const cancel = el.querySelector('[data-testid="cancel"]');
+    const open = container.querySelector<HTMLButtonElement>('[data-testid="open"]')!;
+
+    expect(input.disabled).toBe(false);
+    flushSync(() => open.click());
+    expect(el.open).toBe(true);
+    expect(input.disabled).toBe(true);
+    await tick();
+    await tick();
+
+    expect(document.activeElement).toBe(cancel);
+  });
+
+  test("keeps the native initial focus when the dialog escapes an inert ancestor", async () => {
+    const children = createRawSnippet(() => ({ render: () => `<div><input /><button>Next</button></div>` }));
+    const props = $state({ children, open: false });
+    const { container } = await render(Modal, props);
+    const el = dialog(container);
+    const input = el.querySelector("input");
+    container.inert = true;
+
+    flushSync(() => (props.open = true));
+    expect(el.open).toBe(true);
+    expect(document.activeElement).toBe(input);
+    await tick();
+    await tick();
+
+    expect(document.activeElement).toBe(input);
+  });
+
+  test("keeps a non-modally opened dialog open when toggle syncs the prop", async () => {
+    const props = $state({ children: childrenSnippet, open: false });
+    const { container } = await render(Modal, props);
+    const el = dialog(container);
+    const show = vi.spyOn(el, "showModal");
+    el.show();
+    await vi.waitFor(() => expect(props.open).toBe(true));
+    await tick();
+
+    expect(el.open).toBe(true);
+    expect(el.matches(":modal")).toBe(false);
+    expect(show).not.toHaveBeenCalled();
+    show.mockRestore();
   });
 });
 

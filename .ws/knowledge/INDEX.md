@@ -57,6 +57,9 @@
 - browser-ul-default-margin-defeats-absolute-anchor.md — browser default UA stylesheet margin on `<ul>`/`<ol>` offsets an absolutely-positioned overlay even when the containing block and anchor percentage are both correct; reset `margin:0` on the overlay list itself.
 - nested-role-menu-keydown-must-ignore-descendant-bubbles.md — a nested `role="menu"` level's keydown event bubbles to ancestor menu handlers; an ancestor handler must ignore events whose closest `[role="menu"]` isn't itself, or it re-runs the key against its own items after the inner level already handled it.
 - dialog-requestclose-fires-cancel-despite-closedby-none.md — Chromium's `requestClose()` still fires a cancelable `cancel` with `closedby="none"`; the attribute alone doesn't block it, so guard `cancel` too.
+- modal-dialog-escapes-outside-inert-but-selectors-match.md — elements in a `showModal()` dialog escape inert ancestors outside it, but `[inert] *`/`closest("[inert]")` still matches them; bound inert checks to the dialog (inclusive).
+- closest-does-not-cross-shadow-check-each-tree.md — `closest()` stops at shadow roots and `activeElement` is the host; check inert/disabled per tree along the active shadow chain, using the prototype `closest` for form candidates.
+- dialog-native-initial-focus-pick-is-scoped-and-broader-than-selectors.md — Chromium's native dialog autofocus is per-dialog, can pick elements outside correction selectors, may keep a just-disabled activeElement, and fires focus events synchronously (reentrancy); don't infer the pick from selectors/containment.
 
 ## Integration & Data
 
